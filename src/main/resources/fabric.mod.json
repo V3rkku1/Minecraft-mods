@@ -3,17 +3,24 @@
   "id": "luckytoken",
   "version": "${version}",
   "name": "Lucky Token",
-  "description": "1 in 137000 chance to find a Lucky Token when opening a chest you never opened before. Redeem for 64 items of your choice.",
+  "description": "1 in 137000 chance to find a Lucky Token when opening a loot chest, or a chest another player placed, for the first time. Redeem it in a shop UI for 64 items of your choice.",
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.luckytoken.LuckyToken"],
-    "client": ["dev.luckytoken.LuckyTokenClient"]
+    "main": [
+      "dev.luckytoken.LuckyToken"
+    ],
+    "client": [
+      "dev.luckytoken.LuckyTokenClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.14.21",
     "minecraft": "~1.20.1",
     "java": ">=17",
     "fabric-api": "*"
-  }
+  },
+  "mixins": [
+    "luckytoken.mixins.json"
+  ]
 }

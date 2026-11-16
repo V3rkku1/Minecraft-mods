@@ -8,13 +8,30 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
 import org.lwjgl.glfw.GLFW;
 
 public class LuckyTokenClient implements ClientModInitializer {
+    static int celebrate; // ticks of celebration left
+    static final NbtCompound FIREWORK = new NbtCompound();
+    static {
+        NbtCompound burst = new NbtCompound();
+        burst.putByte("Type", (byte) 1); // large ball
+        burst.putBoolean("Trail", true);
+        burst.putBoolean("Flicker", true);
+        burst.putIntArray("Colors", new int[]{0xFFD700, 0xFFAA00});
+        burst.putIntArray("FadeColors", new int[]{0xFFFFFF});
+        NbtList list = new NbtList();
+        list.add(burst);
+        FIREWORK.put("Explosions", list);
+    }
+
     @Override
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(LuckyToken.FOUND_PACKET, (client, handler, buf, sender) -> {
@@ -24,7 +41,23 @@ public class LuckyTokenClient implements ClientModInitializer {
                 client.gameRenderer.showFloatingItem(stack);
                 if (client.particleManager != null && client.player != null)
                     client.particleManager.addEmitter(client.player, ParticleTypes.TOTEM_OF_UNDYING, 40);
+                celebrate = 60;
             });
+        });
+
+        // Then 3 seconds of a golden light beam and firework bursts around the player. Client-side only, so no firework damage.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (celebrate <= 0 || client.world == null || client.player == null) { celebrate = 0; return; }
+            celebrate--;
+            var p = client.player;
+            var r = client.world.random;
+            for (int i = 0; i < 6; i++)
+                client.world.addParticle(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.WAX_ON,
+                        p.getX() + r.nextGaussian() * 0.15, p.getY() + r.nextDouble() * 12, p.getZ() + r.nextGaussian() * 0.15, 0, 0.3, 0);
+            if (celebrate % 10 == 0) {
+                double a = r.nextDouble() * Math.PI * 2;
+                client.world.addFireworkParticle(p.getX() + Math.cos(a) * 4, p.getY() + 6 + r.nextDouble() * 4, p.getZ() + Math.sin(a) * 4, 0, 0, 0, FIREWORK);
+            }
         });
 
         // Search box added to the vanilla chest screen the shop uses; skipped a custom Screen class.

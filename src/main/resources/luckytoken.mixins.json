@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.luckytoken.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["ChestPlacedMixin", "LootableAccess"],
+  "injectors": { "defaultRequire": 1 }
+}
