@@ -1,6 +1,10 @@
 package dev.luckytoken;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.command.argument.EntityArgumentType;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.sound.SoundEvent;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -42,32 +46,52 @@ import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
+import static net.minecraft.server.command.CommandManager.argument;
+import static net.minecraft.server.command.CommandManager.literal;
+
 public class LuckyToken implements ModInitializer {
     public static final String ID = "luckytoken";
     public static final Config CONFIG = Config.load();
     public static final Identifier FOUND_PACKET = new Identifier(ID, "found"), SEARCH_PACKET = new Identifier(ID, "search");
     public static final String SHOP_TITLE = "container.luckytoken.shop";
 
-    public static final Item TOKEN = Registry.register(Registries.ITEM, new Identifier(ID, "lucky_token"),
-            new Item(new Item.Settings().maxCount(1).rarity(Rarity.EPIC)) {
-                @Override public boolean hasGlint(ItemStack s) { return true; }
+    public static final Item TOKEN = Registry.register(Registries.ITEM, new Identifier(ID, "lucky_token"), new TokenItem(false));
+    public static final Item MYTHIC = Registry.register(Registries.ITEM, new Identifier(ID, "mythic_lucky_token"), new TokenItem(true));
 
-                @Override public void appendTooltip(ItemStack s, World w, List<Text> t, TooltipContext c) {
-                    t.add(Text.literal("Credits: " + credits(s) + "/" + CONFIG.credits).formatted(Formatting.GOLD));
-                    t.add(Text.literal("Right click to open the free item shop").formatted(Formatting.GRAY));
-                }
+    public static class TokenItem extends Item {
+        final boolean mythic;
 
-                @Override public TypedActionResult<ItemStack> use(World w, PlayerEntity p, Hand h) {
-                    ItemStack s = p.getStackInHand(h);
-                    if (p instanceof ServerPlayerEntity sp) sp.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                            (id, inv, pl) -> new Shop(id, sp, h), Text.translatable(SHOP_TITLE)));
-                    return TypedActionResult.success(s, w.isClient);
-                }
-            });
+        TokenItem(boolean mythic) {
+            super(new Item.Settings().maxCount(1).rarity(Rarity.EPIC));
+            this.mythic = mythic;
+        }
+
+        int maxCredits() { return mythic ? CONFIG.mythicCredits : CONFIG.credits; }
+
+        @Override public boolean hasGlint(ItemStack s) { return true; }
+
+        @Override public void appendTooltip(ItemStack s, World w, List<Text> t, TooltipContext c) {
+            t.add(Text.literal("Credits: " + credits(s) + "/" + maxCredits()).formatted(mythic ? Formatting.LIGHT_PURPLE : Formatting.GOLD));
+            t.add(Text.literal("Right click to open the free item shop").formatted(Formatting.GRAY));
+        }
+
+        @Override public TypedActionResult<ItemStack> use(World w, PlayerEntity p, Hand h) {
+            ItemStack s = p.getStackInHand(h);
+            if (p instanceof ServerPlayerEntity sp) sp.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                    (id, inv, pl) -> new Shop(id, sp, h), Text.translatable(SHOP_TITLE)));
+            return TypedActionResult.success(s, w.isClient);
+        }
+    }
 
     static int credits(ItemStack s) {
         NbtCompound n = s.getNbt();
-        return n != null && n.contains("Credits") ? n.getInt("Credits") : CONFIG.credits;
+        return n != null && n.contains("Credits") ? n.getInt("Credits") : s.getItem() instanceof TokenItem t ? t.maxCredits() : 0;
+    }
+
+    /** Custom sound for players with the mod, vanilla fallback for the rest (they cannot play our .ogg files). */
+    static void sound(ServerPlayerEntity p, String custom, SoundEvent fallback, float volume) {
+        SoundEvent e = ServerPlayNetworking.canSend(p, FOUND_PACKET) ? SoundEvent.of(new Identifier(ID, custom)) : fallback;
+        p.playSound(e, SoundCategory.PLAYERS, volume, 1);
     }
 
     @Override
@@ -82,8 +106,10 @@ public class LuckyToken implements ModInitializer {
                 Opened opened = Opened.get(sw);
                 boolean eligible = world.getBlockEntity(pos) instanceof LootableAccess l && l.luckytoken$lootTable() != null
                         || opened.placedByOther(world, pos, player);
-                if (eligible && opened.firstOpen(player, world, pos) && world.random.nextInt(CONFIG.odds) == 0)
-                    award((ServerPlayerEntity) player);
+                if (eligible && opened.firstOpen(player, world, pos)) {
+                    if (world.random.nextInt(CONFIG.mythicOdds) == 0) award((ServerPlayerEntity) player, true);
+                    else if (world.random.nextInt(CONFIG.odds) == 0) award((ServerPlayerEntity) player, false);
+                }
             }
             return ActionResult.PASS;
         });
@@ -92,19 +118,45 @@ public class LuckyToken implements ModInitializer {
             String query = buf.readString(64); // throws on oversized input, which drops the packet
             server.execute(() -> { if (player.currentScreenHandler instanceof Shop shop) shop.search(query); });
         });
+
+        CommandRegistrationCallback.EVENT.register((d, access, env) -> d.register(literal("luckystats")
+                .executes(ctx -> stats(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                .then(argument("player", EntityArgumentType.player())
+                        .executes(ctx -> stats(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player"))))));
     }
 
-    static void award(ServerPlayerEntity p) {
-        ItemStack token = new ItemStack(TOKEN);
+    static int stats(ServerCommandSource src, ServerPlayerEntity p) {
+        Opened o = Opened.get(p.getServerWorld());
+        int n = o.rolls.getOrDefault(p.getUuidAsString(), 0);
+        double chance = 100 * (1 - Math.pow(1 - 1.0 / CONFIG.odds, n)); // chance of at least one token so far
+        src.sendFeedback(() -> Text.literal(p.getName().getString() + ": ").formatted(Formatting.GOLD)
+                .append(Text.literal(String.format("%,d chests rolled, %.3f%% total chance, %d token(s) found",
+                        n, chance, o.found.getOrDefault(p.getUuidAsString(), 0))).formatted(Formatting.YELLOW)), false);
+        return n;
+    }
+
+    static void award(ServerPlayerEntity p, boolean mythic) {
+        ItemStack token = new ItemStack(mythic ? MYTHIC : TOKEN);
         if (!p.getInventory().insertStack(token)) p.dropItem(token, false);
-        if (ServerPlayNetworking.canSend(p, FOUND_PACKET)) ServerPlayNetworking.send(p, FOUND_PACKET, PacketByteBufs.empty());
-        else { // players without the mod get a plain title instead of the banner
+        Opened.get(p.getServerWorld()).found(p);
+        String name = p.getName().getString();
+        // Packet: mythic flag + finder name ("" = you). Everyone with the mod sees a banner; the finder's is the big one.
+        for (ServerPlayerEntity other : p.getServer().getPlayerManager().getPlayerList())
+            if (ServerPlayNetworking.canSend(other, FOUND_PACKET)) {
+                var buf = PacketByteBufs.create();
+                buf.writeBoolean(mythic);
+                ServerPlayNetworking.send(other, FOUND_PACKET, buf.writeString(other == p ? "" : name));
+            }
+        if (!ServerPlayNetworking.canSend(p, FOUND_PACKET)) { // players without the mod get a plain title instead of the banner
             p.networkHandler.sendPacket(new TitleFadeS2CPacket(10, 70, 20));
             p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("YOU FOUND").formatted(Formatting.WHITE, Formatting.BOLD)));
-            p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal("LUCKY SHOP ACCESS").formatted(Formatting.GOLD, Formatting.BOLD)));
+            p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal(mythic ? "MYTHIC SHOP ACCESS" : "LUCKY SHOP ACCESS")
+                    .formatted(mythic ? Formatting.LIGHT_PURPLE : Formatting.GOLD, Formatting.BOLD)));
+            p.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 1, 1);
         }
-        p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 1, 1);
-        p.getServer().getPlayerManager().broadcast(Text.literal(p.getName().getString() + " found a Lucky Token! (1 in " + CONFIG.odds + ")").formatted(Formatting.GOLD, Formatting.BOLD), false);
+        p.getServer().getPlayerManager().broadcast(Text.literal(name + " found a " + (mythic ? "MYTHIC Lucky Token" : "Lucky Token")
+                + "! (1 in " + String.format("%,d", mythic ? CONFIG.mythicOdds : CONFIG.odds) + ")")
+                .formatted(mythic ? Formatting.LIGHT_PURPLE : Formatting.GOLD, Formatting.BOLD), false);
     }
 
     /** Remembers which chests each player opened, saved with the world. */
@@ -112,6 +164,7 @@ public class LuckyToken implements ModInitializer {
         // shortcut: one string per (player, chest), fine for thousands of chests; switch to per-player LongSets if worlds get huge.
         final Set<String> keys = new HashSet<>();
         final Map<String, String> placers = new HashMap<>(); // chest -> uuid of the player who placed it
+        final Map<String, Integer> rolls = new HashMap<>(), found = new HashMap<>(); // per player uuid; rolls is derived from keys
 
         public static Opened get(ServerWorld w) {
             return w.getServer().getOverworld().getPersistentStateManager().getOrCreate(nbt -> {
@@ -119,6 +172,9 @@ public class LuckyToken implements ModInitializer {
                 nbt.getList("Keys", NbtElement.STRING_TYPE).forEach(e -> o.keys.add(e.asString()));
                 NbtCompound p = nbt.getCompound("Placers");
                 p.getKeys().forEach(k -> o.placers.put(k, p.getString(k)));
+                NbtCompound f = nbt.getCompound("Found");
+                f.getKeys().forEach(k -> o.found.put(k, f.getInt(k)));
+                o.keys.forEach(k -> o.rolls.merge(k.substring(0, k.indexOf('|')), 1, Integer::sum));
                 return o;
             }, Opened::new, ID + "_opened");
         }
@@ -138,9 +194,11 @@ public class LuckyToken implements ModInitializer {
 
         boolean firstOpen(PlayerEntity p, World w, BlockPos pos) {
             boolean added = keys.add(p.getUuidAsString() + "|" + key(w, pos));
-            if (added) markDirty();
+            if (added) { rolls.merge(p.getUuidAsString(), 1, Integer::sum); markDirty(); }
             return added;
         }
+
+        void found(PlayerEntity p) { found.merge(p.getUuidAsString(), 1, Integer::sum); markDirty(); }
 
         @Override public NbtCompound writeNbt(NbtCompound nbt) {
             NbtList l = new NbtList();
@@ -149,6 +207,9 @@ public class LuckyToken implements ModInitializer {
             NbtCompound p = new NbtCompound();
             placers.forEach(p::putString);
             nbt.put("Placers", p);
+            NbtCompound f = new NbtCompound();
+            found.forEach(f::putInt);
+            nbt.put("Found", f);
             return nbt;
         }
     }

@@ -1,0 +1,5 @@
+{
+  "found": { "sounds": ["luckytoken:found"], "subtitle": "subtitles.luckytoken.found" },
+  "mythic": { "sounds": ["luckytoken:mythic"], "subtitle": "subtitles.luckytoken.found" },
+  "click": { "sounds": ["luckytoken:click"] }
+}

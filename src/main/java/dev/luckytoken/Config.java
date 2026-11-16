@@ -13,6 +13,8 @@ import java.util.List;
 public class Config {
     public int odds = 137_000;
     public int credits = 64;
+    public int mythicOdds = 1_000_000; // rolled first on every eligible chest
+    public int mythicCredits = 128;
     public int confirmAbove = 16; // purchases of at least this many items need a second click
     public List<String> bannedItems = List.of("minecraft:bedrock", "minecraft:barrier", "minecraft:light",
             "minecraft:structure_void", "minecraft:end_portal_frame", "minecraft:reinforced_deepslate",
@@ -23,7 +25,7 @@ public class Config {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         try {
             Config c = Files.exists(path) ? gson.fromJson(Files.readString(path), Config.class) : new Config();
-            if (c.odds < 1 || c.credits < 1) throw new IllegalArgumentException("odds and credits must be at least 1");
+            if (c.odds < 1 || c.credits < 1 || c.mythicOdds < 1 || c.mythicCredits < 1) throw new IllegalArgumentException("odds and credits must be at least 1");
             Files.writeString(path, gson.toJson(c)); // also adds fields new in this version
             return c;
         } catch (Exception e) {

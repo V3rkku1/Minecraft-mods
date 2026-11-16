@@ -8,13 +8,23 @@
 
 ![](screenshots/find_banner.png)
 
+**Mythic token (1 in 1,000,000):**
+
+![](screenshots/mythic_found.png)
+
+**Someone else finds one / `/luckystats`:**
+
+![](screenshots/other_found_and_stats.png)
+
 | Shop | Search |
 |---|---|
 | ![](screenshots/shop.png) | ![](screenshots/shop_search.png) |
 
 ## How it works
 - The first time you open a **loot chest** (dungeon, village, shipwreck...) or a **chest another player placed**, you get a 1 in 137000 roll for a **Lucky Token**. Each chest rolls once per player. Your own placed chests never count, so break-and-replace farming does nothing.
-- On find: a "YOU FOUND / LUCKY SHOP ACCESS" banner with the medallion zooms in for 5 seconds, plus 3 seconds of a golden light beam and gold fireworks around you (visual only, no damage), a title, a sound, and a server-wide message.
+- Even rarer: a 1 in 1,000,000 **Mythic Lucky Token** (purple, 128 credits, longer purple celebration).
+- On find: a "YOU FOUND / LUCKY SHOP ACCESS" banner with the medallion zooms in for 5 seconds, plus 3 seconds of a golden light beam and gold fireworks around you (visual only, no damage), custom fanfare sound, and a server-wide message. Every other player with the mod sees a small "<NAME> FOUND" banner at the top of their screen.
+- `/luckystats [player]` shows how many chests you've rolled, your total chance so far, and tokens found.
 - Right click the token to open the shop: every item from the creative tabs (potions and enchanted books included), with categories, pages and a search box.
   - Left click = 1, right click = 10, shift click = full stack.
   - Taking 16 or more at once asks for a second click to confirm.
@@ -25,6 +35,8 @@
 |---|---|---|
 | `odds` | 137000 | 1 in N chance per eligible chest |
 | `credits` | 64 | items per token |
+| `mythicOdds` | 1000000 | 1 in N chance for a Mythic token (rolled first) |
+| `mythicCredits` | 128 | items per Mythic token |
 | `confirmAbove` | 16 | purchases this big need a second click |
 | `bannedItems` | bedrock, barrier, ... | item ids hidden from the shop |
 

@@ -57,7 +57,7 @@ class Shop extends GenericContainerScreenHandler {
     }
 
     static List<ItemStack> allowed(java.util.Collection<ItemStack> stacks) {
-        return stacks.stream().filter(s -> !s.isOf(LuckyToken.TOKEN) && !(s.getItem() instanceof OperatorOnlyBlockItem)
+        return stacks.stream().filter(s -> !(s.getItem() instanceof LuckyToken.TokenItem) && !(s.getItem() instanceof OperatorOnlyBlockItem)
                 && !LuckyToken.CONFIG.bannedItems.contains(Registries.ITEM.getId(s.getItem()).toString())).toList();
     }
 
@@ -137,7 +137,7 @@ class Shop extends GenericContainerScreenHandler {
             n -= give.getCount();
             if (!player.getInventory().insertStack(give)) player.dropItem(give, false);
         }
-        player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 1, 1);
+        LuckyToken.sound(player, "click", SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1);
         if (left > 0) { token.getOrCreateNbt().putInt("Credits", left); fill(); return; }
         player.setStackInHand(hand, ItemStack.EMPTY);
         player.closeHandledScreen();
@@ -147,5 +147,5 @@ class Shop extends GenericContainerScreenHandler {
 
     @Override public ItemStack quickMove(PlayerEntity p, int slot) { return ItemStack.EMPTY; }
 
-    @Override public boolean canUse(PlayerEntity p) { return player.getStackInHand(hand).isOf(LuckyToken.TOKEN); }
+    @Override public boolean canUse(PlayerEntity p) { return player.getStackInHand(hand).getItem() instanceof LuckyToken.TokenItem; }
 }
