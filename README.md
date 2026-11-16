@@ -21,7 +21,7 @@
 | ![](screenshots/shop.png) | ![](screenshots/shop_search.png) |
 
 ## How it works
-- The first time you open a **loot chest** (dungeon, village, shipwreck...) or a **chest another player placed**, you get a 1 in 137000 roll for a **Lucky Token**. Each chest rolls once per player. Your own placed chests never count, so break-and-replace farming does nothing.
+- The first time you open **any chest** (loot chests and crafted ones), you get a 1 in 137000 roll for a **Lucky Token**. Each chest spot rolls once per player, so reopening the same chest does nothing. Admins can set `countAllChests` to `false` so only loot chests and chests placed by another player count.
 - Even rarer: a 1 in 1,000,000 **Mythic Lucky Token** (purple, 128 credits, longer purple celebration).
 - On find: a "YOU FOUND / LUCKY SHOP ACCESS" banner with the medallion zooms in for 5 seconds, plus 3 seconds of a golden light beam and gold fireworks around you (visual only, no damage), custom fanfare sound, and a server-wide message. Every other player with the mod sees a small "<NAME> FOUND" banner at the top of their screen.
 - `/luckystats [player]` shows how many chests you've rolled, your total chance so far, and tokens found.
@@ -37,6 +37,7 @@
 | `credits` | 64 | items per token |
 | `mythicOdds` | 1000000 | 1 in N chance for a Mythic token (rolled first) |
 | `mythicCredits` | 128 | items per Mythic token |
+| `countAllChests` | true | every chest counts; `false` = only loot chests and chests placed by another player |
 | `confirmAbove` | 16 | purchases this big need a second click |
 | `bannedItems` | bedrock, barrier, ... | item ids hidden from the shop |
 

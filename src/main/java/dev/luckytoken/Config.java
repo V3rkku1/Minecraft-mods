@@ -15,6 +15,7 @@ public class Config {
     public int credits = 64;
     public int mythicOdds = 1_000_000; // rolled first on every eligible chest
     public int mythicCredits = 128;
+    public boolean countAllChests = true; // false: only loot chests and chests placed by another player roll
     public int confirmAbove = 16; // purchases of at least this many items need a second click
     public List<String> bannedItems = List.of("minecraft:bedrock", "minecraft:barrier", "minecraft:light",
             "minecraft:structure_void", "minecraft:end_portal_frame", "minecraft:reinforced_deepslate",

@@ -97,14 +97,14 @@ public class LuckyToken implements ModInitializer {
     @Override
     public void onInitialize() {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-            // Rolls once per player per chest, and only for chests with unrolled loot or placed by someone else,
-            // so breaking and re-placing your own chest gives nothing.
+            // Rolls once per player per chest position. With countAllChests off, only chests with unrolled loot
+            // or placed by someone else count, so moving your own chest around gives nothing.
             BlockPos pos = hit.getBlockPos();
             if (world instanceof ServerWorld sw && hand == Hand.MAIN_HAND && !player.isSpectator()
                     && !(player.shouldCancelInteraction() && !player.getMainHandStack().isEmpty()) // sneak-placing, not opening
                     && world.getBlockState(pos).getBlock() instanceof ChestBlock) {
                 Opened opened = Opened.get(sw);
-                boolean eligible = world.getBlockEntity(pos) instanceof LootableAccess l && l.luckytoken$lootTable() != null
+                boolean eligible = CONFIG.countAllChests || world.getBlockEntity(pos) instanceof LootableAccess l && l.luckytoken$lootTable() != null
                         || opened.placedByOther(world, pos, player);
                 if (eligible && opened.firstOpen(player, world, pos)) {
                     if (world.random.nextInt(CONFIG.mythicOdds) == 0) award((ServerPlayerEntity) player, true);
