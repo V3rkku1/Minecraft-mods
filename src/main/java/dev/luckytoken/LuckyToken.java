@@ -41,7 +41,8 @@ import java.util.Set;
 public class LuckyToken implements ModInitializer {
     public static final String ID = "luckytoken";
     public static final int ODDS = 137_000, CREDITS = 64;
-    public static final Identifier FOUND_PACKET = new Identifier(ID, "found");
+    public static final Identifier FOUND_PACKET = new Identifier(ID, "found"), SEARCH_PACKET = new Identifier(ID, "search");
+    public static final String SHOP_TITLE = "container.luckytoken.shop";
 
     public static final Item TOKEN = Registry.register(Registries.ITEM, new Identifier(ID, "lucky_token"),
             new Item(new Item.Settings().maxCount(1).rarity(Rarity.EPIC)) {
@@ -55,7 +56,7 @@ public class LuckyToken implements ModInitializer {
                 @Override public TypedActionResult<ItemStack> use(World w, PlayerEntity p, Hand h) {
                     ItemStack s = p.getStackInHand(h);
                     if (p instanceof ServerPlayerEntity sp) sp.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                            (id, inv, pl) -> new Shop(id, sp, h), Text.literal("Lucky Token Shop")));
+                            (id, inv, pl) -> new Shop(id, sp, h), Text.translatable(SHOP_TITLE)));
                     return TypedActionResult.success(s, w.isClient);
                 }
             });
@@ -76,6 +77,11 @@ public class LuckyToken implements ModInitializer {
                 award((ServerPlayerEntity) player);
             }
             return ActionResult.PASS;
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(SEARCH_PACKET, (server, player, handler, buf, sender) -> {
+            String query = buf.readString(64); // throws on oversized input, which drops the packet
+            server.execute(() -> { if (player.currentScreenHandler instanceof Shop shop) shop.search(query); });
         });
     }
 

@@ -2,8 +2,17 @@ package dev.luckytoken;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableTextContent;
+import org.lwjgl.glfw.GLFW;
 
 public class LuckyTokenClient implements ClientModInitializer {
     @Override
@@ -15,6 +24,25 @@ public class LuckyTokenClient implements ClientModInitializer {
                 client.gameRenderer.showFloatingItem(stack);
                 if (client.particleManager != null && client.player != null)
                     client.particleManager.addEmitter(client.player, ParticleTypes.TOTEM_OF_UNDYING, 40);
+            });
+        });
+
+        // Search box added to the vanilla chest screen the shop uses; skipped a custom Screen class.
+        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (!(screen instanceof GenericContainerScreen && screen.getTitle().getContent() instanceof TranslatableTextContent t
+                    && t.getKey().equals(LuckyToken.SHOP_TITLE))) return;
+            int x = (w - 176) / 2, y = (h - 222) / 2; // 6-row chest background size
+            TextFieldWidget field = new TextFieldWidget(client.textRenderer, x + 92, y + 3, 78, 12, Text.literal("Search"));
+            field.setPlaceholder(Text.literal("Search..."));
+            field.setMaxLength(64);
+            field.setChangedListener(q -> ClientPlayNetworking.send(LuckyToken.SEARCH_PACKET, PacketByteBufs.create().writeString(q)));
+            Screens.getButtons(screen).add(field);
+            ClientPlayNetworking.send(LuckyToken.SEARCH_PACKET, PacketByteBufs.create().writeString("")); // field is empty after resize too
+            // While typing, keys must reach the field instead of closing the screen (E) or swapping hotbar slots (1-9).
+            ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scan, mods) -> {
+                if (!field.isFocused() || key == GLFW.GLFW_KEY_ESCAPE) return true;
+                field.keyPressed(key, scan, mods);
+                return false;
             });
         });
     }

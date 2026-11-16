@@ -20,13 +20,15 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 
 import java.util.List;
+import java.util.Locale;
 
 /** Free item shop in a vanilla 6-row chest screen, so the client needs no custom screen. */
-// Skipped: search box (needs a client-side screen), categories.
+// Skipped: categories.
 class Shop extends GenericContainerScreenHandler {
     static final int PER_PAGE = 45, PREV = 45, INFO = 49, NEXT = 53;
     static List<Item> items; // built lazily so modded items registered after us are included
 
+    List<Item> shown;
     final ServerPlayerEntity player;
     final Hand hand;
     int page;
@@ -35,18 +37,28 @@ class Shop extends GenericContainerScreenHandler {
         super(ScreenHandlerType.GENERIC_9X6, syncId, player.getInventory(), new SimpleInventory(54), 6);
         if (items == null) items = Registries.ITEM.stream()
                 .filter(i -> i != Items.AIR && i != LuckyToken.TOKEN && !(i instanceof OperatorOnlyBlockItem)).toList();
+        shown = items;
         this.player = player;
         this.hand = hand;
         fill();
     }
 
-    int pages() { return (items.size() + PER_PAGE - 1) / PER_PAGE; }
+    int pages() { return Math.max(1, (shown.size() + PER_PAGE - 1) / PER_PAGE); }
+
+    /** Called from the client's search box; matches English name or item id. */
+    void search(String query) {
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        shown = q.isEmpty() ? items : items.stream().filter(i -> i.getName().getString().toLowerCase(Locale.ROOT).contains(q)
+                || Registries.ITEM.getId(i).toString().contains(q)).toList();
+        page = 0;
+        fill();
+    }
 
     void fill() {
         var inv = getInventory();
         inv.clear();
-        for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < items.size(); i++)
-            inv.setStack(i, new ItemStack(items.get(page * PER_PAGE + i)));
+        for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < shown.size(); i++)
+            inv.setStack(i, new ItemStack(shown.get(page * PER_PAGE + i)));
         for (int i = PER_PAGE; i < 54; i++) inv.setStack(i, named(new ItemStack(Items.BLACK_STAINED_GLASS_PANE), Text.literal(" ")));
         if (page > 0) inv.setStack(PREV, named(new ItemStack(Items.ARROW), Text.literal("< Previous page")));
         if (page < pages() - 1) inv.setStack(NEXT, named(new ItemStack(Items.ARROW), Text.literal("Next page >")));
