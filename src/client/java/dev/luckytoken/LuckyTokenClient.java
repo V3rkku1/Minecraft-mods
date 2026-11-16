@@ -65,7 +65,7 @@ public class LuckyTokenClient implements ClientModInitializer {
             if (!(screen instanceof GenericContainerScreen && screen.getTitle().getContent() instanceof TranslatableTextContent t
                     && t.getKey().equals(LuckyToken.SHOP_TITLE))) return;
             int x = (w - 176) / 2, y = (h - 222) / 2; // 6-row chest background size
-            TextFieldWidget field = new TextFieldWidget(client.textRenderer, x + 92, y + 3, 78, 12, Text.literal("Search"));
+            TextFieldWidget field = new TextFieldWidget(client.textRenderer, x + 100, y + 4, 68, 10, Text.literal("Search"));
             field.setPlaceholder(Text.literal("Search..."));
             field.setMaxLength(64);
             field.setChangedListener(q -> ClientPlayNetworking.send(LuckyToken.SEARCH_PACKET, PacketByteBufs.create().writeString(q)));

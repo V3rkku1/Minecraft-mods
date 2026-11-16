@@ -89,7 +89,7 @@ class Shop extends GenericContainerScreenHandler {
         Text title = pendingSlot >= 0
                 ? Text.literal("Click again to take " + pendingWant + "x ").append(inv.getStack(pendingSlot).getName()).formatted(Formatting.RED)
                 : Text.literal("Credits left: " + left + "  (page " + (page + 1) + "/" + pages() + ")").formatted(Formatting.GOLD);
-        inv.setStack(INFO, lore(named(new ItemStack(LuckyToken.TOKEN, Math.max(1, Math.min(left, 64))), title),
+        inv.setStack(INFO, lore(named(new ItemStack(Items.GOLD_NUGGET, Math.max(1, Math.min(left, 64))), title),
                 "Left click: take 1", "Right click: take 10", "Shift click: take a full stack"));
         sendContentUpdates();
     }

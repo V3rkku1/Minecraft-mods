@@ -2,6 +2,16 @@
 
 **Download:** latest jar on the [Releases page](../../releases) (built automatically on every push). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
 
+![Lucky Token](screenshots/token.png)
+
+| Finding a token | Celebration |
+|---|---|
+| ![](screenshots/find_popup.png) | ![](screenshots/find_celebration.png) |
+
+| Shop | Search |
+|---|---|
+| ![](screenshots/shop.png) | ![](screenshots/shop_search.png) |
+
 ## How it works
 - The first time you open a **loot chest** (dungeon, village, shipwreck...) or a **chest another player placed**, you get a 1 in 137000 roll for a **Lucky Token**. Each chest rolls once per player. Your own placed chests never count, so break-and-replace farming does nothing.
 - On find: the token pops up on screen like a totem, then 3 seconds of a golden light beam and gold fireworks around you (visual only, no damage), a title, a sound, and a server-wide message.
