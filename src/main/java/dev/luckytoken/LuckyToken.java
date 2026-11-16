@@ -8,6 +8,7 @@ import net.minecraft.sound.SoundEvent;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.block.BarrelBlock;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.client.item.TooltipContext;
 import dev.luckytoken.mixin.LootableAccess;
@@ -18,8 +19,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
@@ -41,10 +40,8 @@ import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.List;
-import java.util.Set;
 
 import static net.minecraft.server.command.CommandManager.argument;
 import static net.minecraft.server.command.CommandManager.literal;
@@ -97,16 +94,16 @@ public class LuckyToken implements ModInitializer {
     @Override
     public void onInitialize() {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-            // Rolls once per player per chest position. With countAllChests off, only chests with unrolled loot
-            // or placed by someone else count, so moving your own chest around gives nothing.
+            // Each chest/barrel rolls for a player once, then again after chestCooldownSeconds. With countAllChests off,
+            // only containers with unrolled loot or placed by someone else count, so moving your own around gives nothing.
             BlockPos pos = hit.getBlockPos();
             if (world instanceof ServerWorld sw && hand == Hand.MAIN_HAND && !player.isSpectator()
                     && !(player.shouldCancelInteraction() && !player.getMainHandStack().isEmpty()) // sneak-placing, not opening
-                    && world.getBlockState(pos).getBlock() instanceof ChestBlock) {
+                    && (world.getBlockState(pos).getBlock() instanceof ChestBlock || world.getBlockState(pos).getBlock() instanceof BarrelBlock)) {
                 Opened opened = Opened.get(sw);
                 boolean eligible = CONFIG.countAllChests || world.getBlockEntity(pos) instanceof LootableAccess l && l.luckytoken$lootTable() != null
                         || opened.placedByOther(world, pos, player);
-                if (eligible && opened.firstOpen(player, world, pos)) {
+                if (eligible && opened.canRoll(player, world, pos)) {
                     if (world.random.nextInt(CONFIG.mythicOdds) == 0) award((ServerPlayerEntity) player, true);
                     else if (world.random.nextInt(CONFIG.odds) == 0) award((ServerPlayerEntity) player, false);
                 }
@@ -130,7 +127,7 @@ public class LuckyToken implements ModInitializer {
         int n = o.rolls.getOrDefault(p.getUuidAsString(), 0);
         double chance = 100 * (1 - Math.pow(1 - 1.0 / CONFIG.odds, n)); // chance of at least one token so far
         src.sendFeedback(() -> Text.literal(p.getName().getString() + ": ").formatted(Formatting.GOLD)
-                .append(Text.literal(String.format("%,d chests rolled, %.3f%% total chance, %d token(s) found",
+                .append(Text.literal(String.format("%,d rolls, %.3f%% total chance, %d token(s) found",
                         n, chance, o.found.getOrDefault(p.getUuidAsString(), 0))).formatted(Formatting.YELLOW)), false);
         return n;
     }
@@ -161,20 +158,25 @@ public class LuckyToken implements ModInitializer {
 
     /** Remembers which chests each player opened, saved with the world. */
     public static class Opened extends PersistentState {
-        // shortcut: one string per (player, chest), fine for thousands of chests; switch to per-player LongSets if worlds get huge.
-        final Set<String> keys = new HashSet<>();
+        // "uuid|chest" -> game tick of the last roll; entries past the cooldown are dropped on save, so this stays small.
+        final Map<String, Long> lastRoll = new HashMap<>();
+        long now;
         final Map<String, String> placers = new HashMap<>(); // chest -> uuid of the player who placed it
-        final Map<String, Integer> rolls = new HashMap<>(), found = new HashMap<>(); // per player uuid; rolls is derived from keys
+        final Map<String, Integer> rolls = new HashMap<>(), found = new HashMap<>(); // per player uuid
 
         public static Opened get(ServerWorld w) {
             return w.getServer().getOverworld().getPersistentStateManager().getOrCreate(nbt -> {
                 Opened o = new Opened();
-                nbt.getList("Keys", NbtElement.STRING_TYPE).forEach(e -> o.keys.add(e.asString()));
+                NbtCompound l = nbt.getCompound("LastRoll");
+                l.getKeys().forEach(k -> o.lastRoll.put(k, l.getLong(k)));
+                NbtCompound r = nbt.getCompound("Rolls");
+                r.getKeys().forEach(k -> o.rolls.put(k, r.getInt(k)));
                 NbtCompound p = nbt.getCompound("Placers");
                 p.getKeys().forEach(k -> o.placers.put(k, p.getString(k)));
                 NbtCompound f = nbt.getCompound("Found");
                 f.getKeys().forEach(k -> o.found.put(k, f.getInt(k)));
-                o.keys.forEach(k -> o.rolls.merge(k.substring(0, k.indexOf('|')), 1, Integer::sum));
+                if (!nbt.contains("Rolls")) // older versions only stored opened chests: count them as rolls
+                    nbt.getList("Keys", NbtElement.STRING_TYPE).forEach(e -> o.rolls.merge(e.asString().substring(0, 36), 1, Integer::sum));
                 return o;
             }, Opened::new, ID + "_opened");
         }
@@ -192,18 +194,29 @@ public class LuckyToken implements ModInitializer {
             return placer != null && !placer.equals(p.getUuidAsString());
         }
 
-        boolean firstOpen(PlayerEntity p, World w, BlockPos pos) {
-            boolean added = keys.add(p.getUuidAsString() + "|" + key(w, pos));
-            if (added) { rolls.merge(p.getUuidAsString(), 1, Integer::sum); markDirty(); }
-            return added;
+        boolean canRoll(PlayerEntity p, World w, BlockPos pos) {
+            now = w.getServer().getOverworld().getTime(); // total game ticks, never goes back (unlike /time set)
+            String k = p.getUuidAsString() + "|" + key(w, pos);
+            Long last = lastRoll.get(k);
+            if (last != null && now - last < cooldown()) return false;
+            lastRoll.put(k, now);
+            rolls.merge(p.getUuidAsString(), 1, Integer::sum);
+            markDirty();
+            return true;
         }
+
+        static long cooldown() { return CONFIG.chestCooldownSeconds * 20L; }
 
         void found(PlayerEntity p) { found.merge(p.getUuidAsString(), 1, Integer::sum); markDirty(); }
 
         @Override public NbtCompound writeNbt(NbtCompound nbt) {
-            NbtList l = new NbtList();
-            keys.forEach(k -> l.add(NbtString.of(k)));
-            nbt.put("Keys", l);
+            lastRoll.values().removeIf(t -> now - t >= cooldown());
+            NbtCompound l = new NbtCompound();
+            lastRoll.forEach(l::putLong);
+            nbt.put("LastRoll", l);
+            NbtCompound r = new NbtCompound();
+            rolls.forEach(r::putInt);
+            nbt.put("Rolls", r);
             NbtCompound p = new NbtCompound();
             placers.forEach(p::putString);
             nbt.put("Placers", p);

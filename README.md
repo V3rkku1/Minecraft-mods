@@ -21,10 +21,10 @@
 | ![](screenshots/shop.png) | ![](screenshots/shop_search.png) |
 
 ## How it works
-- The first time you open **any chest** (loot chests and crafted ones), you get a 1 in 137000 roll for a **Lucky Token**. Each chest spot rolls once per player, so reopening the same chest does nothing. Admins can set `countAllChests` to `false` so only loot chests and chests placed by another player count.
+- Opening **any chest or barrel** (loot or crafted) gives a 1 in 137000 roll for a **Lucky Token**. The same chest rolls again for you only after 50 seconds, so spam-clicking does nothing. Admins can set `countAllChests` to `false` so only loot containers and ones placed by another player count.
 - Even rarer: a 1 in 1,000,000 **Mythic Lucky Token** (purple, 128 credits, longer purple celebration).
 - On find: a "YOU FOUND / LUCKY SHOP ACCESS" banner with the medallion zooms in for 5 seconds, plus 3 seconds of a golden light beam and gold fireworks around you (visual only, no damage), custom fanfare sound, and a server-wide message. Every other player with the mod sees a small "<NAME> FOUND" banner at the top of their screen.
-- `/luckystats [player]` shows how many chests you've rolled, your total chance so far, and tokens found.
+- `/luckystats [player]` shows how many rolls you've had, your total chance so far, and tokens found.
 - Right click the token to open the shop: every item from the creative tabs (potions and enchanted books included), with categories, pages and a search box.
   - Left click = 1, right click = 10, shift click = full stack.
   - Taking 16 or more at once asks for a second click to confirm.
@@ -37,6 +37,7 @@
 | `credits` | 64 | items per token |
 | `mythicOdds` | 1000000 | 1 in N chance for a Mythic token (rolled first) |
 | `mythicCredits` | 128 | items per Mythic token |
+| `chestCooldownSeconds` | 50 | seconds before the same chest can roll again for you |
 | `countAllChests` | true | every chest counts; `false` = only loot chests and chests placed by another player |
 | `confirmAbove` | 16 | purchases this big need a second click |
 | `bannedItems` | bedrock, barrier, ... | item ids hidden from the shop |
