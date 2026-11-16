@@ -1,14 +1,11 @@
 package dev.luckytoken;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.client.item.TooltipContext;
-import net.minecraft.command.argument.ItemStackArgumentType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -21,6 +18,7 @@ import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -39,10 +37,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import static net.minecraft.server.command.CommandManager.argument;
-import static net.minecraft.server.command.CommandManager.literal;
-
-// Skipped: custom shop GUI (command with item autocomplete does the job), config file, separate classes per concern.
+// Skipped: config file, separate classes per concern.
 public class LuckyToken implements ModInitializer {
     public static final String ID = "luckytoken";
     public static final int ODDS = 137_000, CREDITS = 64;
@@ -54,12 +49,13 @@ public class LuckyToken implements ModInitializer {
 
                 @Override public void appendTooltip(ItemStack s, World w, List<Text> t, TooltipContext c) {
                     t.add(Text.literal("Credits: " + credits(s) + "/" + CREDITS).formatted(Formatting.GOLD));
-                    t.add(Text.literal("/tokenshop <item> <count>").formatted(Formatting.GRAY));
+                    t.add(Text.literal("Right click to open the free item shop").formatted(Formatting.GRAY));
                 }
 
                 @Override public TypedActionResult<ItemStack> use(World w, PlayerEntity p, Hand h) {
                     ItemStack s = p.getStackInHand(h);
-                    if (!w.isClient) p.sendMessage(Text.literal("Free item shop: " + credits(s) + " items left. Hold token and use /tokenshop <item> <count>").formatted(Formatting.GOLD));
+                    if (p instanceof ServerPlayerEntity sp) sp.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                            (id, inv, pl) -> new Shop(id, sp, h), Text.literal("Lucky Token Shop")));
                     return TypedActionResult.success(s, w.isClient);
                 }
             });
@@ -81,31 +77,6 @@ public class LuckyToken implements ModInitializer {
             }
             return ActionResult.PASS;
         });
-
-        CommandRegistrationCallback.EVENT.register((d, access, env) -> d.register(literal("tokenshop")
-                .then(argument("item", ItemStackArgumentType.itemStack(access))
-                        .then(argument("count", IntegerArgumentType.integer(1, CREDITS)).executes(ctx -> {
-                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                            Hand hand = p.getMainHandStack().isOf(TOKEN) ? Hand.MAIN_HAND : p.getOffHandStack().isOf(TOKEN) ? Hand.OFF_HAND : null;
-                            if (hand == null) { ctx.getSource().sendError(Text.literal("Hold a Lucky Token.")); return 0; }
-                            ItemStack token = p.getStackInHand(hand);
-                            int count = IntegerArgumentType.getInteger(ctx, "count"), left = credits(token);
-                            if (count > left) { ctx.getSource().sendError(Text.literal("Only " + left + " credits left.")); return 0; }
-                            Item item = ItemStackArgumentType.getItemStackArgument(ctx, "item").getItem();
-                            if (item == TOKEN) { ctx.getSource().sendError(Text.literal("Nice try.")); return 0; }
-                            for (int n = count; n > 0; ) {
-                                ItemStack give = new ItemStack(item, Math.min(n, item.getMaxCount()));
-                                n -= give.getCount();
-                                if (!p.getInventory().insertStack(give)) p.dropItem(give, false);
-                            }
-                            left -= count;
-                            if (left == 0) p.setStackInHand(hand, ItemStack.EMPTY);
-                            else token.getOrCreateNbt().putInt("Credits", left);
-                            p.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1, 1);
-                            int rem = left;
-                            ctx.getSource().sendFeedback(() -> Text.literal("Got " + count + "x ").append(item.getName()).append(" | credits left: " + rem).formatted(Formatting.GOLD), false);
-                            return count;
-                        })))));
     }
 
     static void award(ServerPlayerEntity p) {
