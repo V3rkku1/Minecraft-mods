@@ -96,11 +96,13 @@ public class LuckyToken implements ModInitializer {
 
     static void award(ServerPlayerEntity p) {
         ItemStack token = new ItemStack(TOKEN);
-        if (!p.getInventory().insertStack(token.copy())) p.dropItem(token.copy(), false);
-        ServerPlayNetworking.send(p, FOUND_PACKET, PacketByteBufs.create().writeItemStack(token));
-        p.networkHandler.sendPacket(new TitleFadeS2CPacket(10, 70, 20));
-        p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("LUCKY TOKEN!").formatted(Formatting.GOLD, Formatting.BOLD)));
-        p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal("1 in " + CONFIG.odds + " - free item shop unlocked").formatted(Formatting.YELLOW)));
+        if (!p.getInventory().insertStack(token)) p.dropItem(token, false);
+        if (ServerPlayNetworking.canSend(p, FOUND_PACKET)) ServerPlayNetworking.send(p, FOUND_PACKET, PacketByteBufs.empty());
+        else { // players without the mod get a plain title instead of the banner
+            p.networkHandler.sendPacket(new TitleFadeS2CPacket(10, 70, 20));
+            p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("YOU FOUND").formatted(Formatting.WHITE, Formatting.BOLD)));
+            p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.literal("LUCKY SHOP ACCESS").formatted(Formatting.GOLD, Formatting.BOLD)));
+        }
         p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 1, 1);
         p.getServer().getPlayerManager().broadcast(Text.literal(p.getName().getString() + " found a Lucky Token! (1 in " + CONFIG.odds + ")").formatted(Formatting.GOLD, Formatting.BOLD), false);
     }

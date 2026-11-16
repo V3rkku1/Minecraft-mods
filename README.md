@@ -4,9 +4,9 @@
 
 ![Lucky Token](screenshots/token.png)
 
-| Finding a token | Celebration |
-|---|---|
-| ![](screenshots/find_popup.png) | ![](screenshots/find_celebration.png) |
+**When found:**
+
+![](screenshots/find_banner.png)
 
 | Shop | Search |
 |---|---|
@@ -14,7 +14,7 @@
 
 ## How it works
 - The first time you open a **loot chest** (dungeon, village, shipwreck...) or a **chest another player placed**, you get a 1 in 137000 roll for a **Lucky Token**. Each chest rolls once per player. Your own placed chests never count, so break-and-replace farming does nothing.
-- On find: the token pops up on screen like a totem, then 3 seconds of a golden light beam and gold fireworks around you (visual only, no damage), a title, a sound, and a server-wide message.
+- On find: a "YOU FOUND / LUCKY SHOP ACCESS" banner with the medallion zooms in for 5 seconds, plus 3 seconds of a golden light beam and gold fireworks around you (visual only, no damage), a title, a sound, and a server-wide message.
 - Right click the token to open the shop: every item from the creative tabs (potions and enchanted books included), with categories, pages and a search box.
   - Left click = 1, right click = 10, shift click = full stack.
   - Taking 16 or more at once asks for a second click to confirm.

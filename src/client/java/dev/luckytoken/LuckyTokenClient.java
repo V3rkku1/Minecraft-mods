@@ -9,7 +9,13 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.item.ItemStack;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.particle.ParticleTypes;
@@ -18,7 +24,9 @@ import net.minecraft.text.TranslatableTextContent;
 import org.lwjgl.glfw.GLFW;
 
 public class LuckyTokenClient implements ClientModInitializer {
-    static int celebrate; // ticks of celebration left
+    static int celebrate, banner; // ticks left
+    static final int BANNER = 100;
+    static final Identifier ICON = new Identifier(LuckyToken.ID, "textures/item/lucky_token.png");
     static final NbtCompound FIREWORK = new NbtCompound();
     static {
         NbtCompound burst = new NbtCompound();
@@ -34,11 +42,41 @@ public class LuckyTokenClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // "YOU FOUND / LUCKY SHOP ACCESS" banner: medallion bobbing above a gold-edged ribbon, zooms in then fades out.
+        HudRenderCallback.EVENT.register((ctx, delta) -> {
+            MinecraftClient c = MinecraftClient.getInstance();
+            if (banner <= 0 || c.options.hudHidden) return;
+            float age = BANNER - banner + delta, in = Math.min(1, age / 6f);
+            float alpha = MathHelper.clamp(Math.min(in, (banner - delta) / 10f), 0.02f, 1);
+            int a = (int) (alpha * 255) << 24, gold = a | 0xFFC21A;
+            int cx = ctx.getScaledWindowWidth() / 2, y = ctx.getScaledWindowHeight() / 6, top = y + 70, half = 125;
+            MatrixStack m = ctx.getMatrices();
+            m.push();
+            float zoom = 1 + (1 - in) * 1.5f;
+            m.translate(cx, top, 0); m.scale(zoom, zoom, 1); m.translate(-cx, -top, 0);
+            RenderSystem.enableBlend();
+            RenderSystem.setShaderColor(1, 1, 1, alpha);
+            ctx.drawTexture(ICON, cx - 32, y + (int) (MathHelper.sin(age * 0.2f) * 2), 64, 64, 0, 0, 32, 32, 32, 32);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            ctx.fill(cx - half, top, cx + half, top + 34, (int) (alpha * 170) << 24);
+            ctx.fill(cx - half, top, cx + half, top + 1, gold);
+            ctx.fill(cx - half, top + 33, cx + half, top + 34, gold);
+            for (int r = 0; r < 34; r++) { // gold wings pointing outward on both ends
+                int w = 22 - Math.abs(r - 17) * 22 / 17;
+                ctx.fill(cx - half - w, top + r, cx - half, top + r + 1, gold);
+                ctx.fill(cx + half, top + r, cx + half + w, top + r + 1, gold);
+            }
+            ctx.drawCenteredTextWithShadow(c.textRenderer, Text.literal("YOU FOUND").formatted(Formatting.BOLD), cx, top + 4, a | 0xFFFFFF);
+            m.push();
+            m.translate(cx, top + 15, 0); m.scale(2, 2, 1);
+            ctx.drawCenteredTextWithShadow(c.textRenderer, Text.literal("LUCKY SHOP ACCESS").formatted(Formatting.BOLD), 0, 0, gold);
+            m.pop();
+            m.pop();
+        });
+
         ClientPlayNetworking.registerGlobalReceiver(LuckyToken.FOUND_PACKET, (client, handler, buf, sender) -> {
-            ItemStack stack = buf.readItemStack();
             client.execute(() -> {
-                // Totem-style pop-up of the token filling the screen, plus a burst of particles.
-                client.gameRenderer.showFloatingItem(stack);
+                banner = BANNER;
                 if (client.particleManager != null && client.player != null)
                     client.particleManager.addEmitter(client.player, ParticleTypes.TOTEM_OF_UNDYING, 40);
                 celebrate = 60;
@@ -47,6 +85,7 @@ public class LuckyTokenClient implements ClientModInitializer {
 
         // Then 3 seconds of a golden light beam and firework bursts around the player. Client-side only, so no firework damage.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (banner > 0) banner--;
             if (celebrate <= 0 || client.world == null || client.player == null) { celebrate = 0; return; }
             celebrate--;
             var p = client.player;
