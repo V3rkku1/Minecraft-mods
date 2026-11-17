@@ -15,11 +15,15 @@ public class UpnpLan implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         // Close the port again when the world is closed, so it is not left open to the internet.
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-            if (router == null) return;
-            try { router.close(openPort); } catch (Exception ignored) {} // router reboot clears it anyway
-            router = null;
-        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> closePort());
+        // Also when the game exits or crashes. A hard kill skips this; then the lease runs out instead.
+        Runtime.getRuntime().addShutdownHook(new Thread(UpnpLan::closePort, "UPnP LAN close"));
+    }
+
+    private static synchronized void closePort() {
+        if (router == null) return;
+        try { router.close(openPort); } catch (Exception ignored) {} // lease expiry or router reboot clears it anyway
+        router = null;
     }
 
     /** Called after Open to LAN succeeds. Network calls run off the game thread. */
@@ -27,9 +31,8 @@ public class UpnpLan implements ClientModInitializer {
         Thread t = new Thread(() -> {
             try {
                 Upnp r = Upnp.discover();
-                r.open(port);
-                router = r;
-                openPort = port;
+                boolean leased = r.open(port);
+                synchronized (UpnpLan.class) { router = r; openPort = port; }
                 String address = r.externalIp() + ":" + port;
                 if (Upnp.isPrivate(r.externalIp())) {
                     chat(Text.literal("[UPnP] Port opened, but your router's internet address (" + address + ") is private. "
@@ -40,6 +43,21 @@ public class UpnpLan implements ClientModInitializer {
                         .append(Text.literal(address).styled(s -> s.withColor(Formatting.AQUA).withUnderline(true)
                                 .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, address))
                                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal("Click to copy"))))));
+                if (!leased) {
+                    chat(Text.literal("[UPnP] Your router only supports permanent port forwards. If the game is force-closed, "
+                            + "port " + port + " stays open until the router restarts.").formatted(Formatting.GOLD));
+                    return;
+                }
+                // Renew before the lease runs out, for as long as the world stays open.
+                while (true) {
+                    Thread.sleep(Upnp.LEASE_SECONDS * 500L);
+                    synchronized (UpnpLan.class) {
+                        if (router != r) return; // world closed
+                        try { r.open(port); } catch (Exception e) {
+                            chat(Text.literal("[UPnP] Could not renew port " + port + ": " + e.getMessage() + ". Friends may get disconnected.").formatted(Formatting.RED));
+                        }
+                    }
+                }
             } catch (Exception e) {
                 chat(Text.literal("[UPnP] Could not open port " + port + ": " + e.getMessage()
                         + ". Turn on UPnP in your router settings, or forward TCP port " + port + " manually.").formatted(Formatting.RED));

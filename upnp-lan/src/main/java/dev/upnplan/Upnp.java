@@ -53,10 +53,25 @@ public record Upnp(String controlUrl, String service, String localIp) {
         return tag(soap("GetExternalIPAddress", ""), "NewExternalIPAddress");
     }
 
-    public void open(int port) throws IOException {
+    /** Seconds the router keeps the port open unless renewed, so a crashed game can't leave it open for good. */
+    public static final int LEASE_SECONDS = 600;
+
+    /** Opens the port with a lease. Returns false if the router only supports permanent mappings and that was used instead. */
+    public boolean open(int port) throws IOException {
+        try {
+            addMapping(port, LEASE_SECONDS);
+            return true;
+        } catch (IOException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("OnlyPermanentLeasesSupported")) throw e;
+            addMapping(port, 0);
+            return false;
+        }
+    }
+
+    private void addMapping(int port, int lease) throws IOException {
         soap("AddPortMapping", "<NewRemoteHost></NewRemoteHost><NewExternalPort>" + port + "</NewExternalPort><NewProtocol>TCP</NewProtocol>"
                 + "<NewInternalPort>" + port + "</NewInternalPort><NewInternalClient>" + localIp + "</NewInternalClient><NewEnabled>1</NewEnabled>"
-                + "<NewPortMappingDescription>Minecraft LAN</NewPortMappingDescription><NewLeaseDuration>0</NewLeaseDuration>");
+                + "<NewPortMappingDescription>Minecraft LAN</NewPortMappingDescription><NewLeaseDuration>" + lease + "</NewLeaseDuration>");
     }
 
     public void close(int port) throws IOException {

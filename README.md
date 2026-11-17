@@ -53,7 +53,7 @@ Separate mod in `chest-randomizer/`. Structure loot is replaced with random item
 
 # UPnP LAN (Fabric 1.20.1, client)
 
-Separate mod in `upnp-lan/`. Install it on the host's client (needs Fabric API; friends don't need it). Press **Open to LAN**: the mod asks your router (UPnP) to open the port and puts the address friends can join with in chat (click to copy). The port is closed again when you leave the world.
+Separate mod in `upnp-lan/`. Install it on the host's client (needs Fabric API; friends don't need it). Press **Open to LAN**: the mod asks your router (UPnP) to open the port and puts the address friends can join with in chat (click to copy). The port is closed again when you leave the world or the game exits. It is opened with a 10-minute lease that the game keeps renewing, so even if the game is force-closed the router closes it within 10 minutes (except on routers that only support permanent forwards; the mod warns you then).
 
 If it fails: turn on UPnP in your router settings, or forward the TCP port shown manually. If the mod says your address is private, your internet provider shares one public IP between customers (CGNAT) and friends can't connect directly; use a tunnel like playit.gg or a VPN like ZeroTier instead.
 

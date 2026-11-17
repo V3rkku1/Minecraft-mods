@@ -15,6 +15,7 @@ class UpnpTest {
     @Test
     void talksToRouter() throws Exception {
         List<String> calls = new ArrayList<>();
+        boolean[] permanentOnly = {false};
         HttpServer fake = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         fake.createContext("/desc.xml", ex -> reply(ex, 200, "<root><device><serviceList>"
                 + "<service><serviceType>urn:schemas-upnp-org:service:Layer3Forwarding:1</serviceType><controlURL>/wrong</controlURL></service>"
@@ -26,6 +27,7 @@ class UpnpTest {
             calls.add(action + " " + body);
             if (action.contains("GetExternalIPAddress")) reply(ex, 200, "<s:Envelope><s:Body><u:R><NewExternalIPAddress>203.0.113.7</NewExternalIPAddress></u:R></s:Body></s:Envelope>");
             else if (action.contains("DeletePortMapping")) reply(ex, 500, "<s:Envelope><s:Body><UPnPError><errorCode>714</errorCode><errorDescription>NoSuchEntryInArray</errorDescription></UPnPError></s:Body></s:Envelope>");
+            else if (permanentOnly[0] && !body.contains("<NewLeaseDuration>0<")) reply(ex, 500, "<s:Envelope><s:Body><UPnPError><errorCode>725</errorCode><errorDescription>OnlyPermanentLeasesSupported</errorDescription></UPnPError></s:Body></s:Envelope>");
             else reply(ex, 200, "<ok/>");
         });
         fake.start();
@@ -35,12 +37,20 @@ class UpnpTest {
             assertEquals("urn:schemas-upnp-org:service:WANIPConnection:1", r.service());
             assertEquals("127.0.0.1", r.localIp());
 
-            r.open(25565);
+            assertTrue(r.open(25565));
             assertTrue(calls.get(0).startsWith("\"urn:schemas-upnp-org:service:WANIPConnection:1#AddPortMapping\""));
-            assertTrue(calls.get(0).contains("<NewExternalPort>25565</NewExternalPort>") && calls.get(0).contains("<NewInternalClient>127.0.0.1</NewInternalClient>"));
+            assertTrue(calls.get(0).contains("<NewExternalPort>25565</NewExternalPort>") && calls.get(0).contains("<NewInternalClient>127.0.0.1</NewInternalClient>")
+                    && calls.get(0).contains("<NewLeaseDuration>600</NewLeaseDuration>"));
             assertEquals("203.0.113.7", r.externalIp());
             var e = assertThrows(java.io.IOException.class, () -> r.close(25565));
             assertTrue(e.getMessage().contains("NoSuchEntryInArray"));
+
+            // Router without lease support: falls back to a permanent mapping.
+            permanentOnly[0] = true;
+            calls.clear();
+            assertFalse(r.open(25565));
+            assertEquals(2, calls.size());
+            assertTrue(calls.get(1).contains("<NewLeaseDuration>0</NewLeaseDuration>"));
         } finally { fake.stop(0); }
     }
 
