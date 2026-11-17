@@ -1,11 +1,23 @@
 package dev.chestrandomizer;
 
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.GameRules;
 
-public class ChestRandomizer {
+public class ChestRandomizer implements ModInitializer {
+    /** /gamerule randomCrafting true: every recipe gives a random item, fixed per recipe per world. */
+    public static GameRules.Key<GameRules.BooleanRule> RANDOM_CRAFTING;
+
+    @Override
+    public void onInitialize() {
+        RANDOM_CRAFTING = GameRuleRegistry.register("randomCrafting", GameRules.Category.MISC, GameRuleFactory.createBooleanRule(false));
+    }
+
     /** Same item count, capped at the new item's max stack size. */
     public static ItemStack randomize(ItemStack old, Random random) {
         if (old.isEmpty()) return old;
