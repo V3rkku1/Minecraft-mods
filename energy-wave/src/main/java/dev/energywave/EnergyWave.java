@@ -15,6 +15,7 @@ public class EnergyWave implements ModInitializer {
     @Override
     public void onInitialize() {
         Registry.register(Registries.ITEM, new Identifier("energywave", "wave_orb"), WAVE_ORB);
+        Beam.register();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(e -> e.add(WAVE_ORB));
     }
 }

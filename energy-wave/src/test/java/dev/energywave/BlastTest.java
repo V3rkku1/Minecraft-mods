@@ -1,5 +1,6 @@
 package dev.energywave;
 
+import net.minecraft.util.math.Vec3d;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,5 +12,13 @@ class BlastTest {
         assertEquals(10, Blast.power(64, 10));
         assertEquals(1, Blast.charge(60));
         assertEquals(1, Blast.charge(500));
+    }
+
+    @Test
+    void distanceToBeamSegment() {
+        Vec3d o = Vec3d.ZERO, x = new Vec3d(1, 0, 0);
+        assertEquals(2, Blast.distToSegment(new Vec3d(5, 2, 0), o, x, 0, 10), 1e-9); // beside the beam
+        assertEquals(5, Blast.distToSegment(new Vec3d(-5, 0, 0), o, x, 0, 10), 1e-9); // behind the start
+        assertEquals(3, Blast.distToSegment(new Vec3d(13, 0, 0), o, x, 0, 10), 1e-9); // past the end
     }
 }
