@@ -8,7 +8,11 @@ import net.minecraft.sound.SoundEvent;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.block.BarrelBlock;
+import net.minecraft.block.BlockWithEntity;
+import net.minecraft.block.ShulkerBoxBlock;
+import net.minecraft.entity.vehicle.ChestMinecartEntity;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.client.item.TooltipContext;
 import dev.luckytoken.mixin.LootableAccess;
@@ -99,15 +103,21 @@ public class LuckyToken implements ModInitializer {
             BlockPos pos = hit.getBlockPos();
             if (world instanceof ServerWorld sw && hand == Hand.MAIN_HAND && !player.isSpectator()
                     && !(player.shouldCancelInteraction() && !player.getMainHandStack().isEmpty()) // sneak-placing, not opening
-                    && (world.getBlockState(pos).getBlock() instanceof ChestBlock || world.getBlockState(pos).getBlock() instanceof BarrelBlock)) {
+                    && world.getBlockState(pos).getBlock() instanceof BlockWithEntity b
+                    && (b instanceof ChestBlock || b instanceof BarrelBlock || b instanceof ShulkerBoxBlock)) {
                 Opened opened = Opened.get(sw);
                 boolean eligible = CONFIG.countAllChests || world.getBlockEntity(pos) instanceof LootableAccess l && l.luckytoken$lootTable() != null
                         || opened.placedByOther(world, pos, player);
-                if (eligible && opened.canRoll(player, world, pos)) {
-                    if (world.random.nextInt(CONFIG.mythicOdds) == 0) award((ServerPlayerEntity) player, true);
-                    else if (world.random.nextInt(CONFIG.odds) == 0) award((ServerPlayerEntity) player, false);
-                }
+                if (eligible) roll((ServerPlayerEntity) player, opened, Opened.key(world, pos));
             }
+            return ActionResult.PASS;
+        });
+
+        // Chest minecarts are entities, keyed by their UUID. Placers are not tracked, so with countAllChests off only loot carts count.
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world instanceof ServerWorld sw && hand == Hand.MAIN_HAND && !player.isSpectator() && entity instanceof ChestMinecartEntity cart
+                    && (CONFIG.countAllChests || cart.getLootTableId() != null))
+                roll((ServerPlayerEntity) player, Opened.get(sw), "cart|" + cart.getUuidAsString());
             return ActionResult.PASS;
         });
 
@@ -120,6 +130,12 @@ public class LuckyToken implements ModInitializer {
                 .executes(ctx -> stats(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
                 .then(argument("player", EntityArgumentType.player())
                         .executes(ctx -> stats(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player"))))));
+    }
+
+    static void roll(ServerPlayerEntity p, Opened opened, String containerKey) {
+        if (!opened.canRoll(p, containerKey)) return;
+        if (p.getRandom().nextInt(CONFIG.mythicOdds) == 0) award(p, true);
+        else if (p.getRandom().nextInt(CONFIG.odds) == 0) award(p, false);
     }
 
     static int stats(ServerCommandSource src, ServerPlayerEntity p) {
@@ -194,9 +210,9 @@ public class LuckyToken implements ModInitializer {
             return placer != null && !placer.equals(p.getUuidAsString());
         }
 
-        boolean canRoll(PlayerEntity p, World w, BlockPos pos) {
-            now = w.getServer().getOverworld().getTime(); // total game ticks, never goes back (unlike /time set)
-            String k = p.getUuidAsString() + "|" + key(w, pos);
+        boolean canRoll(ServerPlayerEntity p, String containerKey) {
+            now = p.getServer().getOverworld().getTime(); // total game ticks, never goes back (unlike /time set)
+            String k = p.getUuidAsString() + "|" + containerKey;
             Long last = lastRoll.get(k);
             if (last != null && now - last < cooldown()) return false;
             lastRoll.put(k, now);
