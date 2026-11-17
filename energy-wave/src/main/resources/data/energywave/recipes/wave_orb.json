@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["LDL", "DTD", "LDL"],
+  "key": { "L": { "item": "minecraft:lapis_block" }, "D": { "item": "minecraft:diamond" }, "T": { "item": "minecraft:tnt" } },
+  "result": { "item": "energywave:wave_orb" }
+}

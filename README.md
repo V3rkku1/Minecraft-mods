@@ -58,3 +58,7 @@ Separate mod in `upnp-lan/`. Install it on the host's client (needs Fabric API; 
 If it fails: turn on UPnP in your router settings, or forward the TCP port shown manually. If the mod says your address is private, your internet provider shares one public IP between customers (CGNAT) and friends can't connect directly; use a tunnel like playit.gg or a VPN like ZeroTier instead.
 
 Anyone who has the address can join while the world is open, so only share it with friends.
+
+# Energy Wave (Fabric 1.20.1)
+
+Separate mod in `energy-wave/`. Install it on the server/host and every client (needs Fabric API). Adds the **Wave Orb** (Combat tab, or craft: lapis blocks in the corners, diamonds on the sides, TNT in the middle). Hold right click to charge (3 seconds for full power), release to fire a blue beam up to 64 blocks. It blasts a tunnel along its path and a huge explosion where it hits, breaking blocks like TNT. Blasts close to you are weaker so you don't blow yourself up. 2-second cooldown.

@@ -7,3 +7,4 @@ pluginManagement {
 rootProject.name = 'luckytoken'
 include 'chest-randomizer'
 include 'upnp-lan'
+include 'energy-wave'
