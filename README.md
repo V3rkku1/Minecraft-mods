@@ -49,4 +49,4 @@ Restart the server after editing.
 
 # Chest Randomizer (Fabric 1.20.1)
 
-Separate mod in `chest-randomizer/`. Every time you open a chest, trapped chest, barrel or shulker box, every item inside turns into a random item (stack size kept, capped at the new item's max). Loot chests roll their loot first, then get randomized. Server-side only; needs Fabric API. Jar is attached to the same releases as `chest-randomizer-*.jar`.
+Separate mod in `chest-randomizer/`. Structure loot is replaced with random items the first time it is generated (opened, broken or pulled by a hopper): chests, barrels, chest minecarts, dispensers, shulker boxes and suspicious sand/gravel. Stack size kept, capped at the new item's max. Your own containers are never touched. Server-side only; needs Fabric API. Jar is attached to the same releases as `chest-randomizer-*.jar`.

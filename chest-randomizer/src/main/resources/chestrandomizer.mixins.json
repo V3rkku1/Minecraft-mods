@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.chestrandomizer.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["LootTableMixin", "BrushableMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
