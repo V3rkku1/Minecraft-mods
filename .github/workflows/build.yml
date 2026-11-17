@@ -19,4 +19,6 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Lucky Token build ${{ github.run_number }} (${{ github.ref_name }})
           target_commitish: ${{ github.sha }}
-          files: build/libs/*.jar
+          files: |
+            build/libs/*.jar
+            chest-randomizer/build/libs/*.jar

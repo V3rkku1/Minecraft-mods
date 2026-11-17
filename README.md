@@ -46,3 +46,7 @@ Restart the server after editing.
 
 ## Build
 `./gradlew build` produces `build/libs/luckytoken-1.0.0.jar`.
+
+# Chest Randomizer (Fabric 1.20.1)
+
+Separate mod in `chest-randomizer/`. Every time you open a chest, trapped chest, barrel or shulker box, every item inside turns into a random item (stack size kept, capped at the new item's max). Loot chests roll their loot first, then get randomized. Server-side only; needs Fabric API. Jar is attached to the same releases as `chest-randomizer-*.jar`.

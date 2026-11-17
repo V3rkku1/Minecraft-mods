@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "chestrandomizer",
+  "version": "${version}",
+  "name": "Chest Randomizer",
+  "description": "Every time you open a chest, barrel or shulker box, every item inside turns into a random item.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.chestrandomizer.ChestRandomizer"] },
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
