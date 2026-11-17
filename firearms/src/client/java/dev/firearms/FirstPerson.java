@@ -22,10 +22,10 @@ public final class FirstPerson {
      * scale = model scale, sightY = height of the sight line in model pixels, muzzle = model pixels.
      */
     private record View(String model, float hipX, float hipY, float hipZ, float adsZ, float scale, float sightY,
-                        float mx, float my, float mz, float flash, float magDrop, float slideTravel, float climb) {}
+                        float mx, float my, float mz, float flash, float magDrop, float slideTravel, float climb, float push) {}
 
-    private static final View PISTOL = new View("heavy_pistol", 0.22f, -0.2f, -0.4f, -0.27f, 0.2f, 13.85f, 8, 10.95f, -8.5f, 7, 32, 3.5f, 9);
-    private static final View RIFLE = new View("ak_rifle", 0.2f, -0.17f, -0.32f, -0.2f, 0.4f, 14.4f, 8, 11.6f, -14.5f, 9, 28, 5, 3);
+    private static final View PISTOL = new View("heavy_pistol", 0.22f, -0.2f, -0.4f, -0.27f, 0.2f, 13.85f, 8, 10.95f, -8.5f, 3, 32, 3.5f, 9, 0.07f);
+    private static final View RIFLE = new View("ak_rifle", 0.2f, -0.17f, -0.32f, -0.2f, 0.4f, 14.4f, 8, 11.6f, -14.5f, 3.5f, 28, 5, 3, 0.035f);
 
     /** @return true if this item was drawn (or deliberately hidden) here. */
     public static boolean render(AbstractClientPlayerEntity player, float td, Hand hand, float swing, ItemStack stack, float equip, MatrixStack m, VertexConsumerProvider vcp, int light) {
@@ -48,9 +48,10 @@ public final class FirstPerson {
         float p = end > time ? 1 - (end - time) / g.spec.reloadTicks() : -1, tilt = Anim.tilt(p);
 
         // Hip -> sights: the sight line ends up exactly on the screen centre.
-        m.translate(MathHelper.lerp(a, v.hipX, 0), MathHelper.lerp(a, v.hipY, -v.scale * (v.sightY - 8) / 16), MathHelper.lerp(a, v.hipZ, v.adsZ) + 0.05f * k);
+        m.translate(MathHelper.lerp(a, v.hipX, 0), MathHelper.lerp(a, v.hipY, -v.scale * (v.sightY - 8) / 16), MathHelper.lerp(a, v.hipZ, v.adsZ) + v.push * k);
         m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(4 * (1 - a))); // canted in toward the crosshair at the hip
         m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(v.climb * k)); // muzzle climb
+        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(FirearmsClient.kickRoll * k)); // and a little twist
         m.translate(0, -0.08f * tilt, 0.03f * tilt);
         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(30 * tilt)); // roll the mag well toward you
         m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(10 * tilt));
@@ -61,7 +62,7 @@ public final class FirstPerson {
         boolean lockedBack = g == Firearms.HEAVY_PISTOL && FirearmsClient.ammo(s) <= 0 && p < 0;
         float back = Math.max(lockedBack ? 1 : MathHelper.lerp(td, FirearmsClient.prevSlide, FirearmsClient.slide), Anim.rack(p));
         part(v.model + (g == Firearms.HEAVY_PISTOL ? "_slide" : "_bolt"), s, m, vcp, light, 0, back * v.slideTravel);
-        if (time - FirearmsClient.shotTick < 1.2f) flash(m, vcp, v);
+        if (time - FirearmsClient.shotTick < 0.6f) flash(m, vcp, v); // a blink, not a strobe
     }
 
     private static void knife(ItemStack s, float time, float swing, MatrixStack m, VertexConsumerProvider vcp, int light) {
@@ -94,19 +95,18 @@ public final class FirstPerson {
         m.pop();
     }
 
-    /** Glowing star of crossed quads at the muzzle, rolled randomly every shot. */
+    /** Small three-pronged flame at the muzzle, rolled randomly every shot. */
     private static void flash(MatrixStack m, VertexConsumerProvider vcp, View v) {
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getLightning());
         m.push();
         m.translate((v.mx - 8) / 16, (v.my - 8) / 16, (v.mz - 8) / 16);
         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(FirearmsClient.flashRoll));
         Matrix4f mat = m.peek().getPositionMatrix();
-        float s = v.flash / 16, l = s * 2.2f;
-        for (int i = 0; i < 3; i++) { // three blades along the barrel axis
+        float s = v.flash / 16, l = s * 2;
+        for (int i = 0; i < 3; i++) {
             float ang = i * MathHelper.PI / 3, cx = MathHelper.cos(ang) * s, cy = MathHelper.sin(ang) * s;
-            quad(vc, mat, -cx, -cy, 0, cx, cy, 0, cx * 0.3f, cy * 0.3f, -l, -cx * 0.3f, -cy * 0.3f, -l, 1f, 0.75f, 0.35f, 0.8f);
+            quad(vc, mat, -cx, -cy, 0, cx, cy, 0, cx * 0.2f, cy * 0.2f, -l, -cx * 0.2f, -cy * 0.2f, -l, 1f, 0.7f, 0.3f, 0.45f);
         }
-        quad(vc, mat, -s, -s, 0, s, -s, 0, s, s, 0, -s, s, 0, 1f, 0.9f, 0.6f, 0.9f); // bright disc facing you
         m.pop();
     }
 

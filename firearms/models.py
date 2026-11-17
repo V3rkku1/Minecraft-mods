@@ -62,7 +62,11 @@ def euler_xyz(r):  # Minecraft display rotation: Rx * Ry * Rz
 def element(e):
     j = {k: e[k] for k in ("from", "to")}
     if "rotation" in e: j["rotation"] = e["rotation"]
-    j["faces"] = {f: {"texture": "#" + e["tex"]} for f in ("north", "south", "east", "west", "up", "down")}
+    # Explicit UVs: Minecraft's automatic ones follow the element's position, and parts outside 0..16 would then
+    # sample neighbouring textures in the atlas (which showed up as see-through patches).
+    w, h, d = (min(16, abs(b - a)) for a, b in zip(e["from"], e["to"]))
+    size = {"north": (w, h), "south": (w, h), "east": (d, h), "west": (d, h), "up": (w, d), "down": (w, d)}
+    j["faces"] = {f: {"uv": [0, 0, round(u, 3), round(v, 3)], "texture": "#" + e["tex"]} for f, (u, v) in size.items()}
     return j
 
 
@@ -112,7 +116,7 @@ pistol = {
         box("gunmetal", [7.6, 13.2, -7.6], [8.4, 14.0, -6.6]),         # front sight
         box("gunmetal", [6.7, 7.6, -6.5], [9.3, 9.4, 14.2]),           # frame / dust cover
         box("gunmetal", [7.3, 4.4, 2.0], [8.7, 7.6, 2.8]),             # trigger guard front
-        box("gunmetal", [7.3, 4.4, 2.0], [8.7, 5.1, 7.0]),             # trigger guard bottom
+        box("gunmetal", [7.35, 4.4, 2.0], [8.65, 5.1, 7.0]),        # (inset so faces never overlap the front piece and flicker)             # trigger guard bottom
         box("steel", [7.65, 5.4, 4.4], [8.35, 7.6, 5.1], "x", -22.5, [8, 7.6, 4.8]),  # trigger
         box("gunmetal", [6.5, -3.0, 7.0], [9.5, 7.6, 12.6], *G),       # grip frame
         box("polymer", [6.3, -2.2, 7.5], [9.7, 6.6, 12.2], *G),        # grip panels
@@ -158,7 +162,7 @@ rifle = {
         box("gunmetal", [7.4, 13.0, 2.8], [8.6, 14.2, 4.8]),              # rear sight leaf
         box("gunmetal", [9.1, 11.4, 8.6], [9.3, 12.2, 15.2]),             # selector lever
         box("gunmetal", [7.5, 8.6, 9.0], [8.5, 9.0, 13.2]),               # trigger guard
-        box("gunmetal", [7.5, 8.6, 9.0], [8.5, 9.4, 9.4]),
+        box("gunmetal", [7.55, 8.65, 9.0], [8.45, 9.4, 9.4]),
         box("steel", [7.7, 8.8, 11.0], [8.3, 9.4, 11.5]),                 # trigger
         box("wood", [7.1, 4.4, 13.0], [8.9, 9.4, 15.6], *GR),             # pistol grip
         box("wood", [7.1, 9.4, 17.2], [8.9, 12.8, 22.2]),                 # stock neck

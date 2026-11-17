@@ -43,8 +43,8 @@ public class Firearms implements ModInitializer {
             PISTOL_RELOAD = sound("pistol_reload"), RIFLE_RELOAD = sound("rifle_reload"), KNIFE_FLIP = sound("knife_flip"), KNIFE_INSPECT = sound("knife_inspect");
 
     // .50 semi-auto: 7 rounds, hits like a truck. AK: 30 rounds at 600 rpm.
-    public static final GunItem HEAVY_PISTOL = new GunItem(new GunItem.Spec(7, 16, 5, false, 44, 20, 80, 0.025f, 0.002f, 5.5f, 0.9f, PISTOL_SHOT, PISTOL_RELOAD));
-    public static final GunItem AK_RIFLE = new GunItem(new GunItem.Spec(30, 8, 2, true, 50, 30, 120, 0.035f, 0.004f, 1.4f, 0.75f, RIFLE_SHOT, RIFLE_RELOAD));
+    public static final GunItem HEAVY_PISTOL = new GunItem(new GunItem.Spec(7, 16, 5, false, 44, 20, 80, 0.025f, 0.002f, 4.5f, 0.9f, PISTOL_SHOT, PISTOL_RELOAD));
+    public static final GunItem AK_RIFLE = new GunItem(new GunItem.Spec(30, 8, 2, true, 50, 30, 120, 0.035f, 0.004f, 1.1f, 0.75f, RIFLE_SHOT, RIFLE_RELOAD));
     public static final Item KNIFE = new SwordItem(new ToolMaterial() {
         public int getDurability() { return 800; }
         public float getMiningSpeedMultiplier() { return 1; }
