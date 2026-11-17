@@ -6,11 +6,14 @@ import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.World;
 import net.minecraft.world.GameRules;
 
 public class ChestRandomizer implements ModInitializer {
-    /** /gamerule randomCrafting true: every recipe gives a random item, fixed per recipe per world. */
+    /** /gamerule randomCrafting true: every crafting, furnace and smithing recipe gives a random item, fixed per recipe per world. */
     public static GameRules.Key<GameRules.BooleanRule> RANDOM_CRAFTING;
 
     @Override
@@ -23,5 +26,11 @@ public class ChestRandomizer implements ModInitializer {
         if (old.isEmpty()) return old;
         var item = Registries.ITEM.getRandom(random).map(e -> e.value()).filter(it -> it != Items.AIR).orElse(Items.STONE);
         return new ItemStack(item, Math.min(old.getCount(), item.getMaxCount()));
+    }
+
+    /** Recipe result when randomCrafting is on: seeded per recipe so the same recipe always gives the same item in a world. */
+    public static ItemStack randomizeRecipe(ItemStack result, World world, Identifier recipe) {
+        if (!(world instanceof ServerWorld sw) || !sw.getGameRules().getBoolean(RANDOM_CRAFTING)) return result;
+        return randomize(result, Random.create(sw.getSeed() ^ recipe.hashCode()));
     }
 }
