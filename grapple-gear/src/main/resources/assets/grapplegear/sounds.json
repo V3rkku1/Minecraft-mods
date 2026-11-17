@@ -1,0 +1,7 @@
+{
+  "fire": { "sounds": ["grapplegear:fire"], "subtitle": "subtitles.grapplegear.fire" },
+  "clank": { "sounds": ["grapplegear:clank"], "subtitle": "subtitles.grapplegear.clank" },
+  "reel": { "sounds": ["grapplegear:reel"], "subtitle": "subtitles.grapplegear.reel" },
+  "gas": { "sounds": ["grapplegear:gas"], "subtitle": "subtitles.grapplegear.gas" },
+  "wind": { "sounds": ["grapplegear:wind"] }
+}

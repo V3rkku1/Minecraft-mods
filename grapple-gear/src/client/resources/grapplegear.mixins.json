@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.grapplegear.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["FovMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

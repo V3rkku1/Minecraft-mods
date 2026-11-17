@@ -23,4 +23,11 @@ class RopeTest {
         assertEquals(Rope.MAX_SPEED, Rope.cap(new Vec3d(10, 0, 0)).length(), 1e-9);
         assertEquals(new Vec3d(1, 0, 0), Rope.cap(new Vec3d(1, 0, 0)));
     }
+
+    @Test
+    void gasBurnsWhileReelingAndRefillsOnGround() {
+        assertEquals(100 - 2 * Rope.GAS_PER_HOOK, Rope.gas(100, 2, false), 1e-6);
+        assertEquals(0, Rope.gas(0.1f, 2, false));
+        assertEquals(Rope.GAS_MAX, Rope.gas(99.5f, 0, true));
+    }
 }

@@ -32,6 +32,7 @@ public class GrappleGear implements ModInitializer {
     /** C2S: my attached hooks. S2C: (player uuid) + their hooks, so everyone sees the wires. */
     public static final Identifier HOOKS = new Identifier("grapplegear", "hooks");
     private static final UUID DUAL_SWORDS = UUID.fromString("5b0d7c0e-3f4c-4b8e-9a77-2f6f1d2c9e11");
+    public static final SoundEvent FIRE = sound("fire"), CLANK = sound("clank"), REEL = sound("reel"), GAS = sound("gas"), WIND = sound("wind");
     private static final Map<UUID, Vec3d[]> hooked = new HashMap<>();
 
     private static final ArmorMaterial RIG = new ArmorMaterial() {
@@ -49,6 +50,7 @@ public class GrappleGear implements ModInitializer {
     @Override
     public void onInitialize() {
         Registry.register(Registries.ITEM, new Identifier("grapplegear", "grapple_gear"), GEAR);
+        for (SoundEvent s : new SoundEvent[]{FIRE, CLANK, REEL, GAS, WIND}) Registry.register(Registries.SOUND_EVENT, s.getId(), s);
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(e -> e.add(GEAR));
 
         ServerPlayNetworking.registerGlobalReceiver(HOOKS, (server, player, handler, buf, sender) -> {
@@ -69,6 +71,8 @@ public class GrappleGear implements ModInitializer {
         });
     }
 
+    private static SoundEvent sound(String name) { return SoundEvent.of(new Identifier("grapplegear", name)); }
+
     public static boolean wearing(PlayerEntity p) { return p.getEquippedStack(EquipmentSlot.CHEST).isOf(GEAR); }
 
     /** Trust boundary: the client only says where its hooks are; reject what the gear couldn't reach. */
@@ -78,7 +82,7 @@ public class GrappleGear implements ModInitializer {
             Vec3d h = hooks[i];
             if (h != null && (!wearing(player) || !Double.isFinite(h.lengthSquared()) || h.distanceTo(player.getEyePos()) > Rope.RANGE + 8)) hooks[i] = null;
             if (hooks[i] != null && !hooks[i].equals(old[i]))
-                player.getServerWorld().playSound(null, h.x, h.y, h.z, SoundEvents.BLOCK_CHAIN_PLACE, SoundCategory.PLAYERS, 1f, 1.4f);
+                player.getServerWorld().playSound(null, h.x, h.y, h.z, CLANK, SoundCategory.PLAYERS, 1f, 1f);
         }
         hooked.put(player.getUuid(), hooks);
         for (ServerPlayerEntity other : player.getServerWorld().getPlayers()) {
