@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.firearms.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["MinecraftClientMixin", "HeldItemRendererMixin", "GameRendererMixin", "InGameHudMixin", "PlayerEntityRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

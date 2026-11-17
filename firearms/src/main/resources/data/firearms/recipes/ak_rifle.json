@@ -1,0 +1,1 @@
+{ "type": "minecraft:crafting_shaped", "pattern": ["III", "PGI", "P  "], "key": { "I": { "item": "minecraft:iron_ingot" }, "G": { "item": "minecraft:gunpowder" }, "P": { "tag": "minecraft:planks" } }, "result": { "item": "firearms:ak_rifle" } }

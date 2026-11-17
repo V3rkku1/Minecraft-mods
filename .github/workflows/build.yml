@@ -31,6 +31,7 @@ jobs:
           pick '^upnp-lan/' :upnp-lan:build 'upnp-lan/build/libs/*.jar'
           pick '^energy-wave/' :energy-wave:build 'energy-wave/build/libs/*.jar'
           pick '^grapple-gear/' :grapple-gear:build 'grapple-gear/build/libs/*.jar'
+          pick '^firearms/' :firearms:build 'firearms/build/libs/*.jar'
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
           { echo 'files<<EOF'; printf '%s' "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
           echo "Building:${tasks:- nothing (no mod changed)}"
