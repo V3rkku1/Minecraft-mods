@@ -1,0 +1,6 @@
+{
+  "charge": { "sounds": ["energywave:charge"], "subtitle": "subtitles.energywave.charge" },
+  "fire": { "sounds": ["energywave:fire"], "subtitle": "subtitles.energywave.fire" },
+  "beam": { "sounds": ["energywave:beam"], "subtitle": "subtitles.energywave.beam" },
+  "blast": { "sounds": ["energywave:blast"], "subtitle": "subtitles.energywave.blast" }
+}

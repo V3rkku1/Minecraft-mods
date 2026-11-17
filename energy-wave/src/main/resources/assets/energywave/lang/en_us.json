@@ -1,1 +1,7 @@
-{ "item.energywave.wave_orb": "Wave Orb" }
+{
+  "item.energywave.wave_orb": "Wave Orb",
+  "subtitles.energywave.charge": "Energy charges",
+  "subtitles.energywave.fire": "Energy wave fires",
+  "subtitles.energywave.beam": "Energy beam roars",
+  "subtitles.energywave.blast": "Energy blast"
+}

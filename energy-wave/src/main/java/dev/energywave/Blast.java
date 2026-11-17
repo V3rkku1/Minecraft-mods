@@ -2,12 +2,17 @@ package dev.energywave;
 
 import net.minecraft.util.math.Vec3d;
 
-/** Blast math, kept free of Minecraft classes so it can be unit tested. */
+/** Beam timing and blast math, kept free of Minecraft registries so it can be unit tested. */
 final class Blast {
-    static final int FULL_CHARGE = 60;
+    /** Ticks of holding right click: charge first, then the beam fires for up to MAX_FIRE ticks. */
+    static final int CHARGE = 40, MAX_FIRE = 100;
+    static final double SPEED = 4, RANGE = 64;
 
-    /** 0..1 depending on how long right click was held. */
-    static float charge(int ticks) { return Math.min(1f, (float) ticks / FULL_CHARGE); }
+    /** 0..1 how far the charge is. */
+    static float charge(float ticks) { return Math.min(1f, ticks / CHARGE); }
+
+    /** The beam shoots forward SPEED blocks per tick until it reaches what it hits. */
+    static double length(float fireTicks, double hit) { return Math.min(hit, (fireTicks + 1) * SPEED); }
 
     /** Explosions hurt entities within 2x their power, so cap power by distance to keep the shooter out of range. */
     static float power(double distance, float wanted) { return (float) Math.min(wanted, (distance - 1) / 2); }
