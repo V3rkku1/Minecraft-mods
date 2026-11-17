@@ -9,18 +9,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+        with: { fetch-depth: 0 } # full history, to diff against the previous push
+      - id: changes
+        name: Pick mods changed since the previous push
+        run: |
+          before='${{ github.event.before }}'
+          # Manual run, new branch or force push (old commit unknown): build everything.
+          if [ '${{ github.event_name }}' = push ] && git cat-file -e "$before^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$before" HEAD)
+          else
+            changed=ALL
+          fi
+          # Shared build files affect every mod.
+          echo "$changed" | grep -qE '^(ALL$|settings\.gradle|gradle|\.github/)' && changed=ALL
+          tasks=''; files=''
+          pick() { # $1 = path regex, $2 = gradle task, $3 = jar glob
+            if [ "$changed" = ALL ] || echo "$changed" | grep -qE "$1"; then tasks="$tasks $2"; files="$files$3"$'\n'; fi
+          }
+          pick '^(src/|build\.gradle)' :build 'build/libs/*.jar' # ":build" = root mod only
+          pick '^chest-randomizer/' :chest-randomizer:build 'chest-randomizer/build/libs/*.jar'
+          pick '^upnp-lan/' :upnp-lan:build 'upnp-lan/build/libs/*.jar'
+          pick '^energy-wave/' :energy-wave:build 'energy-wave/build/libs/*.jar'
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+          { echo 'files<<EOF'; printf '%s' "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
+          echo "Building:${tasks:- nothing (no mod changed)}"
+      - if: steps.changes.outputs.tasks != ''
+        uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew build
-      # Every push publishes a downloadable release with the jar attached.
-      - uses: softprops/action-gh-release@v2
+      - if: steps.changes.outputs.tasks != ''
+        uses: gradle/actions/setup-gradle@v4
+      - if: steps.changes.outputs.tasks != ''
+        run: ./gradlew ${{ steps.changes.outputs.tasks }}
+      # Each push that changed a mod publishes a release with the rebuilt jars.
+      - if: steps.changes.outputs.tasks != ''
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Mods build ${{ github.run_number }} (${{ github.ref_name }})
           target_commitish: ${{ github.sha }}
-          files: |
-            build/libs/*.jar
-            chest-randomizer/build/libs/*.jar
-            upnp-lan/build/libs/*.jar
-            energy-wave/build/libs/*.jar
+          files: ${{ steps.changes.outputs.files }}
