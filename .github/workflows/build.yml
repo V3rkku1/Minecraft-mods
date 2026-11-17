@@ -30,6 +30,7 @@ jobs:
           pick '^chest-randomizer/' :chest-randomizer:build 'chest-randomizer/build/libs/*.jar'
           pick '^upnp-lan/' :upnp-lan:build 'upnp-lan/build/libs/*.jar'
           pick '^energy-wave/' :energy-wave:build 'energy-wave/build/libs/*.jar'
+          pick '^grapple-gear/' :grapple-gear:build 'grapple-gear/build/libs/*.jar'
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
           { echo 'files<<EOF'; printf '%s' "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
           echo "Building:${tasks:- nothing (no mod changed)}"
