@@ -3,7 +3,7 @@
   "id": "chestrandomizer",
   "version": "${version}",
   "name": "Chest Randomizer",
-  "description": "Structure loot (chests, barrels, chest minecarts, dispensers, suspicious sand/gravel), mob drops and fishing catches are replaced with random items (containers only the first time they are opened). Your own containers are never touched.",
+  "description": "Structure loot (chests, barrels, chest minecarts, dispensers, suspicious sand/gravel), mob drops, fishing catches and mined block drops are replaced with random items (containers only the first time they are opened). Your own containers are never touched.",
   "license": "MIT",
   "environment": "*",
   "depends": {
