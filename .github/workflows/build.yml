@@ -22,3 +22,4 @@ jobs:
           files: |
             build/libs/*.jar
             chest-randomizer/build/libs/*.jar
+            upnp-lan/build/libs/*.jar

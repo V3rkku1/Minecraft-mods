@@ -50,3 +50,11 @@ Restart the server after editing.
 # Chest Randomizer (Fabric 1.20.1)
 
 Separate mod in `chest-randomizer/`. Structure loot is replaced with random items the first time it is generated (opened, broken or pulled by a hopper): chests, barrels, chest minecarts, dispensers, shulker boxes and suspicious sand/gravel. Mob loot-table drops, fishing catches and blocks a player mines are randomized too (drops with NBT, like filled shulker boxes, are kept). Optional: `/gamerule randomCrafting true` makes every crafting, furnace (incl. smoker/blast furnace) and smithing recipe give a random item (same recipe = same item in that world). Stack size kept, capped at the new item's max. Your own containers are never touched. Server-side only; needs Fabric API. Jar is attached to the same releases as `chest-randomizer-*.jar`.
+
+# UPnP LAN (Fabric 1.20.1, client)
+
+Separate mod in `upnp-lan/`. Install it on the host's client (needs Fabric API; friends don't need it). Press **Open to LAN**: the mod asks your router (UPnP) to open the port and puts the address friends can join with in chat (click to copy). The port is closed again when you leave the world.
+
+If it fails: turn on UPnP in your router settings, or forward the TCP port shown manually. If the mod says your address is private, your internet provider shares one public IP between customers (CGNAT) and friends can't connect directly; use a tunnel like playit.gg or a VPN like ZeroTier instead.
+
+Anyone who has the address can join while the world is open, so only share it with friends.
