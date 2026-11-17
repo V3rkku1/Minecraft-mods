@@ -44,11 +44,10 @@ tt = t(0.5)
 ring = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, d in ((523, 9), (1187, 12), (2213, 16), (3571, 22)))
 save("clank", ring + noise(len(tt), 200, 6000) * np.exp(-tt * 60) * 2)
 
-# Reel (1 s, seamless loop): winch motor whine with a fast ratchet click.
+# Reel (1 s, seamless loop): soft winch whir, no clicks; it plays the whole time you reel.
 tt = t(1.0)
-motor = sum(np.sin(2 * np.pi * 180 * k * tt) / k for k in range(1, 7))
-ratchet = noise(len(tt), 2000, 8000) * (np.sin(2 * np.pi * 30 * tt) > 0.9)
-save("reel", motor * 0.5 + ratchet * 0.6 + np.sin(2 * np.pi * 900 * tt) * 0.15)
+whir = noise(len(tt), 250, 1400) * (1 + 0.25 * np.sin(2 * np.pi * 8 * tt))
+save("reel", whir + np.sin(2 * np.pi * 110 * tt) * 0.4)
 
 # Gas (0.7 s): pressurised hiss burst.
 tt = t(0.7)

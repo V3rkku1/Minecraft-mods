@@ -29,8 +29,13 @@ import java.util.function.ToDoubleFunction;
 /** Physics runs here because Minecraft lets the client move its own player; the server only gets anchors for wires and fall damage. */
 public class GrappleGearClient implements ClientModInitializer {
     private static final KeyBinding[] KEYS = {key("left", GLFW.GLFW_KEY_Z), key("right", GLFW.GLFW_KEY_X)};
-    /** anchor == null: the hook missed; it stays "used" until the key is released. */
-    record Hook(Vec3d anchor, long fired, long attach) {}
+    /** anchor == null: the hook missed; it stays "used" until the key is released. len < 0 until it bites. */
+    static final class Hook {
+        final Vec3d anchor;
+        final long fired, attach;
+        double len = -1;
+        Hook(Vec3d anchor, long fired, long attach) { this.anchor = anchor; this.fired = fired; this.attach = attach; }
+    }
     static final Hook[] hooks = new Hook[2];
     static final Map<UUID, Vec3d[]> others = new HashMap<>();
     private static final Map<UUID, LoopSound> reels = new HashMap<>();
@@ -89,16 +94,21 @@ public class GrappleGearClient implements ClientModInitializer {
         boolean worn = GrappleGear.wearing(p) && p.isAlive();
         Vec3d vel = p.getVelocity();
         int pulling = 0;
+        boolean onRope = false;
         for (int i = 0; i < 2; i++) {
             if (!worn || !KEYS[i].isPressed()) { hooks[i] = null; continue; }
             if (hooks[i] == null) hooks[i] = fire(p, now);
             Hook h = hooks[i];
-            if (h.anchor == null || now < h.attach || gas <= 0) continue;
-            vel = Rope.pull(vel, p.getPos().add(0, 1, 0), h.anchor);
-            pulling++;
-            puff(p, hip(p, i, 1), vel.multiply(-0.15), 1);
+            if (h.anchor == null || now < h.attach) continue;
+            Vec3d from = p.getPos().add(0, 1, 0);
+            double d = from.distanceTo(h.anchor);
+            boolean reel = gas > 0; // out of gas: the rope still holds, you just swing
+            h.len = Rope.reel(h.len < 0 ? d : h.len, d, reel);
+            vel = Rope.constrain(vel, from, h.anchor, h.len);
+            onRope = true;
+            if (reel) { pulling++; puff(p, hip(p, i, 1), vel.multiply(-0.15), 1); }
         }
-        if (pulling > 0) {
+        if (onRope) {
             // Steer with WASD like on the ground (same formula as vanilla movement input).
             float f = p.input.movementForward, s = p.input.movementSideways, yaw = p.getYaw() * MathHelper.RADIANS_PER_DEGREE;
             vel = vel.add(new Vec3d(s * MathHelper.cos(yaw) - f * MathHelper.sin(yaw), 0, f * MathHelper.cos(yaw) + s * MathHelper.sin(yaw)).multiply(Rope.STEER));
@@ -112,7 +122,7 @@ public class GrappleGearClient implements ClientModInitializer {
             p.playSound(GrappleGear.GAS, 1f, 0.9f + p.getRandom().nextFloat() * 0.2f);
             for (int i = 0; i < 2; i++) puff(p, hip(p, i, 1), look.multiply(-0.4), 8);
         }
-        if (pulling > 0 || jump && worn) p.setVelocity(Rope.cap(vel));
+        if (onRope || jump && worn) p.setVelocity(Rope.cap(vel));
         gas = Rope.gas(gas, pulling, p.isOnGround());
         reeling = pulling > 0;
 
@@ -158,16 +168,16 @@ public class GrappleGearClient implements ClientModInitializer {
             mc.getSoundManager().play(s);
         }
         reels.values().removeIf(LoopSound::isDone);
-        if (wind == null || !mc.getSoundManager().isPlaying(wind)) {
+        if ((wind == null || wind.isDone()) && GrappleGear.wearing(me)) { // isPlaying() can lag a tick, which restarted the wind every tick
             wind = new LoopSound(GrappleGear.WIND, me, p -> GrappleGear.wearing(p) ? MathHelper.clamp((p.getVelocity().length() - 0.4) / 1.4, 0, 1) : -1);
             mc.getSoundManager().play(wind);
         }
     }
 
     private static double reelLevel(PlayerEntity p) {
-        if (p == MinecraftClient.getInstance().player) return reeling ? 1 : -1;
+        if (p == MinecraftClient.getInstance().player) return reeling ? 0.35 : -1;
         Vec3d[] h = others.get(p.getUuid());
-        return h != null && (h[0] != null || h[1] != null) ? 1 : -1;
+        return h != null && (h[0] != null || h[1] != null) ? 0.35 : -1; // quiet: it plays the whole time you reel
     }
 
     private static void hud(net.minecraft.client.gui.DrawContext ctx, float td) {

@@ -4,14 +4,25 @@ import net.minecraft.util.math.Vec3d;
 
 /** Hook physics, kept free of Minecraft registries so it can be unit tested. */
 public final class Rope {
-    public static final double RANGE = 48, HOOK_SPEED = 6, PULL = 0.2, HANG = 2, MAX_SPEED = 2.2, STEER = 0.04, BOOST = 1.1;
+    public static final double RANGE = 48, HOOK_SPEED = 6, REEL = 0.6, HANG = 1.5, MAX_SPEED = 2.2, STEER = 0.05, BOOST = 1.1;
     public static final float GAS_MAX = 100, GAS_PER_HOOK = 0.25f, GAS_BOOST = 20, GAS_REFILL = 2;
 
-    /** Velocity after one tick of reeling from `from` toward `anchor`. Close to the anchor you hang still instead of jittering. */
-    public static Vec3d pull(Vec3d vel, Vec3d from, Vec3d anchor) {
+    /** Rope length after one tick: slack is taken up, and reeling shortens it down to HANG. */
+    public static double reel(double len, double dist, boolean reeling) {
+        return Math.max(HANG, Math.min(len, dist) - (reeling ? REEL : 0));
+    }
+
+    /**
+     * Keeps you within `len` of the anchor like a real rope: outward motion is cancelled and you're pulled in
+     * to catch up with the rope, but sideways momentum is kept, so you swing in arcs instead of flying straight in.
+     */
+    public static Vec3d constrain(Vec3d vel, Vec3d from, Vec3d anchor, double len) {
         Vec3d to = anchor.subtract(from);
         double d = to.length();
-        return d < HANG ? new Vec3d(0, 0.08, 0) : vel.add(to.multiply(PULL / d)); // 0.08 cancels next tick's gravity
+        if (d <= len) return vel; // slack
+        Vec3d n = to.multiply(1 / d);
+        double radial = vel.dotProduct(n), want = Math.min(2, (d - len) * 0.5);
+        return radial >= want ? vel : vel.add(n.multiply(want - radial));
     }
 
     public static Vec3d cap(Vec3d v) {
