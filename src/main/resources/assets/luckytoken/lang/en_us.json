@@ -2,5 +2,6 @@
   "item.luckytoken.lucky_token": "Lucky Token",
   "item.luckytoken.mythic_lucky_token": "Mythic Lucky Token",
   "container.luckytoken.shop": "Lucky Token Shop",
-  "subtitles.luckytoken.found": "Lucky Token found"
+  "subtitles.luckytoken.found": "Lucky Token found",
+  "itemGroup.mymods.items": "My Mods"
 }

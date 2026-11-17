@@ -8,5 +8,6 @@
   "subtitles.grapplegear.reel": "Winch reels",
   "subtitles.grapplegear.gas": "Gas bursts",
   "item.grapplegear.gas_canister": "Gas Canister",
-  "item.grapplegear.blade": "Grapple Blade"
+  "item.grapplegear.blade": "Grapple Blade",
+  "itemGroup.mymods.items": "My Mods"
 }

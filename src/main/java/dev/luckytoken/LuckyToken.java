@@ -1,6 +1,11 @@
 package dev.luckytoken;
 
 import net.fabricmc.api.ModInitializer;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.item.ItemGroup;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
@@ -97,6 +102,12 @@ public class LuckyToken implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // Shared "My Mods" creative tab: whichever of these mods loads first creates it, the others add to it.
+        RegistryKey<ItemGroup> tab = RegistryKey.of(RegistryKeys.ITEM_GROUP, new Identifier("mymods", "items"));
+        if (!Registries.ITEM_GROUP.containsId(tab.getValue()))
+            Registry.register(Registries.ITEM_GROUP, tab, FabricItemGroup.builder().displayName(Text.translatable("itemGroup.mymods.items")).icon(() -> new ItemStack(TOKEN)).build());
+        ItemGroupEvents.modifyEntriesEvent(tab).register(e -> { e.add(TOKEN); e.add(MYTHIC); });
+
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             // Each chest/barrel rolls for a player once, then again after chestCooldownSeconds. With countAllChests off,
             // only containers with unrolled loot or placed by someone else count, so moving your own around gives nothing.

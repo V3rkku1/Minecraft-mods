@@ -1,6 +1,10 @@
 package dev.grapplegear;
 
 import net.fabricmc.api.ModInitializer;
+import net.minecraft.text.Text;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.RegistryKey;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -80,6 +84,12 @@ public class GrappleGear implements ModInitializer {
         Registry.register(Registries.ITEM, new Identifier("grapplegear", "gas_canister"), GAS_CANISTER);
         Registry.register(Registries.ITEM, new Identifier("grapplegear", "blade"), BLADE);
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(e -> { e.add(GEAR); e.add(GAS_CANISTER); e.add(BLADE); });
+        // Shared "My Mods" creative tab: whichever of these mods loads first creates it, the others add to it.
+        RegistryKey<ItemGroup> tab = RegistryKey.of(RegistryKeys.ITEM_GROUP, new Identifier("mymods", "items"));
+        if (!Registries.ITEM_GROUP.containsId(tab.getValue()))
+            Registry.register(Registries.ITEM_GROUP, tab, FabricItemGroup.builder().displayName(Text.translatable("itemGroup.mymods.items")).icon(() -> new ItemStack(GEAR)).build());
+        ItemGroupEvents.modifyEntriesEvent(tab).register(e -> { e.add(GEAR); e.add(GAS_CANISTER); e.add(BLADE); });
+
 
         ServerPlayNetworking.registerGlobalReceiver(HOOKS, (server, player, handler, buf, sender) -> {
             Vec3d[] hooks = readHooks(buf);
