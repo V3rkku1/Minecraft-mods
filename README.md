@@ -1,8 +1,8 @@
-All items from these mods (Lucky Tokens, Wave Orb, Grapple Gear, Gas Canister, Grapple Blade) are in the **My Mods** tab of the creative inventory.
-
 # Lucky Token (Fabric 1.20.1)
 
 **Download:** latest jar on the [Releases page](../../releases) (built automatically on every push). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
+
+All items from these mods (Lucky Tokens, Wave Orb, Grapple Gear, Gas Canister, Grapple Blade) are in the **My Mods** tab of the creative inventory.
 
 ![Lucky Token](screenshots/token.png)
 
