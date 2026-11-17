@@ -48,6 +48,7 @@ public class GrappleGearClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(GrappleGearClient::tick);
         GearRenderer.register();
+        GrappleGear.refillGas = () -> gas = Rope.GAS_MAX;
         HudRenderCallback.EVENT.register(GrappleGearClient::hud);
         ClientPlayNetworking.registerGlobalReceiver(GrappleGear.HOOKS, (client, handler, buf, sender) -> {
             UUID id = buf.readUuid();

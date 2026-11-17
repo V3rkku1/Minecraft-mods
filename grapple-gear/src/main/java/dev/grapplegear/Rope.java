@@ -23,4 +23,7 @@ public final class Rope {
     public static float gas(float gas, int reeling, boolean onGround) {
         return Math.max(0, Math.min(GAS_MAX, gas - reeling * GAS_PER_HOOK + (onGround ? GAS_REFILL : 0)));
     }
+
+    /** Bonus blade damage from speed (blocks per tick), in half-heart steps so it doesn't resync every tick. */
+    public static double momentum(double speed) { return Math.min(10, Math.round(speed * 12) / 2.0); }
 }

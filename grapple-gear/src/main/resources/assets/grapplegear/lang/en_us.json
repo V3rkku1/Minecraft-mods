@@ -6,5 +6,7 @@
   "subtitles.grapplegear.fire": "Hook fires",
   "subtitles.grapplegear.clank": "Hook bites",
   "subtitles.grapplegear.reel": "Winch reels",
-  "subtitles.grapplegear.gas": "Gas bursts"
+  "subtitles.grapplegear.gas": "Gas bursts",
+  "item.grapplegear.gas_canister": "Gas Canister",
+  "item.grapplegear.blade": "Grapple Blade"
 }

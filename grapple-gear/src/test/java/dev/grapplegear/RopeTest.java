@@ -30,4 +30,11 @@ class RopeTest {
         assertEquals(0, Rope.gas(0.1f, 2, false));
         assertEquals(Rope.GAS_MAX, Rope.gas(99.5f, 0, true));
     }
+
+    @Test
+    void bladeMomentum() {
+        assertEquals(0, Rope.momentum(0));
+        assertEquals(6, Rope.momentum(1));
+        assertEquals(10, Rope.momentum(5));
+    }
 }
