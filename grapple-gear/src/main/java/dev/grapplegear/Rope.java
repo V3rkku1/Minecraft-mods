@@ -5,7 +5,7 @@ import net.minecraft.util.math.Vec3d;
 /** Hook physics, kept free of Minecraft registries so it can be unit tested. */
 public final class Rope {
     public static final double RANGE = 48, HOOK_SPEED = 6, REEL = 0.6, HANG = 1.5, MAX_SPEED = 2.2, STEER = 0.05, BOOST = 1.1;
-    public static final float GAS_MAX = 100, GAS_PER_HOOK = 0.25f, GAS_BOOST = 20, GAS_REFILL = 2;
+    public static final float GAS_MAX = 100, GAS_PER_HOOK = 0.25f, GAS_BOOST = 20, GAS_REFILL = 0.5f; // 10 s on the ground for a full tank, so canisters matter
 
     /** Rope length after one tick: slack is taken up, and reeling shortens it down to HANG. */
     public static double reel(double len, double dist, boolean reeling) {

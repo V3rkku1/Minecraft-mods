@@ -24,7 +24,7 @@ public class FirearmsClient implements ClientModInitializer {
     static final KeyBinding RELOAD_KEY = key("reload", GLFW.GLFW_KEY_R), INSPECT_KEY = key("inspect", GLFW.GLFW_KEY_G);
     /** Set by the attack-key mixin: one click = one semi-auto shot. */
     public static boolean clicked;
-    static float ads, prevAds, kick, prevKick, slide, prevSlide, flashRoll, kickRoll;
+    static float ads, prevAds, kick, prevKick, slide, prevSlide, flashRoll, kickRoll, sprint, prevSprint;
     /** Recoil still to be applied to the camera, and how much of it will be recovered once you stop shooting. */
     private static float pendingUp, pendingSide, recover;
     private static int burst;
@@ -56,7 +56,7 @@ public class FirearmsClient implements ClientModInitializer {
         if (p == null) return;
         long now = p.getWorld().getTime();
         ItemStack s = p.getMainHandStack();
-        prevAds = ads; prevKick = kick; prevSlide = slide;
+        prevAds = ads; prevKick = kick; prevSlide = slide; prevSprint = sprint;
         kick *= 0.55f;
         slide *= 0.45f;
         boolean reloadPressed = false, inspectPressed = false, click = clicked;
@@ -70,7 +70,7 @@ public class FirearmsClient implements ClientModInitializer {
             else if (inspectPressed && now - knifeInspect > 48 && now - knifeEquip > 16) { knifeInspect = now; p.playSound(Firearms.KNIFE_INSPECT, 0.8f, 1f); }
         }
         lastHeld = s.getItem();
-        if (!(s.getItem() instanceof GunItem g)) { ads = Math.max(0, ads - 0.25f); unconfirmed = 0; lastSeenAmmo = -1; return; }
+        if (!(s.getItem() instanceof GunItem g)) { ads = Math.max(0, ads - 0.25f); sprint = 0; unconfirmed = 0; lastSeenAmmo = -1; return; }
 
         int shown = GunItem.ammo(s);
         if (lastSeenAmmo >= 0 && shown < lastSeenAmmo) unconfirmed = Math.max(0, unconfirmed - (lastSeenAmmo - shown));
@@ -78,13 +78,15 @@ public class FirearmsClient implements ClientModInitializer {
         lastSeenAmmo = shown;
         boolean reloading = GunItem.reloadEnd(s) > now;
         boolean aiming = mc.options.useKey.isPressed() && !reloading && mc.currentScreen == null;
+        boolean trigger = g.spec.auto() ? mc.options.attackKey.isPressed() && mc.currentScreen == null : click;
+        if (aiming || trigger) p.setSprinting(false); // you can't aim or shoot on the run
+        sprint = MathHelper.clamp(sprint + (p.isSprinting() ? 0.2f : -0.25f), 0, 1);
         ads = MathHelper.clamp(ads + (aiming ? 0.25f : -0.25f), 0, 1);
 
         if (reloadPressed && !reloading && ammo(s) < g.spec.mag()) {
             ClientPlayNetworking.send(Firearms.RELOAD, PacketByteBufs.empty());
             p.playSound(g.spec.reload(), 1f, 1f);
         }
-        boolean trigger = g.spec.auto() ? mc.options.attackKey.isPressed() && mc.currentScreen == null : click;
         if (!trigger || now < nextShot || reloading) return;
         if (ammo(s) <= 0) { if (click) p.playSound(Firearms.DRY_FIRE, 1f, 1f); return; }
 

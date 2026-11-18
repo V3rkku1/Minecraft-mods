@@ -15,7 +15,8 @@ public class UpnpLan implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         // Close the port again when the world is closed, so it is not left open to the internet.
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> closePort());
+        // Off the server thread: a slow router would otherwise freeze leaving the world for seconds.
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> new Thread(UpnpLan::closePort, "UPnP LAN close").start());
         // Also when the game exits or crashes. A hard kill skips this; then the lease runs out instead.
         Runtime.getRuntime().addShutdownHook(new Thread(UpnpLan::closePort, "UPnP LAN close"));
     }
