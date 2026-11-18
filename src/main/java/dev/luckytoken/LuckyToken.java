@@ -1,6 +1,9 @@
 package dev.luckytoken;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
+import net.minecraft.world.GameRules;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.item.ItemGroup;
@@ -61,6 +64,8 @@ public class LuckyToken implements ModInitializer {
     public static final Identifier FOUND_PACKET = new Identifier(ID, "found"), SEARCH_PACKET = new Identifier(ID, "search");
     public static final String SHOP_TITLE = "container.luckytoken.shop";
 
+    /** /gamerule luckyTokens false: opening containers no longer finds tokens. */
+    public static final GameRules.Key<GameRules.BooleanRule> LUCKY_TOKENS = GameRuleRegistry.register("luckyTokens", GameRules.Category.DROPS, GameRuleFactory.createBooleanRule(true));
     public static final Item TOKEN = Registry.register(Registries.ITEM, new Identifier(ID, "lucky_token"), new TokenItem(false));
     public static final Item MYTHIC = Registry.register(Registries.ITEM, new Identifier(ID, "mythic_lucky_token"), new TokenItem(true));
 
@@ -144,6 +149,7 @@ public class LuckyToken implements ModInitializer {
     }
 
     static void roll(ServerPlayerEntity p, Opened opened, String containerKey) {
+        if (!p.getServerWorld().getGameRules().getBoolean(LUCKY_TOKENS)) return; // checked first so chests opened while off still roll later
         if (!opened.canRoll(p, containerKey)) return;
         if (p.getRandom().nextInt(CONFIG.mythicOdds) == 0) award(p, true);
         else if (p.getRandom().nextInt(CONFIG.odds) == 0) award(p, false);

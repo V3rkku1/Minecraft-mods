@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class LootTableMixin {
     @Inject(method = "supplyInventory", at = @At("TAIL"))
     private void chestrandomizer$randomize(Inventory inv, LootContextParameterSet params, long seed, CallbackInfo ci) {
+        if (!ChestRandomizer.lootOn(params.getWorld())) return;
         Random random = seed == 0L ? params.getWorld().random : Random.create(seed + 1);
         for (int i = 0; i < inv.size(); i++) inv.setStack(i, ChestRandomizer.randomize(inv.getStack(i), random));
     }

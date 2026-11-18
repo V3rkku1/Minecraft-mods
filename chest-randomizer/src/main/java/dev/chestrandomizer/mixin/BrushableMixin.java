@@ -17,6 +17,6 @@ public class BrushableMixin {
 
     @Inject(method = "generateItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/entity/BrushableBlockEntity;markDirty()V"))
     private void chestrandomizer$randomize(PlayerEntity player, CallbackInfo ci) {
-        item = ChestRandomizer.randomize(item, player.getRandom());
+        if (ChestRandomizer.lootOn(player.getWorld())) item = ChestRandomizer.randomize(item, player.getRandom());
     }
 }

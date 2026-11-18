@@ -14,7 +14,7 @@ public class FishingMixin {
             target = "Lnet/minecraft/loot/LootTable;generateLoot(Lnet/minecraft/loot/context/LootContextParameterSet;)Lit/unimi/dsi/fastutil/objects/ObjectArrayList;"))
     private ObjectArrayList<ItemStack> chestrandomizer$randomize(ObjectArrayList<ItemStack> loot) {
         FishingBobberEntity self = (FishingBobberEntity) (Object) this;
-        loot.replaceAll(s -> ChestRandomizer.randomize(s, self.getWorld().getRandom()));
+        if (ChestRandomizer.lootOn(self.getWorld())) loot.replaceAll(s -> ChestRandomizer.randomize(s, self.getWorld().getRandom()));
         return loot;
     }
 }

@@ -16,6 +16,7 @@ public class MobDropMixin {
             target = "Lnet/minecraft/loot/LootTable;generateLoot(Lnet/minecraft/loot/context/LootContextParameterSet;JLjava/util/function/Consumer;)V"))
     private Consumer<ItemStack> chestrandomizer$randomize(Consumer<ItemStack> drop) {
         LivingEntity self = (LivingEntity) (Object) this;
+        if (!ChestRandomizer.lootOn(self.getWorld())) return drop;
         return s -> drop.accept(ChestRandomizer.randomize(s, self.getRandom()));
     }
 }

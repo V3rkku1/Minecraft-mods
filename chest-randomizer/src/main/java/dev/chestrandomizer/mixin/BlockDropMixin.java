@@ -23,7 +23,7 @@ public class BlockDropMixin {
             at = @At("RETURN"), cancellable = true)
     private static void chestrandomizer$randomize(BlockState state, ServerWorld world, BlockPos pos, BlockEntity be, Entity entity, ItemStack tool,
                                                   CallbackInfoReturnable<List<ItemStack>> cir) {
-        if (!(entity instanceof PlayerEntity)) return;
+        if (!(entity instanceof PlayerEntity) || !ChestRandomizer.lootOn(world)) return;
         // Stacks with NBT (shulker boxes with contents, named blocks) stay as-is so their contents are never lost.
         cir.setReturnValue(cir.getReturnValue().stream().map(s -> s.hasNbt() ? s : ChestRandomizer.randomize(s, world.random)).toList());
     }

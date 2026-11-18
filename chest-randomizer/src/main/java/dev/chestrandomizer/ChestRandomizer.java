@@ -15,11 +15,16 @@ import net.minecraft.world.GameRules;
 public class ChestRandomizer implements ModInitializer {
     /** /gamerule randomCrafting true: every crafting, furnace and smithing recipe gives a random item, fixed per recipe per world. */
     public static GameRules.Key<GameRules.BooleanRule> RANDOM_CRAFTING;
+    /** /gamerule randomLoot false: chests, mob drops, mined blocks, fishing and archaeology give normal items again. */
+    public static GameRules.Key<GameRules.BooleanRule> RANDOM_LOOT;
 
     @Override
     public void onInitialize() {
         RANDOM_CRAFTING = GameRuleRegistry.register("randomCrafting", GameRules.Category.MISC, GameRuleFactory.createBooleanRule(false));
+        RANDOM_LOOT = GameRuleRegistry.register("randomLoot", GameRules.Category.DROPS, GameRuleFactory.createBooleanRule(true));
     }
+
+    public static boolean lootOn(World world) { return world.getGameRules().getBoolean(RANDOM_LOOT); }
 
     /** Same item count, capped at the new item's max stack size. */
     public static ItemStack randomize(ItemStack old, Random random) {

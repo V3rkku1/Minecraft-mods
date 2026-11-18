@@ -1,6 +1,10 @@
 # Lucky Token (Fabric 1.20.1)
 
+Turn token finding off with `/gamerule luckyTokens false` (or in Create World → More → Game Rules → Drops).
+
 **Download:** latest jar on the [Releases page](../../releases) (built automatically on every push). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
+
+**All in one:** `my-mods-all-in-one-1.0.0.jar` contains every mod below in a single jar (still needs Fabric API). Use either it or the separate jars, not both.
 
 All items from these mods (Lucky Tokens, Wave Orb, Grapple Gear, Gas Canister, Grapple Blade, guns and knife) are in the **My Mods** tab of the creative inventory.
 
@@ -51,7 +55,7 @@ Restart the server after editing.
 
 # Chest Randomizer (Fabric 1.20.1)
 
-Separate mod in `chest-randomizer/`. Structure loot is replaced with random items the first time it is generated (opened, broken or pulled by a hopper): chests, barrels, chest minecarts, dispensers, shulker boxes and suspicious sand/gravel. Mob loot-table drops, fishing catches and blocks a player mines are randomized too (drops with NBT, like filled shulker boxes, are kept). Optional: `/gamerule randomCrafting true` makes every crafting, furnace (incl. smoker/blast furnace) and smithing recipe give a random item (same recipe = same item in that world). Stack size kept, capped at the new item's max. Your own containers are never touched. Server-side only; needs Fabric API. Jar is attached to the same releases as `chest-randomizer-*.jar`.
+Separate mod in `chest-randomizer/`. Structure loot is replaced with random items the first time it is generated (opened, broken or pulled by a hopper): chests, barrels, chest minecarts, dispensers, shulker boxes and suspicious sand/gravel. Mob loot-table drops, fishing catches and blocks a player mines are randomized too (drops with NBT, like filled shulker boxes, are kept). Turn loot randomizing off with `/gamerule randomLoot false` (or in Create World → More → Game Rules → Drops). Optional: `/gamerule randomCrafting true` makes every crafting, furnace (incl. smoker/blast furnace) and smithing recipe give a random item (same recipe = same item in that world). Stack size kept, capped at the new item's max. Your own containers are never touched. Server-side only; needs Fabric API. Jar is attached to the same releases as `chest-randomizer-*.jar`.
 
 # UPnP LAN (Fabric 1.20.1, client)
 

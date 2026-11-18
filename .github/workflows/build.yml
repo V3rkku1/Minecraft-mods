@@ -32,6 +32,10 @@ jobs:
           pick '^energy-wave/' :energy-wave:build 'energy-wave/build/libs/*.jar'
           pick '^grapple-gear/' :grapple-gear:build 'grapple-gear/build/libs/*.jar'
           pick '^firearms/' :firearms:build 'firearms/build/libs/*.jar'
+          # The all-in-one jar bundles every mod, so it's rebuilt whenever any of them is.
+          if [ -n "$tasks" ] || echo "$changed" | grep -qE '^(ALL$|all-in-one/)'; then
+            tasks="$tasks :all-in-one:build"; files="${files}all-in-one/build/libs/*.jar"$'\n'
+          fi
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
           { echo 'files<<EOF'; printf '%s' "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
           echo "Building:${tasks:- nothing (no mod changed)}"
