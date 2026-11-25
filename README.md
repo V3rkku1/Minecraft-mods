@@ -48,7 +48,7 @@ Restart the server after editing.
 `./gradlew build` produces `build/libs/luckytoken-1.0.0.jar`.
 
 # Fat Peapol (Origins addon, Fabric 1.20.1)
-Jar: `fatpeapol-1.0.0.jar` on the same Releases page. Needs [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
+Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
 
 - **Belly Slam** (primary ability key, default `G`): blasts a crater at your feet. Costs 30 stamina, 10 s cooldown.
 - **Wide Body**: twice as wide (Pehkui width 2), so you cannot fit through a one-block door.
