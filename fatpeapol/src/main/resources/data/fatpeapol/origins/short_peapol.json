@@ -1,0 +1,8 @@
+{
+  "name": "Short Peapol",
+  "description": "Tiny, angry and always drunk. Needs Beer to survive.",
+  "icon": { "item": "fatpeapol:beer" },
+  "impact": 1,
+  "order": 101,
+  "powers": ["fatpeapol:short_body", "fatpeapol:tantrum", "fatpeapol:blackout", "fatpeapol:booze", "fatpeapol:needs_booze"]
+}

@@ -45,10 +45,10 @@
 Restart the server after editing.
 
 ## Build
-`./gradlew build` produces `build/libs/luckytoken-1.0.0.jar`.
+`./gradlew build` produces `build/libs/luckytoken-1.0.0.jar` and `fatpeapol/build/libs/fat-peapol-origins-addon-1.0.0.jar`.
 
 # Fat Peapol (Origins addon, Fabric 1.20.1)
-Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
+Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs Fabric API, [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
 
 - **Belly Slam** (primary ability key, default `G`): blasts a crater at your feet. Costs 30 stamina, 10 s cooldown.
 - **Wide Body**: twice as wide (Pehkui width 2), so you cannot fit through a one-block door.
@@ -60,5 +60,8 @@ Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs [Orig
 ## Short Peapol (second origin, same jar)
 - **Short**: half height (Pehkui height 0.5), fits through 1-block gaps.
 - **Tiny Tantrum** (primary ability key, default `G`): hop, scream like an angry goat (high pitch) and knock everyone nearby flying. Breaks no blocks. 10 s cooldown.
+- **Black Out** (secondary ability key): blindness + nausea, then 2 s later you wake up at a random spot within 200 blocks. 1 min cooldown.
+- **Needs Booze**: booze meter empties in 5 min. Below 25 you get nausea, at 0 you take damage every 2 s. Respawn refills it to 50.
+- **Beer** item: shapeless craft of 2 wheat + sugar + glass bottle. Drink = +40 booze, gives the bottle back. Also in the Food & Drinks creative tab.
 
 Test: `/origin set @s origins:origin fatpeapol:short_peapol`

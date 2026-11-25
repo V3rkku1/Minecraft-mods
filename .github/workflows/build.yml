@@ -13,12 +13,12 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
-      # Fat Peapol is data-only: the jar is just a zip of the folder.
-      - run: cd fatpeapol && zip -r ../build/libs/fat-peapol-origins-addon-1.0.0.jar .
       # Every push publishes a downloadable release with the jar attached.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Lucky Token build ${{ github.run_number }} (${{ github.ref_name }})
           target_commitish: ${{ github.sha }}
-          files: build/libs/*.jar
+          files: |
+            build/libs/*.jar
+            fatpeapol/build/libs/*.jar

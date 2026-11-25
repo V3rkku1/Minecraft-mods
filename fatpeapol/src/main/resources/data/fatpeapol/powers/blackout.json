@@ -1,0 +1,21 @@
+{
+  "name": "Black Out",
+  "description": "Press the secondary ability key to black out and wake up somewhere random within 200 blocks. 1 minute cooldown.",
+  "type": "origins:active_self",
+  "key": { "key": "key.origins.secondary_active" },
+  "cooldown": 1200,
+  "hud_render": { "should_render": true, "bar_index": 6 },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      { "type": "origins:apply_effect", "effects": [
+        { "effect": "minecraft:blindness", "duration": 80, "show_particles": false },
+        { "effect": "minecraft:nausea", "duration": 200, "show_particles": false },
+        { "effect": "minecraft:slowness", "duration": 60, "amplifier": 9, "show_particles": false }
+      ] },
+      { "type": "origins:play_sound", "sound": "minecraft:entity.player.burp", "volume": 1, "pitch": 0.6 },
+      { "type": "origins:delay", "ticks": 40, "action":
+        { "type": "origins:execute_command", "command": "spreadplayers ~ ~ 0 200 false @s" } }
+    ]
+  }
+}

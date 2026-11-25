@@ -1,8 +1,0 @@
-{
-  "name": "Short Peapol",
-  "description": "Tiny and angry. Fits through 1-block holes and throws tantrums.",
-  "icon": { "item": "minecraft:crafting_table" },
-  "impact": 1,
-  "order": 101,
-  "powers": ["fatpeapol:short_body", "fatpeapol:tantrum"]
-}
