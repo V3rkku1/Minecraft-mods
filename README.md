@@ -56,3 +56,9 @@ Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs [Orig
 - **Always Hungry**: 3x hunger from everything, plus idle hunger drain (one food bar per ~7 min standing still).
 - **Heavy Landing**: every landing breaks the 2 blocks under you and blasts a small crater. Sneak to land softly. Bedrock and other wither-proof blocks are safe.
 - **Stamina bar**: sprinting drains it in 5 s, refills in ~15 s. Below 25 you cannot sprint. At 0 you pant and get Slowness II.
+
+## Short Peapol (second origin, same jar)
+- **Short**: half height (Pehkui height 0.5), fits through 1-block gaps.
+- **Tinker** (primary ability key, default `G`): makes a random item (torches, bread, arrows, ladders, iron, iron pickaxe, golden apple). 30 s cooldown.
+
+Test: `/origin set @s origins:origin fatpeapol:short_peapol`

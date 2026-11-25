@@ -1,0 +1,8 @@
+{
+  "name": "Short Peapol",
+  "description": "Tiny and handy. Fits through 1-block holes and makes you things.",
+  "icon": { "item": "minecraft:crafting_table" },
+  "impact": 1,
+  "order": 101,
+  "powers": ["fatpeapol:short_body", "fatpeapol:tinker"]
+}
