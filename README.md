@@ -53,4 +53,5 @@ Jar: `fatpeapol-1.0.0.jar` on the same Releases page. Needs [Origins](https://mo
 - **Belly Slam** (primary ability key, default `G`): blasts a crater at your feet. Costs 30 stamina, 10 s cooldown.
 - **Wide Body**: twice as wide (Pehkui width 2), so you cannot fit through a one-block door.
 - **Heavy**: 15% slower walking.
+- **Always Hungry**: 3x hunger from everything, plus idle hunger drain (one food bar per ~7 min standing still).
 - **Stamina bar**: sprinting drains it in 5 s, refills in ~15 s. Below 25 you cannot sprint. At 0 you pant and get Slowness II.

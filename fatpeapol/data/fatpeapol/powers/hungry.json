@@ -1,0 +1,14 @@
+{
+  "name": "Always Hungry",
+  "description": "Gets hungry 3x faster, and even standing still burns food.",
+  "type": "origins:multiple",
+  "faster": {
+    "type": "origins:modify_exhaustion",
+    "modifier": { "operation": "multiply_base", "value": 2 }
+  },
+  "idle": {
+    "type": "origins:action_over_time",
+    "interval": 20,
+    "entity_action": { "type": "origins:exhaust", "amount": 0.2 }
+  }
+}
