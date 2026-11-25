@@ -1,0 +1,8 @@
+{
+  "name": "Wide Body",
+  "description": "Twice as wide. Too fat to fit through a one-block door.",
+  "type": "origins:action_on_callback",
+  "entity_action_added": { "type": "origins:execute_command", "command": "scale set pehkui:width 2 @s" },
+  "entity_action_respawned": { "type": "origins:execute_command", "command": "scale set pehkui:width 2 @s" },
+  "entity_action_removed": { "type": "origins:execute_command", "command": "scale reset pehkui:width @s" }
+}

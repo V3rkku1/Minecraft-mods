@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "fatpeapol",
+  "version": "1.0.0",
+  "name": "Fat Peapol",
+  "description": "Origins addon: the Fat Peapol origin. Belly-slam craters, too wide for doors, runs out of breath fast.",
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "minecraft": "~1.20.1",
+    "origins": "*",
+    "pehkui": "*"
+  }
+}

@@ -13,6 +13,8 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
+      # Fat Peapol is data-only: the jar is just a zip of the folder.
+      - run: cd fatpeapol && zip -r ../build/libs/fatpeapol-1.0.0.jar .
       # Every push publishes a downloadable release with the jar attached.
       - uses: softprops/action-gh-release@v2
         with:

@@ -1,0 +1,16 @@
+{
+  "name": "Fat Peapol",
+  "description": "Big, heavy and always out of breath. Slam the ground to leave a crater.",
+  "icon": { "item": "minecraft:cake" },
+  "impact": 2,
+  "order": 100,
+  "powers": [
+    "fatpeapol:crater",
+    "fatpeapol:fat_body",
+    "fatpeapol:heavy",
+    "fatpeapol:stamina",
+    "fatpeapol:stamina_drain",
+    "fatpeapol:stamina_regen",
+    "fatpeapol:out_of_breath"
+  ]
+}
