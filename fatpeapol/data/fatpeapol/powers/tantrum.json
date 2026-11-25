@@ -1,0 +1,16 @@
+{
+  "name": "Tiny Tantrum",
+  "description": "Press the ability key to hop, scream like an angry goat and knock everyone around you flying.",
+  "type": "origins:active_self",
+  "key": { "key": "key.origins.primary_active" },
+  "cooldown": 200,
+  "hud_render": { "should_render": true, "bar_index": 4 },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      { "type": "origins:add_velocity", "y": 0.6 },
+      { "type": "origins:play_sound", "sound": "minecraft:entity.goat.screaming.ambient", "volume": 2, "pitch": 2 },
+      { "type": "origins:explode", "power": 2, "destruction_type": "none", "damage_self": false, "create_fire": false }
+    ]
+  }
+}

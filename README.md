@@ -59,6 +59,6 @@ Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs [Orig
 
 ## Short Peapol (second origin, same jar)
 - **Short**: half height (Pehkui height 0.5), fits through 1-block gaps.
-- **Tinker** (primary ability key, default `G`): makes a random item (torches, bread, arrows, ladders, iron, iron pickaxe, golden apple). 30 s cooldown.
+- **Tiny Tantrum** (primary ability key, default `G`): hop, scream like an angry goat (high pitch) and knock everyone nearby flying. Breaks no blocks. 10 s cooldown.
 
 Test: `/origin set @s origins:origin fatpeapol:short_peapol`
