@@ -1,0 +1,69 @@
+{
+  "name": "Needs Booze",
+  "description": "Beer fills the meter by 40. The meter empties in 5 minutes. Below 25 the world spins, at 0 you take damage.",
+  "type": "origins:multiple",
+  "drain": {
+    "type": "origins:action_over_time",
+    "interval": 60,
+    "entity_action": {
+      "type": "origins:change_resource",
+      "resource": "originextension:booze",
+      "change": -1
+    }
+  },
+  "drink": {
+    "type": "origins:action_on_item_use",
+    "item_condition": {
+      "type": "origins:ingredient",
+      "ingredient": {
+        "item": "originextension:beer"
+      }
+    },
+    "entity_action": {
+      "type": "origins:change_resource",
+      "resource": "originextension:booze",
+      "change": 40
+    }
+  },
+  "shakes": {
+    "type": "origins:action_over_time",
+    "interval": 100,
+    "condition": {
+      "type": "origins:resource",
+      "resource": "originextension:booze",
+      "comparison": "<",
+      "compare_to": 25
+    },
+    "entity_action": {
+      "type": "origins:apply_effect",
+      "effect": {
+        "effect": "minecraft:nausea",
+        "duration": 140,
+        "show_particles": false
+      }
+    }
+  },
+  "withdrawal": {
+    "type": "origins:action_over_time",
+    "interval": 40,
+    "condition": {
+      "type": "origins:resource",
+      "resource": "originextension:booze",
+      "comparison": "<=",
+      "compare_to": 0
+    },
+    "entity_action": {
+      "type": "origins:damage",
+      "amount": 1,
+      "damage_type": "minecraft:starve"
+    }
+  },
+  "respawn": {
+    "type": "origins:action_on_callback",
+    "entity_action_respawned": {
+      "type": "origins:change_resource",
+      "resource": "originextension:booze",
+      "change": 50
+    }
+  }
+}

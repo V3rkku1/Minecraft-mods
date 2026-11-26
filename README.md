@@ -45,7 +45,7 @@
 Restart the server after editing.
 
 ## Build
-`./gradlew build` produces `build/libs/luckytoken-1.0.0.jar` and `fatpeapol/build/libs/origin-extension-1.0.0.jar`.
+`./gradlew build` produces `build/libs/luckytoken-1.0.0.jar` and `originextension/build/libs/origin-extension-1.0.0.jar`.
 
 # Origin Extension (Origins addon, Fabric 1.20.1)
 
@@ -66,7 +66,7 @@ Jar: `origin-extension-1.0.0.jar` on the same Releases page. Needs Fabric API, [
 - **Needs Booze**: booze meter empties in 5 min. Below 25 you get nausea, at 0 you take damage every 2 s. Respawn refills it to 50.
 - **Beer** item: shapeless craft of 2 wheat + sugar + glass bottle. Drink = +40 booze, gives the bottle back. Also in the Food & Drinks creative tab.
 
-Test: `/origin set @s origins:origin fatpeapol:short_peapol`
+Test: `/origin set @s origins:origin originextension:short_peapol`
 
 ## Blind
 - **No Sight**: permanent Blindness.
@@ -81,4 +81,4 @@ Test: `/origin set @s origins:origin fatpeapol:short_peapol`
 - **Sleep Attacks**: every minute, 25% chance to fall asleep for 5 s (blind, cannot move or mine).
 - **Power Nap** (primary ability key): nap 3 s, get Regeneration III. 1 min cooldown.
 
-Test: `/origin set @s origins:origin fatpeapol:blind` (or `wheelchair`, `narcoleptic`)
+Test: `/origin set @s origins:origin originextension:blind` (or `wheelchair`, `narcoleptic`)

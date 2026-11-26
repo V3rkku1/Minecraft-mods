@@ -1,0 +1,18 @@
+{
+  "name": "Fat Peapol",
+  "description": "Big, heavy and always out of breath. Slam the ground to leave a crater.",
+  "icon": { "item": "minecraft:cake" },
+  "impact": 2,
+  "order": 100,
+  "powers": [
+    "originextension:crater",
+    "originextension:fat_body",
+    "originextension:heavy",
+    "originextension:hungry",
+    "originextension:heavy_landing",
+    "originextension:stamina",
+    "originextension:stamina_drain",
+    "originextension:stamina_regen",
+    "originextension:out_of_breath"
+  ]
+}

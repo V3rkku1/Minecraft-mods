@@ -1,7 +1,0 @@
-{
-  "hidden": true,
-  "type": "origins:action_over_time",
-  "interval": 3,
-  "condition": { "type": "origins:sprinting", "inverted": true },
-  "entity_action": { "type": "origins:change_resource", "resource": "fatpeapol:stamina", "change": 1 }
-}

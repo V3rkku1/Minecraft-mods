@@ -1,8 +1,0 @@
-{
-  "name": "Wheelchair User",
-  "description": "Cannot jump, but rolls fast, rolls up blocks and can boost forward.",
-  "icon": { "item": "minecraft:minecart" },
-  "impact": 1,
-  "order": 103,
-  "powers": ["fatpeapol:no_jump", "fatpeapol:wheels", "fatpeapol:wheelie_boost"]
-}

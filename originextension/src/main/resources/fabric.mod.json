@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "originextension",
+  "version": "1.0.0",
+  "name": "Origin Extension",
+  "description": "Origins addon: Fat Peapol, Short Peapol, Blind, Wheelchair User and Narcoleptic origins, plus Beer.",
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "minecraft": "~1.20.1",
+    "origins": "*",
+    "pehkui": "*",
+    "fabric-api": "*",
+    "java": ">=17"
+  },
+  "entrypoints": {
+    "main": [
+      "dev.originextension.OriginExtension"
+    ]
+  }
+}

@@ -1,8 +1,0 @@
-{
-  "name": "Blind",
-  "description": "Cannot see far, but hears everything. Use echolocation to find creatures through walls.",
-  "icon": { "item": "minecraft:ender_eye" },
-  "impact": 2,
-  "order": 102,
-  "powers": ["fatpeapol:no_sight", "fatpeapol:echolocation"]
-}

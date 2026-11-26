@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [ { "item": "minecraft:wheat" }, { "item": "minecraft:wheat" }, { "item": "minecraft:sugar" }, { "item": "minecraft:glass_bottle" } ],
+  "result": { "item": "originextension:beer" }
+}

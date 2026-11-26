@@ -1,0 +1,8 @@
+{
+  "name": "Narcoleptic",
+  "description": "Sometimes falls asleep without warning, but naps heal fast.",
+  "icon": { "item": "minecraft:red_bed" },
+  "impact": 2,
+  "order": 104,
+  "powers": ["originextension:sleep_attacks", "originextension:power_nap"]
+}

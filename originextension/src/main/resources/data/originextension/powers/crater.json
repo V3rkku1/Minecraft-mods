@@ -1,0 +1,16 @@
+{
+  "name": "Belly Slam",
+  "description": "Press the ability key to slam the ground and blast a crater. Costs 30 stamina.",
+  "type": "origins:active_self",
+  "key": { "key": "key.origins.primary_active" },
+  "cooldown": 200,
+  "hud_render": { "should_render": true, "bar_index": 5 },
+  "condition": { "type": "origins:resource", "resource": "originextension:stamina", "comparison": ">=", "compare_to": 30 },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      { "type": "origins:explode", "power": 5, "destruction_type": "destroy", "damage_self": false, "create_fire": false },
+      { "type": "origins:change_resource", "resource": "originextension:stamina", "change": -30 }
+    ]
+  }
+}

@@ -21,4 +21,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           files: |
             build/libs/*.jar
-            fatpeapol/build/libs/*.jar
+            originextension/build/libs/*.jar

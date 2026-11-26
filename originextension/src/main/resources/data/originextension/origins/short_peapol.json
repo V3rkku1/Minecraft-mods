@@ -1,0 +1,8 @@
+{
+  "name": "Short Peapol",
+  "description": "Tiny, angry and always drunk. Needs Beer to survive.",
+  "icon": { "item": "originextension:beer" },
+  "impact": 1,
+  "order": 101,
+  "powers": ["originextension:short_body", "originextension:tantrum", "originextension:blackout", "originextension:booze", "originextension:needs_booze"]
+}
