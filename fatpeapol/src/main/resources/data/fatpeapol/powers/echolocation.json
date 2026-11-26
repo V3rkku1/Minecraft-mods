@@ -1,0 +1,17 @@
+{
+  "name": "Echolocation",
+  "description": "Press the ability key to click your tongue. Every creature within 32 blocks glows for 10 seconds, even through walls. 5 second cooldown.",
+  "type": "origins:active_self",
+  "key": { "key": "key.origins.primary_active" },
+  "cooldown": 100,
+  "hud_render": { "should_render": true, "bar_index": 3 },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      { "type": "origins:play_sound", "sound": "minecraft:block.note_block.hat", "volume": 1, "pitch": 1.8 },
+      { "type": "origins:area_of_effect", "radius": 32,
+        "bientity_action": { "type": "origins:target_action",
+          "action": { "type": "origins:apply_effect", "effect": { "effect": "minecraft:glowing", "duration": 200, "show_particles": false } } } }
+    ]
+  }
+}

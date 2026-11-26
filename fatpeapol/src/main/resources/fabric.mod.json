@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "fatpeapol",
   "version": "1.0.0",
-  "name": "Fat Peapol (Origins Addon)",
-  "description": "Origins addon: the Fat Peapol origin. Belly-slam craters, too wide for doors, runs out of breath fast.",
+  "name": "Origin Extension",
+  "description": "Origins addon: Fat Peapol, Short Peapol, Blind, Wheelchair User and Narcoleptic origins, plus Beer.",
   "license": "MIT",
   "environment": "*",
   "depends": {

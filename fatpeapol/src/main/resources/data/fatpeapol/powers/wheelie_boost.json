@@ -1,0 +1,16 @@
+{
+  "name": "Wheelie Boost",
+  "description": "Press the ability key to push hard and shoot forward. 3 second cooldown.",
+  "type": "origins:active_self",
+  "key": { "key": "key.origins.primary_active" },
+  "cooldown": 60,
+  "hud_render": { "should_render": true, "bar_index": 1 },
+  "condition": { "type": "origins:on_block" },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      { "type": "origins:add_velocity", "z": 1.4, "y": 0.1, "space": "local_horizontal" },
+      { "type": "origins:play_sound", "sound": "minecraft:entity.minecart.riding", "volume": 0.8, "pitch": 1.5 }
+    ]
+  }
+}

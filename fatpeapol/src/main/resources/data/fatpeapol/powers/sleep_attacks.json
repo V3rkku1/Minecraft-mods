@@ -1,0 +1,21 @@
+{
+  "name": "Sleep Attacks",
+  "description": "Every minute there is a 25% chance you fall asleep for 5 seconds.",
+  "type": "origins:action_over_time",
+  "interval": 1200,
+  "entity_action": {
+    "type": "origins:chance",
+    "chance": 0.25,
+    "action": {
+      "type": "origins:and",
+      "actions": [
+        { "type": "origins:apply_effect", "effects": [
+          { "effect": "minecraft:blindness", "duration": 100, "show_particles": false },
+          { "effect": "minecraft:slowness", "duration": 100, "amplifier": 9, "show_particles": false },
+          { "effect": "minecraft:mining_fatigue", "duration": 100, "amplifier": 4, "show_particles": false }
+        ] },
+        { "type": "origins:play_sound", "sound": "minecraft:entity.fox.sleep", "volume": 1, "pitch": 0.6 }
+      ]
+    }
+  }
+}

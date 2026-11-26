@@ -45,10 +45,12 @@
 Restart the server after editing.
 
 ## Build
-`./gradlew build` produces `build/libs/luckytoken-1.0.0.jar` and `fatpeapol/build/libs/fat-peapol-origins-addon-1.0.0.jar`.
+`./gradlew build` produces `build/libs/luckytoken-1.0.0.jar` and `fatpeapol/build/libs/origin-extension-1.0.0.jar`.
 
-# Fat Peapol (Origins addon, Fabric 1.20.1)
-Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs Fabric API, [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
+# Origin Extension (Origins addon, Fabric 1.20.1)
+
+## Fat Peapol
+Jar: `origin-extension-1.0.0.jar` on the same Releases page. Needs Fabric API, [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
 
 - **Belly Slam** (primary ability key, default `G`): blasts a crater at your feet. Costs 30 stamina, 10 s cooldown.
 - **Wide Body**: twice as wide (Pehkui width 2), so you cannot fit through a one-block door.
@@ -65,3 +67,18 @@ Jar: `fat-peapol-origins-addon-1.0.0.jar` on the same Releases page. Needs Fabri
 - **Beer** item: shapeless craft of 2 wheat + sugar + glass bottle. Drink = +40 booze, gives the bottle back. Also in the Food & Drinks creative tab.
 
 Test: `/origin set @s origins:origin fatpeapol:short_peapol`
+
+## Blind
+- **No Sight**: permanent Blindness.
+- **Echolocation** (primary ability key): every creature within 32 blocks glows for 10 s, visible through walls. 5 s cooldown.
+
+## Wheelchair User
+- **No Jumping**: cannot jump.
+- **Wheels**: 20% faster, rolls up 1-block steps (Pehkui step height 2).
+- **Wheelie Boost** (primary ability key): dash forward. 3 s cooldown.
+
+## Narcoleptic
+- **Sleep Attacks**: every minute, 25% chance to fall asleep for 5 s (blind, cannot move or mine).
+- **Power Nap** (primary ability key): nap 3 s, get Regeneration III. 1 min cooldown.
+
+Test: `/origin set @s origins:origin fatpeapol:blind` (or `wheelchair`, `narcoleptic`)

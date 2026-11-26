@@ -1,0 +1,19 @@
+{
+  "name": "Power Nap",
+  "description": "Press the ability key to nap for 3 seconds and heal fast. 1 minute cooldown.",
+  "type": "origins:active_self",
+  "key": { "key": "key.origins.primary_active" },
+  "cooldown": 1200,
+  "hud_render": { "should_render": true, "bar_index": 2 },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      { "type": "origins:apply_effect", "effects": [
+        { "effect": "minecraft:blindness", "duration": 60, "show_particles": false },
+        { "effect": "minecraft:slowness", "duration": 60, "amplifier": 9, "show_particles": false },
+        { "effect": "minecraft:regeneration", "duration": 100, "amplifier": 2, "show_particles": false }
+      ] },
+      { "type": "origins:play_sound", "sound": "minecraft:entity.fox.sleep", "volume": 1, "pitch": 0.6 }
+    ]
+  }
+}

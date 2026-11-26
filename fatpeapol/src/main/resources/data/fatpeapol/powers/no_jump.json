@@ -1,0 +1,6 @@
+{
+  "name": "No Jumping",
+  "description": "Cannot jump.",
+  "type": "origins:modify_jump",
+  "modifier": { "operation": "multiply_total", "value": -1 }
+}
