@@ -1,0 +1,12 @@
+{
+  "name": "Random Disability",
+  "description": "Get one of the 10 disability origins at random.",
+  "icon": {
+    "item": "minecraft:ender_pearl"
+  },
+  "impact": 2,
+  "order": 104,
+  "powers": [
+    "originextension:roll_disability"
+  ]
+}

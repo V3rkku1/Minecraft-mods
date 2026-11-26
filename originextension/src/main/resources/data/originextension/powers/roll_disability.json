@@ -1,0 +1,84 @@
+{
+  "name": "Roll Disability",
+  "description": "Becomes one of the 10 disability origins at random when you pick this.",
+  "type": "origins:action_on_callback",
+  "entity_action_added": {
+    "type": "origins:delay",
+    "ticks": 5,
+    "action": {
+      "type": "origins:choice",
+      "actions": [
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:blind"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:deaf"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:wheelchair"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:prosthetic_arm"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:blade_runner"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:autistic"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:adhd"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:chronic_illness"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:nonverbal"
+          }
+        },
+        {
+          "weight": 1,
+          "element": {
+            "type": "origins:execute_command",
+            "command": "origin set @s origins:origin originextension:guide_dog"
+          }
+        }
+      ]
+    }
+  }
+}

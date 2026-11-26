@@ -95,7 +95,9 @@ Advancements (tab "Origin Extension"): **Adapted** (use origin abilities 100 tim
 
 Items: **Headphones** (iron + wool, wear on head), **Cane** (sticks, right click = mobs within 16 blocks glow, 2 s cooldown), **Spoon Snack** (bread + honey bottle, makes 4), **Beer**.
 
-Test: `/origin set @s origins:origin originextension:blind` (ids: `blind`, `deaf`, `wheelchair`, `prosthetic_arm`, `blade_runner`, `autistic`, `adhd`, `chronic_illness`, `nonverbal`, `guide_dog`, `narcoleptic`, `fat_people`, `short_people`)
+**Random Disability** origin: pick it and you become one of the 10 disability origins at random.
+
+Test: `/origin set @s origins:origin originextension:blind` (ids: `random_disability`, `blind`, `deaf`, `wheelchair`, `prosthetic_arm`, `blade_runner`, `autistic`, `adhd`, `chronic_illness`, `nonverbal`, `guide_dog`, `narcoleptic`, `fat_people`, `short_people`)
 
 ## Narcoleptic
 - **Sleep Attacks**: every minute, 25% chance to fall asleep for 5 s (blind, cannot move or mine).
