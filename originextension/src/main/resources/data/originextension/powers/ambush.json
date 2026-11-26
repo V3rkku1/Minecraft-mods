@@ -1,0 +1,5 @@
+{
+  "name": "Ambush",
+  "description": "+50% damage to mobs that are not targeting you.",
+  "type": "origins:simple"
+}

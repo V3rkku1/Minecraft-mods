@@ -1,0 +1,5 @@
+{
+  "name": "Pattern Sense",
+  "description": "Holding a pickaxe shows ores within 6 blocks, through walls.",
+  "type": "origins:simple"
+}

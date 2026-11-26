@@ -1,0 +1,15 @@
+{
+  "name": "Guide Dog Partner",
+  "description": "Low vision, with a loyal service dog.",
+  "icon": {
+    "item": "minecraft:bone"
+  },
+  "impact": 2,
+  "order": 114,
+  "powers": [
+    "originextension:guide_dog_marker",
+    "originextension:service_dog",
+    "originextension:dog_alert",
+    "originextension:low_vision"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Spring Blade",
+  "description": "Jump 50% higher and sprint 20% faster.",
+  "type": "origins:multiple",
+  "jump": {
+    "type": "origins:modify_jump",
+    "modifier": {
+      "operation": "multiply_base",
+      "value": 0.5
+    }
+  },
+  "sprint": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:sprinting"
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.movement_speed",
+      "operation": "multiply_base",
+      "value": 0.2
+    }
+  }
+}

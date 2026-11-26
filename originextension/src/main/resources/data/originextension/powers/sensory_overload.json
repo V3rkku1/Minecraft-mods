@@ -1,0 +1,5 @@
+{
+  "name": "Sensory Overload",
+  "description": "More than 8 mobs within 8 blocks gives Slowness and Nausea. Wear Headphones to block it.",
+  "type": "origins:simple"
+}

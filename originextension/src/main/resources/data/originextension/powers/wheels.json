@@ -1,15 +1,14 @@
 {
-  "name": "Wheels",
-  "description": "20% faster on the ground and rolls up 1-block steps without jumping.",
-  "type": "origins:multiple",
-  "speed": {
-    "type": "origins:attribute",
-    "modifier": { "attribute": "minecraft:generic.movement_speed", "operation": "multiply_base", "value": 0.2 }
+  "name": "Rolling Speed",
+  "description": "30% faster while rolling on the ground.",
+  "type": "origins:conditioned_attribute",
+  "tick_rate": 5,
+  "condition": {
+    "type": "origins:on_block"
   },
-  "ramp": {
-    "type": "origins:action_on_callback",
-    "entity_action_added": { "type": "origins:execute_command", "command": "scale set pehkui:step_height 2 @s" },
-    "entity_action_respawned": { "type": "origins:execute_command", "command": "scale set pehkui:step_height 2 @s" },
-    "entity_action_removed": { "type": "origins:execute_command", "command": "scale reset pehkui:step_height @s" }
+  "modifier": {
+    "attribute": "minecraft:generic.movement_speed",
+    "operation": "multiply_base",
+    "value": 0.3
   }
 }

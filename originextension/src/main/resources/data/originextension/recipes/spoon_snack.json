@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [ { "item": "minecraft:bread" }, { "item": "minecraft:honey_bottle" } ],
+  "result": { "item": "originextension:spoon_snack", "count": 4 }
+}

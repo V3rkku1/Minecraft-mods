@@ -1,0 +1,19 @@
+{
+  "name": "Prosthetic Arm",
+  "description": "A robotic arm with swappable tools.",
+  "icon": {
+    "item": "minecraft:piston"
+  },
+  "impact": 2,
+  "order": 108,
+  "powers": [
+    "originextension:prosthetic_marker",
+    "originextension:arm_mode",
+    "originextension:tool_swap",
+    "originextension:drill",
+    "originextension:blade",
+    "originextension:grapple",
+    "originextension:iron_grip",
+    "originextension:offhand_locked"
+  ]
+}

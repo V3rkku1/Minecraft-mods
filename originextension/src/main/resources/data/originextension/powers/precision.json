@@ -1,0 +1,10 @@
+{
+  "name": "Precision",
+  "description": "+1.5 block reach.",
+  "type": "origins:attribute",
+  "modifier": {
+    "attribute": "reach-entity-attributes:reach",
+    "operation": "addition",
+    "value": 1.5
+  }
+}

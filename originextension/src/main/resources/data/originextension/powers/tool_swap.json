@@ -1,0 +1,84 @@
+{
+  "name": "Tool Arm Swap",
+  "description": "Press the ability key to switch tool: Drill (Haste II), Blade (+3 damage), Grapple. The arm overheats for 5 seconds after each swap.",
+  "type": "origins:active_self",
+  "key": {
+    "key": "key.origins.primary_active"
+  },
+  "cooldown": 100,
+  "hud_render": {
+    "should_render": true,
+    "bar_index": 5
+  },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      {
+        "type": "origins:if_else",
+        "condition": {
+          "type": "origins:resource",
+          "resource": "originextension:arm_mode",
+          "comparison": ">=",
+          "compare_to": 2
+        },
+        "if_action": {
+          "type": "origins:change_resource",
+          "resource": "originextension:arm_mode",
+          "change": -2
+        },
+        "else_action": {
+          "type": "origins:change_resource",
+          "resource": "originextension:arm_mode",
+          "change": 1
+        }
+      },
+      {
+        "type": "origins:if_else_list",
+        "actions": [
+          {
+            "condition": {
+              "type": "origins:resource",
+              "resource": "originextension:arm_mode",
+              "comparison": "==",
+              "compare_to": 0
+            },
+            "action": {
+              "type": "origins:execute_command",
+              "command": "title @s actionbar {\"text\":\"Drill\",\"color\":\"aqua\"}"
+            }
+          },
+          {
+            "condition": {
+              "type": "origins:resource",
+              "resource": "originextension:arm_mode",
+              "comparison": "==",
+              "compare_to": 1
+            },
+            "action": {
+              "type": "origins:execute_command",
+              "command": "title @s actionbar {\"text\":\"Blade\",\"color\":\"aqua\"}"
+            }
+          },
+          {
+            "condition": {
+              "type": "origins:resource",
+              "resource": "originextension:arm_mode",
+              "comparison": "==",
+              "compare_to": 2
+            },
+            "action": {
+              "type": "origins:execute_command",
+              "command": "title @s actionbar {\"text\":\"Grapple\",\"color\":\"aqua\"}"
+            }
+          }
+        ]
+      },
+      {
+        "type": "origins:play_sound",
+        "sound": "minecraft:block.piston.extend",
+        "volume": 1,
+        "pitch": 1.4
+      }
+    ]
+  }
+}

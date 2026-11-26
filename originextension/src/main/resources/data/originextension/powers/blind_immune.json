@@ -1,0 +1,9 @@
+{
+  "name": "Used to the Dark",
+  "description": "Immune to Blindness and Darkness.",
+  "type": "origins:effect_immunity",
+  "effects": [
+    "minecraft:blindness",
+    "minecraft:darkness"
+  ]
+}

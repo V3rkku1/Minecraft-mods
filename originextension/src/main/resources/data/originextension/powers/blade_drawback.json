@@ -1,0 +1,52 @@
+{
+  "name": "Not Waterproof",
+  "description": "Slow in water. Soul sand, soul soil and mud slow you even more.",
+  "type": "origins:multiple",
+  "swim": {
+    "type": "origins:modify_swim_speed",
+    "modifier": {
+      "operation": "multiply_base",
+      "value": -0.5
+    }
+  },
+  "wade": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:fluid_height",
+      "fluid": "minecraft:water",
+      "comparison": ">",
+      "compare_to": 0
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.movement_speed",
+      "operation": "multiply_base",
+      "value": -0.3
+    }
+  },
+  "sink": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:on_block",
+      "block_condition": {
+        "type": "origins:or",
+        "conditions": [
+          {
+            "type": "origins:in_tag",
+            "tag": "minecraft:soul_speed_blocks"
+          },
+          {
+            "type": "origins:block",
+            "block": "minecraft:mud"
+          }
+        ]
+      }
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.movement_speed",
+      "operation": "multiply_base",
+      "value": -0.4
+    }
+  }
+}

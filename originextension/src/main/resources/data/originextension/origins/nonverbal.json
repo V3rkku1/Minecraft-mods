@@ -1,0 +1,16 @@
+{
+  "name": "Nonverbal",
+  "description": "Silent, patient and good with animals.",
+  "icon": {
+    "item": "minecraft:allay_spawn_egg"
+  },
+  "impact": 2,
+  "order": 113,
+  "powers": [
+    "originextension:nonverbal_marker",
+    "originextension:silent_step",
+    "originextension:sign_language",
+    "originextension:ambush",
+    "originextension:no_noise"
+  ]
+}

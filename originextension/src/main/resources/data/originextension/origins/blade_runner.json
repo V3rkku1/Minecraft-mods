@@ -1,0 +1,14 @@
+{
+  "name": "Blade Runner",
+  "description": "Running blade prosthetic leg: springy and fast.",
+  "icon": {
+    "item": "minecraft:rabbit_foot"
+  },
+  "impact": 2,
+  "order": 109,
+  "powers": [
+    "originextension:spring_blade",
+    "originextension:shock_absorber",
+    "originextension:blade_drawback"
+  ]
+}

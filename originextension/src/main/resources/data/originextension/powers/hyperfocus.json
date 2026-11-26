@@ -1,0 +1,60 @@
+{
+  "name": "Hyperfocus",
+  "description": "Press the ability key for Strength II, Haste II and Speed for 20 seconds. Then 10 seconds of Slowness. 2 minute cooldown.",
+  "type": "origins:active_self",
+  "key": {
+    "key": "key.origins.primary_active"
+  },
+  "cooldown": 2400,
+  "hud_render": {
+    "should_render": true,
+    "bar_index": 7
+  },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      {
+        "type": "origins:apply_effect",
+        "effects": [
+          {
+            "effect": "minecraft:strength",
+            "duration": 400,
+            "amplifier": 1,
+            "show_particles": false
+          },
+          {
+            "effect": "minecraft:haste",
+            "duration": 400,
+            "amplifier": 1,
+            "show_particles": false
+          },
+          {
+            "effect": "minecraft:speed",
+            "duration": 400,
+            "amplifier": 0,
+            "show_particles": false
+          }
+        ]
+      },
+      {
+        "type": "origins:play_sound",
+        "sound": "minecraft:block.beacon.power_select",
+        "volume": 1,
+        "pitch": 1.5
+      },
+      {
+        "type": "origins:delay",
+        "ticks": 400,
+        "action": {
+          "type": "origins:apply_effect",
+          "effect": {
+            "effect": "minecraft:slowness",
+            "duration": 200,
+            "amplifier": 1,
+            "show_particles": false
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Heightened Hearing",
+  "description": "Mobs within 8 blocks glow faintly, even behind walls.",
+  "type": "origins:entity_glow",
+  "use_teams": false,
+  "red": 0.45,
+  "green": 0.45,
+  "blue": 0.5,
+  "entity_condition": {
+    "type": "origins:living"
+  },
+  "bientity_condition": {
+    "type": "origins:distance",
+    "comparison": "<=",
+    "compare_to": 8
+  }
+}

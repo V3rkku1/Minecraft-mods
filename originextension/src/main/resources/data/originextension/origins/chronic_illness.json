@@ -1,0 +1,17 @@
+{
+  "name": "Chronic Illness",
+  "description": "Limited energy each day. Pace yourself.",
+  "icon": {
+    "item": "originextension:spoon_snack"
+  },
+  "impact": 2,
+  "order": 112,
+  "powers": [
+    "originextension:chronic_marker",
+    "originextension:spoons",
+    "originextension:spend_spoons",
+    "originextension:rest",
+    "originextension:pacing_master",
+    "originextension:no_spoons"
+  ]
+}

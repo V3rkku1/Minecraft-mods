@@ -1,0 +1,6 @@
+{
+  "name": "Silent Step",
+  "description": "You make no vibrations. Sculk sensors and the Warden ignore you.",
+  "type": "origins:prevent_game_event",
+  "tag": "minecraft:vibrations"
+}

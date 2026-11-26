@@ -1,0 +1,16 @@
+{
+  "name": "Autistic",
+  "description": "Sees patterns others miss. Crowds are overwhelming.",
+  "icon": {
+    "item": "originextension:headphones"
+  },
+  "impact": 2,
+  "order": 110,
+  "powers": [
+    "originextension:autistic_marker",
+    "originextension:pattern_sense",
+    "originextension:precision",
+    "originextension:deep_focus",
+    "originextension:sensory_overload"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Pacing Master",
+  "description": "Good potion effects last twice as long and food heals 50% more. Spoon Snacks give 4 spoons.",
+  "type": "origins:modify_food",
+  "food_modifier": {
+    "operation": "multiply_base",
+    "value": 0.5
+  },
+  "saturation_modifier": {
+    "operation": "multiply_base",
+    "value": 0.5
+  }
+}

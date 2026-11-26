@@ -1,0 +1,5 @@
+{
+  "name": "Low Sight",
+  "description": "Thick fog limits your view to about 10 blocks. You cannot read signs or maps.",
+  "type": "origins:simple"
+}

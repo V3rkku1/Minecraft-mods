@@ -1,0 +1,20 @@
+{
+  "hidden": true,
+  "type": "origins:action_over_time",
+  "interval": 20,
+  "condition": {
+    "type": "origins:resource",
+    "resource": "originextension:arm_mode",
+    "comparison": "==",
+    "compare_to": 0
+  },
+  "entity_action": {
+    "type": "origins:apply_effect",
+    "effect": {
+      "effect": "minecraft:haste",
+      "duration": 40,
+      "amplifier": 1,
+      "show_particles": false
+    }
+  }
+}

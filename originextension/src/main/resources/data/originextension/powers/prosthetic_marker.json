@@ -1,0 +1,14 @@
+{
+  "hidden": true,
+  "type": "origins:action_over_time",
+  "interval": 20,
+  "entity_action": {
+    "type": "origins:apply_effect",
+    "effect": {
+      "effect": "originextension:prosthetic_arm",
+      "duration": 60,
+      "show_particles": false,
+      "show_icon": false
+    }
+  }
+}

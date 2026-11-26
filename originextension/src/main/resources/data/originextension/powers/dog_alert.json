@@ -1,0 +1,5 @@
+{
+  "name": "Dog Alert",
+  "description": "Your dog glows and growls when hostile mobs are within 16 blocks.",
+  "type": "origins:simple"
+}

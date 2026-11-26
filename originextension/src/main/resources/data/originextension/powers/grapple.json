@@ -1,0 +1,47 @@
+{
+  "name": "Grapple Hook",
+  "description": "In Grapple mode, press the secondary ability key to pull yourself toward the block you look at (24 blocks).",
+  "type": "origins:active_self",
+  "key": {
+    "key": "key.origins.secondary_active"
+  },
+  "cooldown": 40,
+  "hud_render": {
+    "should_render": true,
+    "bar_index": 6
+  },
+  "condition": {
+    "type": "origins:and",
+    "conditions": [
+      {
+        "type": "origins:resource",
+        "resource": "originextension:arm_mode",
+        "comparison": "==",
+        "compare_to": 2
+      },
+      {
+        "type": "origins:raycast",
+        "distance": 24,
+        "block": true,
+        "entity": false
+      }
+    ]
+  },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      {
+        "type": "origins:add_velocity",
+        "z": 1.8,
+        "y": 0.3,
+        "space": "local"
+      },
+      {
+        "type": "origins:play_sound",
+        "sound": "minecraft:entity.fishing_bobber.retrieve",
+        "volume": 1,
+        "pitch": 0.8
+      }
+    ]
+  }
+}

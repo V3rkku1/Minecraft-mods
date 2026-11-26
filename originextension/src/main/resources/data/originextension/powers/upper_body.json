@@ -1,0 +1,21 @@
+{
+  "name": "Upper Body Strength",
+  "description": "+2 melee damage and some knockback resistance.",
+  "type": "origins:multiple",
+  "damage": {
+    "type": "origins:attribute",
+    "modifier": {
+      "attribute": "minecraft:generic.attack_damage",
+      "operation": "addition",
+      "value": 2
+    }
+  },
+  "knockback": {
+    "type": "origins:attribute",
+    "modifier": {
+      "attribute": "minecraft:generic.knockback_resistance",
+      "operation": "addition",
+      "value": 0.5
+    }
+  }
+}

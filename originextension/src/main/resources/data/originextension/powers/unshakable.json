@@ -1,0 +1,10 @@
+{
+  "name": "Unshakable",
+  "description": "Immune to knockback, including the Warden's sonic boom and goat rams.",
+  "type": "origins:attribute",
+  "modifier": {
+    "attribute": "minecraft:generic.knockback_resistance",
+    "operation": "addition",
+    "value": 1
+  }
+}

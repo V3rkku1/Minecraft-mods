@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.originextension.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["LivingEntityMixin", "VillagerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

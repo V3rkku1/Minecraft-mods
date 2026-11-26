@@ -1,0 +1,5 @@
+{
+  "name": "One Hand",
+  "description": "Your offhand slot is locked. Anything put there drops.",
+  "type": "origins:simple"
+}

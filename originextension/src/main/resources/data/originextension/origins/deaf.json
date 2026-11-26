@@ -1,0 +1,17 @@
+{
+  "name": "Deaf",
+  "description": "Hears nothing, but sees everything.",
+  "icon": {
+    "item": "minecraft:sculk_sensor"
+  },
+  "impact": 2,
+  "order": 106,
+  "powers": [
+    "originextension:deaf_marker",
+    "originextension:deafness",
+    "originextension:vibration_sight",
+    "originextension:unshakable",
+    "originextension:lip_reader",
+    "originextension:hyper_vision"
+  ]
+}

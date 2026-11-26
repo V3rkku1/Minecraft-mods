@@ -1,0 +1,12 @@
+{
+  "name": "Restless Energy",
+  "description": "Sprinting does not make you hungry.",
+  "type": "origins:modify_exhaustion",
+  "condition": {
+    "type": "origins:sprinting"
+  },
+  "modifier": {
+    "operation": "multiply_total",
+    "value": -1
+  }
+}

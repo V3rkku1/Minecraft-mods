@@ -1,8 +1,17 @@
 {
   "name": "Wheelchair User",
-  "description": "Cannot jump, but rolls fast, rolls up blocks and can boost forward.",
-  "icon": { "item": "minecraft:minecart" },
-  "impact": 1,
-  "order": 103,
-  "powers": ["originextension:no_jump", "originextension:wheels", "originextension:wheelie_boost"]
+  "description": "Fast on wheels and strong in the arms.",
+  "icon": {
+    "item": "minecraft:minecart"
+  },
+  "impact": 2,
+  "order": 107,
+  "powers": [
+    "originextension:wheelchair_marker",
+    "originextension:wheels",
+    "originextension:ramp_mode",
+    "originextension:upper_body",
+    "originextension:wheelie_boost",
+    "originextension:no_jump"
+  ]
 }

@@ -1,0 +1,29 @@
+{
+  "name": "Out of Spoons",
+  "description": "At 0 spoons you get Weakness and Slowness.",
+  "type": "origins:action_over_time",
+  "interval": 20,
+  "condition": {
+    "type": "origins:resource",
+    "resource": "originextension:spoons",
+    "comparison": "<=",
+    "compare_to": 0
+  },
+  "entity_action": {
+    "type": "origins:apply_effect",
+    "effects": [
+      {
+        "effect": "minecraft:weakness",
+        "duration": 40,
+        "amplifier": 0,
+        "show_particles": false
+      },
+      {
+        "effect": "minecraft:slowness",
+        "duration": 40,
+        "amplifier": 0,
+        "show_particles": false
+      }
+    ]
+  }
+}

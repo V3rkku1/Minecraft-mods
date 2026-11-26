@@ -68,17 +68,26 @@ Jar: `origin-extension-1.0.0.jar` on the same Releases page. Needs Fabric API, [
 
 Test: `/origin set @s origins:origin originextension:short_peapol`
 
-## Blind
-- **No Sight**: permanent Blindness.
-- **Echolocation** (primary ability key): every creature within 32 blocks glows for 10 s, visible through walls. 5 s cooldown.
+## Disability origins
+Each origin's powers are listed in the in-game origin picker. Summary:
 
-## Wheelchair User
-- **No Jumping**: cannot jump.
-- **Wheels**: 20% faster, rolls up 1-block steps (Pehkui step height 2).
-- **Wheelie Boost** (primary ability key): dash forward. 3 s cooldown.
+| Origin | Ability key | Perks | Drawbacks |
+|---|---|---|---|
+| Blind | Echolocation: mobs within 24 blocks glow 5 s | Sneak = block outlines (Cane Sense), immune to Blindness/Darkness, mobs within 8 blocks glow faintly | Fog (~10 blocks), sign text and held maps hidden |
+| Deaf | none | Sculk particles where sounds play, full knockback immunity, trades 10% cheaper, permanent Night Vision | Hears nothing |
+| Wheelchair User | Wheelie Boost dash | +30% speed on ground, rolls up 1-block steps, +2 damage, knockback resistance | Half jump height, cannot climb ladders/vines |
+| Prosthetic Arm | Swap tool: Drill (Haste II) / Blade (+3 dmg) / Grapple. Secondary key = grapple pull | Keeps first hotbar slot on death | Offhand items drop, 5 s overheat after a swap |
+| Blade Runner | none | +50% jump, +20% sprint speed, half fall damage | Slow in water, slower on soul sand/soil and mud |
+| Autistic | none | Pickaxe in hand = ores within 6 blocks outlined, +1.5 reach, same block mined in a row = stacking Haste | >8 mobs within 8 blocks = Slowness + Nausea, unless wearing Headphones |
+| ADHD | Hyperfocus: Strength II + Haste II + Speed for 20 s | Sprinting costs no hunger | 10 s Slowness II after, 2 min cooldown |
+| Chronic Illness | none | Good potions last 2x, food heals 50% more, sleeping refills spoons, sitting/riding refills slowly, Spoon Snack +4 | 12-spoon bar drained by sprinting, mining, fighting. 0 spoons = Weakness + Slowness |
+| Nonverbal | none | No vibrations (sculk/Warden ignore you), right click wild wolf/cat = tamed, allays follow you, +50% damage to mobs not targeting you | Cannot ring bells or use goat horns |
+| Guide Dog Partner | none | Strong tamed Guide Dog (40 HP, 6 dmg), new one 2 min after it dies, dog glows and growls near hostiles | Light fog, Slowness I without the dog nearby |
+
+Items: **Headphones** (iron + wool, wear on head), **Cane** (sticks, right click = mobs within 16 blocks glow, 2 s cooldown), **Spoon Snack** (bread + honey bottle, makes 4), **Beer**.
+
+Test: `/origin set @s origins:origin originextension:blind` (ids: `blind`, `deaf`, `wheelchair`, `prosthetic_arm`, `blade_runner`, `autistic`, `adhd`, `chronic_illness`, `nonverbal`, `guide_dog`, `narcoleptic`, `fat_peapol`, `short_peapol`)
 
 ## Narcoleptic
 - **Sleep Attacks**: every minute, 25% chance to fall asleep for 5 s (blind, cannot move or mine).
 - **Power Nap** (primary ability key): nap 3 s, get Regeneration III. 1 min cooldown.
-
-Test: `/origin set @s origins:origin originextension:blind` (or `wheelchair`, `narcoleptic`)

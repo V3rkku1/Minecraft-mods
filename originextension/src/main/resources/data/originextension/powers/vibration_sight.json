@@ -1,0 +1,5 @@
+{
+  "name": "Vibration Sight",
+  "description": "Sculk particles show where sounds come from: mobs, doors, TNT.",
+  "type": "origins:simple"
+}

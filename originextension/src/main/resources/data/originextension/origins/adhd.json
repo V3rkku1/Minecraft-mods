@@ -1,0 +1,13 @@
+{
+  "name": "ADHD",
+  "description": "Bursts of incredible focus, then a crash.",
+  "icon": {
+    "item": "minecraft:sugar"
+  },
+  "impact": 2,
+  "order": 111,
+  "powers": [
+    "originextension:hyperfocus",
+    "originextension:restless_energy"
+  ]
+}

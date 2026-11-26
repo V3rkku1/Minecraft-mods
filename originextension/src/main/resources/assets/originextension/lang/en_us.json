@@ -1,1 +1,14 @@
-{ "item.originextension.beer": "Beer" }
+{
+  "item.originextension.beer": "Beer",
+  "item.originextension.spoon_snack": "Spoon Snack",
+  "item.originextension.headphones": "Headphones",
+  "item.originextension.cane": "Cane",
+  "effect.originextension.blind": "Blind",
+  "effect.originextension.deaf": "Deaf",
+  "effect.originextension.wheelchair": "Wheelchair User",
+  "effect.originextension.prosthetic_arm": "Prosthetic Arm",
+  "effect.originextension.autistic": "Autistic",
+  "effect.originextension.chronic_illness": "Chronic Illness",
+  "effect.originextension.nonverbal": "Nonverbal",
+  "effect.originextension.guide_dog": "Guide Dog Partner"
+}

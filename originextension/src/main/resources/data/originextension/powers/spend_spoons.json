@@ -1,0 +1,43 @@
+{
+  "hidden": true,
+  "type": "origins:multiple",
+  "sprint": {
+    "type": "origins:action_over_time",
+    "interval": 100,
+    "condition": {
+      "type": "origins:sprinting"
+    },
+    "entity_action": {
+      "type": "origins:change_resource",
+      "resource": "originextension:spoons",
+      "change": -1
+    }
+  },
+  "mine": {
+    "type": "origins:action_on_block_break",
+    "entity_action": {
+      "type": "origins:chance",
+      "chance": 0.15,
+      "action": {
+        "type": "origins:change_resource",
+        "resource": "originextension:spoons",
+        "change": -1
+      }
+    }
+  },
+  "fight": {
+    "type": "origins:action_on_hit",
+    "bientity_action": {
+      "type": "origins:actor_action",
+      "action": {
+        "type": "origins:chance",
+        "chance": 0.25,
+        "action": {
+          "type": "origins:change_resource",
+          "resource": "originextension:spoons",
+          "change": -1
+        }
+      }
+    }
+  }
+}

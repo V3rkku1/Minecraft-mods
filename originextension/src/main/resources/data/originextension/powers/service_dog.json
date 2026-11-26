@@ -1,0 +1,5 @@
+{
+  "name": "Service Dog",
+  "description": "You get a strong tamed Guide Dog. If it dies, a new one comes after 2 minutes.",
+  "type": "origins:simple"
+}

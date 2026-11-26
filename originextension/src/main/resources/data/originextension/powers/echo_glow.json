@@ -1,0 +1,22 @@
+{
+  "hidden": true,
+  "type": "origins:entity_glow",
+  "use_teams": false,
+  "red": 1,
+  "green": 1,
+  "blue": 1,
+  "condition": {
+    "type": "origins:resource",
+    "resource": "originextension:echo_timer",
+    "comparison": ">",
+    "compare_to": 0
+  },
+  "entity_condition": {
+    "type": "origins:living"
+  },
+  "bientity_condition": {
+    "type": "origins:distance",
+    "comparison": "<=",
+    "compare_to": 24
+  }
+}

@@ -1,6 +1,9 @@
 {
-  "name": "No Jumping",
-  "description": "Cannot jump.",
+  "name": "Low Jump",
+  "description": "Jumps half as high and cannot climb ladders or vines.",
   "type": "origins:modify_jump",
-  "modifier": { "operation": "multiply_total", "value": -1 }
+  "modifier": {
+    "operation": "multiply_total",
+    "value": -0.5
+  }
 }

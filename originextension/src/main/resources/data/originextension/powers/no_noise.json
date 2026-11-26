@@ -1,0 +1,21 @@
+{
+  "name": "Quiet",
+  "description": "Cannot ring bells or blow goat horns.",
+  "type": "origins:multiple",
+  "bell": {
+    "type": "origins:prevent_block_use",
+    "block_condition": {
+      "type": "origins:block",
+      "block": "minecraft:bell"
+    }
+  },
+  "horn": {
+    "type": "origins:prevent_item_use",
+    "item_condition": {
+      "type": "origins:ingredient",
+      "ingredient": {
+        "item": "minecraft:goat_horn"
+      }
+    }
+  }
+}

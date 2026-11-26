@@ -1,0 +1,16 @@
+{
+  "hidden": true,
+  "type": "origins:conditioned_attribute",
+  "tick_rate": 5,
+  "condition": {
+    "type": "origins:resource",
+    "resource": "originextension:arm_mode",
+    "comparison": "==",
+    "compare_to": 1
+  },
+  "modifier": {
+    "attribute": "minecraft:generic.attack_damage",
+    "operation": "addition",
+    "value": 3
+  }
+}
