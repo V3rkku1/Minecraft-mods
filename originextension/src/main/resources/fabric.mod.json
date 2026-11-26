@@ -3,7 +3,7 @@
   "id": "originextension",
   "version": "1.0.0",
   "name": "Origin Extension",
-  "description": "Origins addon: Fat Peapol, Short Peapol, Narcoleptic and 10 disability origins (Blind, Deaf, Wheelchair User, Prosthetic Arm, Blade Runner, Autistic, ADHD, Chronic Illness, Nonverbal, Guide Dog Partner).",
+  "description": "Origins addon: Fat People, Short People, Narcoleptic and 10 disability origins (Blind, Deaf, Wheelchair User, Prosthetic Arm, Blade Runner, Autistic, ADHD, Chronic Illness, Nonverbal, Guide Dog Partner).",
   "license": "MIT",
   "environment": "*",
   "depends": {

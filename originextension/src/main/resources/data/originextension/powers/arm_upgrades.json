@@ -1,0 +1,5 @@
+{
+  "name": "Prosthetic Upgrades",
+  "type": "origins:simple",
+  "description": "Keep a Prosthetic Arm item in hotbar slot 1. Iron: +1 blade damage, +2 armor, grapple 32 blocks. Diamond (smithing: redstone block + diamond): +2 damage, +4 armor, Drill Haste III. Netherite (smithing template + netherite ingot): +3 damage, +6 armor."
+}

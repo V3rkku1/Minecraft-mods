@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "minecraft:redstone_block"
+  },
+  "base": {
+    "item": "originextension:iron_prosthetic_arm"
+  },
+  "addition": {
+    "item": "minecraft:diamond"
+  },
+  "result": {
+    "item": "originextension:diamond_prosthetic_arm"
+  }
+}

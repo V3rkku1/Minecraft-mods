@@ -1,0 +1,16 @@
+{
+  "parent": "originextension:root",
+  "display": {
+    "icon": {
+      "item": "originextension:iron_prosthetic_arm"
+    },
+    "title": "Adapted",
+    "description": "Use origin abilities 100 times",
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

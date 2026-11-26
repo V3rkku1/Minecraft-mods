@@ -23,6 +23,29 @@
         "sound": "minecraft:block.note_block.hat",
         "volume": 1,
         "pitch": 1.8
+      },
+      {
+        "type": "origins:spawn_particles",
+        "particle": {
+          "type": "minecraft:sonic_boom"
+        },
+        "count": 1,
+        "speed": 0,
+        "force": false,
+        "spread": {
+          "x": 0.6,
+          "y": 0.6,
+          "z": 0.6
+        },
+        "offset_y": 1
+      },
+      {
+        "type": "origins:execute_command",
+        "command": "scoreboard players add @s oe_adapted 1"
+      },
+      {
+        "type": "origins:execute_command",
+        "command": "execute if score @s oe_adapted matches 100.. run advancement grant @s only originextension:adapted"
       }
     ]
   }

@@ -1,0 +1,16 @@
+{
+  "parent": "originextension:root",
+  "display": {
+    "icon": {
+      "item": "minecraft:bone"
+    },
+    "title": "Pack Leader",
+    "description": "Keep your Guide Dog alive for 10 days",
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "Iron Grip",
-  "description": "You keep the item in your first hotbar slot (the prosthetic slot) when you die.",
+  "description": "You keep the item in hotbar slot 1 (the prosthetic slot) when you die.",
   "type": "origins:keep_inventory",
   "slots": [
     0

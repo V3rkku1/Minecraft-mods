@@ -9,12 +9,29 @@
     "compare_to": 0
   },
   "entity_action": {
-    "type": "origins:apply_effect",
-    "effect": {
-      "effect": "minecraft:haste",
-      "duration": 40,
-      "amplifier": 1,
-      "show_particles": false
+    "type": "origins:if_else",
+    "condition": {
+      "type": "origins:status_effect",
+      "effect": "originextension:arm_tier",
+      "min_amplifier": 1
+    },
+    "if_action": {
+      "type": "origins:apply_effect",
+      "effect": {
+        "effect": "minecraft:haste",
+        "duration": 40,
+        "amplifier": 2,
+        "show_particles": false
+      }
+    },
+    "else_action": {
+      "type": "origins:apply_effect",
+      "effect": {
+        "effect": "minecraft:haste",
+        "duration": 40,
+        "amplifier": 1,
+        "show_particles": false
+      }
     }
   }
 }

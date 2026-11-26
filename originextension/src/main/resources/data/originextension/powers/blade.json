@@ -1,16 +1,136 @@
 {
   "hidden": true,
-  "type": "origins:conditioned_attribute",
-  "tick_rate": 5,
-  "condition": {
-    "type": "origins:resource",
-    "resource": "originextension:arm_mode",
-    "comparison": "==",
-    "compare_to": 1
+  "type": "origins:multiple",
+  "base": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:resource",
+      "resource": "originextension:arm_mode",
+      "comparison": "==",
+      "compare_to": 1
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.attack_damage",
+      "operation": "addition",
+      "value": 3
+    }
   },
-  "modifier": {
-    "attribute": "minecraft:generic.attack_damage",
-    "operation": "addition",
-    "value": 3
+  "tier0": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:resource",
+          "resource": "originextension:arm_mode",
+          "comparison": "==",
+          "compare_to": 1
+        },
+        {
+          "type": "origins:status_effect",
+          "effect": "originextension:arm_tier",
+          "min_amplifier": 0
+        }
+      ]
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.attack_damage",
+      "operation": "addition",
+      "value": 1
+    }
+  },
+  "armor0": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:status_effect",
+      "effect": "originextension:arm_tier",
+      "min_amplifier": 0
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.armor",
+      "operation": "addition",
+      "value": 2
+    }
+  },
+  "tier1": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:resource",
+          "resource": "originextension:arm_mode",
+          "comparison": "==",
+          "compare_to": 1
+        },
+        {
+          "type": "origins:status_effect",
+          "effect": "originextension:arm_tier",
+          "min_amplifier": 1
+        }
+      ]
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.attack_damage",
+      "operation": "addition",
+      "value": 1
+    }
+  },
+  "armor1": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:status_effect",
+      "effect": "originextension:arm_tier",
+      "min_amplifier": 1
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.armor",
+      "operation": "addition",
+      "value": 2
+    }
+  },
+  "tier2": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:resource",
+          "resource": "originextension:arm_mode",
+          "comparison": "==",
+          "compare_to": 1
+        },
+        {
+          "type": "origins:status_effect",
+          "effect": "originextension:arm_tier",
+          "min_amplifier": 2
+        }
+      ]
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.attack_damage",
+      "operation": "addition",
+      "value": 1
+    }
+  },
+  "armor2": {
+    "type": "origins:conditioned_attribute",
+    "tick_rate": 5,
+    "condition": {
+      "type": "origins:status_effect",
+      "effect": "originextension:arm_tier",
+      "min_amplifier": 2
+    },
+    "modifier": {
+      "attribute": "minecraft:generic.armor",
+      "operation": "addition",
+      "value": 2
+    }
   }
 }

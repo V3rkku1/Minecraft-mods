@@ -2,8 +2,10 @@ package dev.originextension;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.Block;
@@ -25,6 +27,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.scoreboard.ScoreboardCriterion;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -52,12 +55,19 @@ public class OriginExtension implements ModInitializer {
             .food(new FoodComponent.Builder().hunger(2).saturationModifier(0.3f).alwaysEdible().snack().build())));
     public static final Item HEADPHONES = item("headphones", new Headphones());
     public static final Item CANE = item("cane", new Cane());
+    // Prosthetic arm tiers: kept in hotbar slot 1 (the prosthetic slot). Index = tier amplifier.
+    public static final Item[] ARMS = {
+            item("iron_prosthetic_arm", new Item(new Item.Settings().maxCount(1))),
+            item("diamond_prosthetic_arm", new Item(new Item.Settings().maxCount(1))),
+            item("netherite_prosthetic_arm", new Item(new Item.Settings().maxCount(1).fireproof()))};
 
     // Hidden marker effects: Origins powers apply them, Java features check them.
     // Avoids a compile dependency on the Origins API.
     public static final StatusEffect BLIND = marker("blind"), DEAF = marker("deaf"), WHEELCHAIR = marker("wheelchair"),
             PROSTHETIC = marker("prosthetic_arm"), AUTISTIC = marker("autistic"), CHRONIC = marker("chronic_illness"),
-            NONVERBAL = marker("nonverbal"), GUIDE_DOG = marker("guide_dog");
+            NONVERBAL = marker("nonverbal"), GUIDE_DOG = marker("guide_dog"), ARM_TIER = marker("arm_tier");
+    static final String BORN_TAG = MOD + "_born_";
+    static final long PACK_LEADER_TICKS = 24000L * 10;
 
     static final Map<UUID, Long> dogDiedAt = new HashMap<>();
     static final Map<UUID, Block> focusBlock = new HashMap<>();
@@ -72,14 +82,26 @@ public class OriginExtension implements ModInitializer {
     @Override
     public void onInitialize() {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK).register(e -> { e.add(BEER); e.add(SPOON_SNACK); });
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(e -> { e.add(HEADPHONES); e.add(CANE); });
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(e -> { e.add(HEADPHONES); e.add(CANE); for (Item a : ARMS) e.add(a); });
+
+        // Counter for the "Adapted" advancement; origin abilities add to it with /scoreboard.
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            var sb = server.getScoreboard();
+            if (sb.getNullableObjective("oe_adapted") == null)
+                sb.addObjective("oe_adapted", ScoreboardCriterion.DUMMY, Text.literal("Abilities used"), ScoreboardCriterion.RenderType.INTEGER);
+        });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTicks() % 20 != 0) return;
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
-                if (p.hasStatusEffect(PROSTHETIC) && !p.getOffHandStack().isEmpty()) {
-                    p.dropItem(p.getOffHandStack(), false, true);
-                    p.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+                if (p.hasStatusEffect(PROSTHETIC)) {
+                    if (!p.getOffHandStack().isEmpty()) {
+                        p.dropItem(p.getOffHandStack().copy(), false, true);
+                        p.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+                    }
+                    ItemStack slot = p.getInventory().getStack(0);
+                    for (int t = ARMS.length - 1; t >= 0; t--)
+                        if (slot.isOf(ARMS[t])) { p.addStatusEffect(new StatusEffectInstance(ARM_TIER, 40, t, false, false, false)); break; }
                 }
                 if (p.hasStatusEffect(AUTISTIC) && !p.getEquippedStack(EquipmentSlot.HEAD).isOf(HEADPHONES)
                         && p.getWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(8), e -> true).size() > 8) {
@@ -105,6 +127,11 @@ public class OriginExtension implements ModInitializer {
             focusBlock.put(id, state.getBlock());
             focusStreak.put(id, streak);
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, 100, Math.min(streak / 5, 2), false, false, true));
+        });
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            focusBlock.remove(handler.player.getUuid());
+            focusStreak.remove(handler.player.getUuid());
         });
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
@@ -137,14 +164,24 @@ public class OriginExtension implements ModInitializer {
             d.setHealth(40);
             d.setCustomName(Text.literal("Guide Dog"));
             d.addCommandTag(DOG_TAG);
+            d.addCommandTag(BORN_TAG + w.getTime());
             w.spawnEntity(d);
             dogDiedAt.remove(p.getUuid());
             return;
         }
         WolfEntity d = dogs.get(0);
+        long born = d.getCommandTags().stream().filter(t -> t.startsWith(BORN_TAG) && t.substring(BORN_TAG.length()).matches("\\d+"))
+                .mapToLong(t -> Long.parseLong(t.substring(BORN_TAG.length()))).findFirst().orElse(-1);
+        if (born < 0) d.addCommandTag(BORN_TAG + w.getTime());
+        else if (w.getTime() - born >= PACK_LEADER_TICKS) grant(p, "pack_leader");
         boolean danger = !w.getEntitiesByClass(HostileEntity.class, d.getBoundingBox().expand(16), e -> true).isEmpty();
         d.setGlowing(danger);
         if (danger && ticks % 60 == 0) w.playSound(null, d.getBlockPos(), SoundEvents.ENTITY_WOLF_GROWL, SoundCategory.NEUTRAL, 1, 1);
+    }
+
+    static void grant(ServerPlayerEntity p, String id) {
+        var adv = p.server.getAdvancementLoader().get(new Identifier(MOD, id));
+        if (adv != null && !p.getAdvancementTracker().getProgress(adv).isDone()) p.getAdvancementTracker().grantCriterion(adv, "done");
     }
 
     static class Headphones extends Item implements Equipment {

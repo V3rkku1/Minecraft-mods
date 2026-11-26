@@ -1,6 +1,6 @@
 {
   "name": "Grapple Hook",
-  "description": "In Grapple mode, press the secondary ability key to pull yourself toward the block you look at (24 blocks).",
+  "description": "In Grapple mode, press the secondary ability key to pull yourself toward the block you look at (24 blocks, 32 with a prosthetic arm item). Short slow falling after.",
   "type": "origins:active_self",
   "key": {
     "key": "key.origins.secondary_active"
@@ -20,10 +20,31 @@
         "compare_to": 2
       },
       {
-        "type": "origins:raycast",
-        "distance": 24,
-        "block": true,
-        "entity": false
+        "type": "origins:or",
+        "conditions": [
+          {
+            "type": "origins:raycast",
+            "distance": 24,
+            "block": true,
+            "entity": false
+          },
+          {
+            "type": "origins:and",
+            "conditions": [
+              {
+                "type": "origins:status_effect",
+                "effect": "originextension:arm_tier",
+                "min_amplifier": 0
+              },
+              {
+                "type": "origins:raycast",
+                "distance": 32,
+                "block": true,
+                "entity": false
+              }
+            ]
+          }
+        ]
       }
     ]
   },
@@ -41,6 +62,22 @@
         "sound": "minecraft:entity.fishing_bobber.retrieve",
         "volume": 1,
         "pitch": 0.8
+      },
+      {
+        "type": "origins:apply_effect",
+        "effect": {
+          "effect": "minecraft:slow_falling",
+          "duration": 30,
+          "show_particles": false
+        }
+      },
+      {
+        "type": "origins:execute_command",
+        "command": "scoreboard players add @s oe_adapted 1"
+      },
+      {
+        "type": "origins:execute_command",
+        "command": "execute if score @s oe_adapted matches 100.. run advancement grant @s only originextension:adapted"
       }
     ]
   }

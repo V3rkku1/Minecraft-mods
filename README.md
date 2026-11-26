@@ -49,7 +49,7 @@ Restart the server after editing.
 
 # Origin Extension (Origins addon, Fabric 1.20.1)
 
-## Fat Peapol
+## Fat People
 Jar: `origin-extension-1.0.0.jar` on the same Releases page. Needs Fabric API, [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
 
 - **Belly Slam** (primary ability key, default `G`): blasts a crater at your feet. Costs 30 stamina, 10 s cooldown.
@@ -59,34 +59,43 @@ Jar: `origin-extension-1.0.0.jar` on the same Releases page. Needs Fabric API, [
 - **Heavy Landing**: every landing breaks the 2 blocks under you and blasts a small crater. Sneak to land softly. Bedrock and other wither-proof blocks are safe.
 - **Stamina bar**: sprinting drains it in 5 s, refills in ~15 s. Below 25 you cannot sprint. At 0 you pant and get Slowness II.
 
-## Short Peapol (second origin, same jar)
+## Short People (second origin, same jar)
 - **Short**: half height (Pehkui height 0.5), fits through 1-block gaps.
 - **Tiny Tantrum** (primary ability key, default `G`): hop, scream like an angry goat (high pitch) and knock everyone nearby flying. Breaks no blocks. 10 s cooldown.
 - **Black Out** (secondary ability key): blindness + nausea, then 2 s later you wake up at a random spot within 200 blocks. 1 min cooldown.
 - **Needs Booze**: booze meter empties in 5 min. Below 25 you get nausea, at 0 you take damage every 2 s. Respawn refills it to 50.
 - **Beer** item: shapeless craft of 2 wheat + sugar + glass bottle. Drink = +40 booze, gives the bottle back. Also in the Food & Drinks creative tab.
 
-Test: `/origin set @s origins:origin originextension:short_peapol`
+Test: `/origin set @s origins:origin originextension:short_people`
 
 ## Disability origins
 Each origin's powers are listed in the in-game origin picker. Summary:
 
 | Origin | Ability key | Perks | Drawbacks |
 |---|---|---|---|
-| Blind | Echolocation: mobs within 24 blocks glow 5 s | Sneak = block outlines (Cane Sense), immune to Blindness/Darkness, mobs within 8 blocks glow faintly | Fog (~10 blocks), sign text and held maps hidden |
+| Blind | Echolocation: mobs within 24 blocks glow 5 s | Sneak = block outlines (Cane Sense), immune to Blindness/Darkness, mobs within 8 blocks glow faintly | Fog (~12 blocks), sign text and held maps hidden |
 | Deaf | none | Sculk particles where sounds play, full knockback immunity, trades 10% cheaper, permanent Night Vision | Hears nothing |
 | Wheelchair User | Wheelie Boost dash | +30% speed on ground, rolls up 1-block steps, +2 damage, knockback resistance | Half jump height, cannot climb ladders/vines |
-| Prosthetic Arm | Swap tool: Drill (Haste II) / Blade (+3 dmg) / Grapple. Secondary key = grapple pull | Keeps first hotbar slot on death | Offhand items drop, 5 s overheat after a swap |
+| Prosthetic Arm | Swap tool: Drill (Haste II) / Blade (+3 dmg) / Grapple. Secondary key = grapple pull | Keeps hotbar slot 1 on death. Prosthetic Arm item in slot 1 = upgrades (see below) | Offhand items drop, 5 s overheat after a swap |
 | Blade Runner | none | +50% jump, +20% sprint speed, half fall damage | Slow in water, slower on soul sand/soil and mud |
 | Autistic | none | Pickaxe in hand = ores within 6 blocks outlined, +1.5 reach, same block mined in a row = stacking Haste | >8 mobs within 8 blocks = Slowness + Nausea, unless wearing Headphones |
 | ADHD | Hyperfocus: Strength II + Haste II + Speed for 20 s | Sprinting costs no hunger | 10 s Slowness II after, 2 min cooldown |
-| Chronic Illness | none | Good potions last 2x, food heals 50% more, sleeping refills spoons, sitting/riding refills slowly, Spoon Snack +4 | 12-spoon bar drained by sprinting, mining, fighting. 0 spoons = Weakness + Slowness |
+| Chronic Illness | none | Good potions last 2x, food heals 50% more, sleeping refills spoons, riding or standing still refills slowly, Spoon Snack +4 | 12-spoon bar drained by sprinting, mining, fighting. 0 spoons = Weakness + Slowness |
 | Nonverbal | none | No vibrations (sculk/Warden ignore you), right click wild wolf/cat = tamed, allays follow you, +50% damage to mobs not targeting you | Cannot ring bells or use goat horns |
 | Guide Dog Partner | none | Strong tamed Guide Dog (40 HP, 6 dmg), new one 2 min after it dies, dog glows and growls near hostiles | Light fog, Slowness I without the dog nearby |
 
+Prosthetic upgrades (keep the arm in hotbar slot 1):
+| Arm | How to get | Bonus |
+|---|---|---|
+| Iron Prosthetic Arm | craft: 2 iron ingots + redstone (diagonal) | +1 blade damage, +2 armor, grapple 32 blocks |
+| Diamond Prosthetic Arm | smithing table: redstone block + iron arm + diamond | +2 blade damage, +4 armor, Drill Haste III |
+| Netherite Prosthetic Arm | smithing table: netherite upgrade template + diamond arm + netherite ingot | +3 blade damage, +6 armor, fireproof |
+
+Advancements (tab "Origin Extension"): **Adapted** (use origin abilities 100 times), **Pack Leader** (keep your Guide Dog alive 10 in-game days).
+
 Items: **Headphones** (iron + wool, wear on head), **Cane** (sticks, right click = mobs within 16 blocks glow, 2 s cooldown), **Spoon Snack** (bread + honey bottle, makes 4), **Beer**.
 
-Test: `/origin set @s origins:origin originextension:blind` (ids: `blind`, `deaf`, `wheelchair`, `prosthetic_arm`, `blade_runner`, `autistic`, `adhd`, `chronic_illness`, `nonverbal`, `guide_dog`, `narcoleptic`, `fat_peapol`, `short_peapol`)
+Test: `/origin set @s origins:origin originextension:blind` (ids: `blind`, `deaf`, `wheelchair`, `prosthetic_arm`, `blade_runner`, `autistic`, `adhd`, `chronic_illness`, `nonverbal`, `guide_dog`, `narcoleptic`, `fat_people`, `short_people`)
 
 ## Narcoleptic
 - **Sleep Attacks**: every minute, 25% chance to fall asleep for 5 s (blind, cannot move or mine).

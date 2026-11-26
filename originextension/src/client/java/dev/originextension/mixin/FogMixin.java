@@ -17,7 +17,7 @@ public abstract class FogMixin {
     private static void oe$fog(Camera camera, BackgroundRenderer.FogType type, float viewDistance, boolean thick, float tickDelta, CallbackInfo ci) {
         var p = MinecraftClient.getInstance().player;
         if (p == null) return;
-        float end = p.hasStatusEffect(OriginExtension.BLIND) ? 10 : p.hasStatusEffect(OriginExtension.GUIDE_DOG) ? 48 : -1;
+        float end = p.hasStatusEffect(OriginExtension.BLIND) ? 12 : p.hasStatusEffect(OriginExtension.GUIDE_DOG) ? 48 : -1;
         if (end < 0) return;
         RenderSystem.setShaderFogStart(Math.min(RenderSystem.getShaderFogStart(), end * 0.2f));
         RenderSystem.setShaderFogEnd(Math.min(RenderSystem.getShaderFogEnd(), end));

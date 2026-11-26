@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": {
+      "item": "originextension:cane"
+    },
+    "title": "Origin Extension",
+    "description": "Live with your origin",
+    "background": "minecraft:textures/block/smooth_stone.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

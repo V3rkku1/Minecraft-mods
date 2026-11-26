@@ -1,6 +1,6 @@
 {
   "name": "Rest",
-  "description": "Sleeping refills all spoons. Sitting (in a boat, minecart or on a mount) refills 1 spoon every 3 seconds.",
+  "description": "Sleeping refills all spoons. Sitting (boat, minecart or mount) refills 1 spoon every 3 seconds. Standing still refills 1 spoon every 20 seconds. Spoon Snacks give 4.",
   "type": "origins:multiple",
   "sleep": {
     "type": "origins:action_on_wake_up",
@@ -34,6 +34,19 @@
       "type": "origins:change_resource",
       "resource": "originextension:spoons",
       "change": 4
+    }
+  },
+  "still": {
+    "type": "origins:action_over_time",
+    "interval": 400,
+    "condition": {
+      "type": "origins:moving",
+      "inverted": true
+    },
+    "entity_action": {
+      "type": "origins:change_resource",
+      "resource": "originextension:spoons",
+      "change": 1
     }
   }
 }

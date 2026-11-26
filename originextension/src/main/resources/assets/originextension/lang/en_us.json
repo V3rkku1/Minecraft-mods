@@ -10,5 +10,9 @@
   "effect.originextension.autistic": "Autistic",
   "effect.originextension.chronic_illness": "Chronic Illness",
   "effect.originextension.nonverbal": "Nonverbal",
-  "effect.originextension.guide_dog": "Guide Dog Partner"
+  "effect.originextension.guide_dog": "Guide Dog Partner",
+  "item.originextension.iron_prosthetic_arm": "Iron Prosthetic Arm",
+  "item.originextension.diamond_prosthetic_arm": "Diamond Prosthetic Arm",
+  "item.originextension.netherite_prosthetic_arm": "Netherite Prosthetic Arm",
+  "effect.originextension.arm_tier": "Prosthetic Upgrade"
 }
