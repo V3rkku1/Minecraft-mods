@@ -1,0 +1,13 @@
+{
+  "item.grapplegear.grapple_gear": "Grapple Gear",
+  "key.categories.grapplegear": "Grapple Gear",
+  "key.grapplegear.left": "Left hook (hold to reel in)",
+  "key.grapplegear.right": "Right hook (hold to reel in)",
+  "subtitles.grapplegear.fire": "Hook fires",
+  "subtitles.grapplegear.clank": "Hook bites",
+  "subtitles.grapplegear.reel": "Winch reels",
+  "subtitles.grapplegear.gas": "Gas bursts",
+  "item.grapplegear.gas_canister": "Gas Canister",
+  "item.grapplegear.blade": "Grapple Blade",
+  "itemGroup.mymods.items": "My Mods"
+}

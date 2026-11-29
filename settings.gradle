@@ -5,4 +5,10 @@ pluginManagement {
     }
 }
 rootProject.name = 'luckytoken'
+include 'chest-randomizer'
+include 'upnp-lan'
+include 'energy-wave'
+include 'grapple-gear'
+include 'firearms'
+include 'all-in-one'
 include 'originextension'

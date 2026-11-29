@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.10-SNAPSHOT'
 }
 
-version = '1.0.0'
+version = "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: 0}"
 group = 'dev.luckytoken'
 
 loom {

@@ -1,0 +1,4 @@
+{
+  "gamerule.randomLoot": "Randomize loot (chests, mob drops, blocks, fishing, archaeology)",
+  "gamerule.randomCrafting": "Randomize crafting, smelting and smithing results"
+}

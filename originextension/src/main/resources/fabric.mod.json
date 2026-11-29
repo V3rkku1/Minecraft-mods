@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "originextension",
-  "version": "1.0.0",
+  "version": "${version}",
   "name": "Origin Extension",
   "description": "Origins addon: Fat People, Short People, Narcoleptic and 10 disability origins (Blind, Deaf, Wheelchair User, Prosthetic Arm, Blade Runner, Autistic, ADHD, Chronic Illness, Nonverbal, Guide Dog Partner).",
   "license": "MIT",

@@ -1,0 +1,44 @@
+{
+ "pistol_shot": {
+  "sounds": [
+   "firearms:pistol_shot"
+  ],
+  "subtitle": "subtitles.firearms.pistol_shot"
+ },
+ "rifle_shot": {
+  "sounds": [
+   "firearms:rifle_shot"
+  ],
+  "subtitle": "subtitles.firearms.rifle_shot"
+ },
+ "dry_fire": {
+  "sounds": [
+   "firearms:dry_fire"
+  ],
+  "subtitle": "subtitles.firearms.dry_fire"
+ },
+ "pistol_reload": {
+  "sounds": [
+   "firearms:pistol_reload"
+  ],
+  "subtitle": "subtitles.firearms.pistol_reload"
+ },
+ "rifle_reload": {
+  "sounds": [
+   "firearms:rifle_reload"
+  ],
+  "subtitle": "subtitles.firearms.rifle_reload"
+ },
+ "knife_flip": {
+  "sounds": [
+   "firearms:knife_flip"
+  ],
+  "subtitle": "subtitles.firearms.knife_flip"
+ },
+ "knife_inspect": {
+  "sounds": [
+   "firearms:knife_inspect"
+  ],
+  "subtitle": "subtitles.firearms.knife_inspect"
+ }
+}

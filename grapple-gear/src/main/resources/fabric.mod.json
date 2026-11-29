@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "grapplegear",
+  "version": "${version}",
+  "name": "Grapple Gear",
+  "description": "Wear the Grapple Gear and fire two grappling hooks (Z and X) to zip and swing around. Gas boost, 3D gear, wires and hooks, custom sounds. A sword in your off hand fights alongside your main sword.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.grapplegear.GrappleGear"], "client": ["dev.grapplegear.GrappleGearClient"] },
+  "mixins": [{ "config": "grapplegear.mixins.json", "environment": "client" }],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

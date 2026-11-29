@@ -12,8 +12,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
+      # Builds every mod. Version = 1.0.<run number>, so it goes up on every push.
       - run: ./gradlew build
-      # Every push publishes a downloadable release with the jar attached.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
@@ -21,7 +21,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           files: |
             build/libs/*.jar
-            originextension/build/libs/*.jar
+            */build/libs/*.jar
       # Keep only the release this run just made: delete every other release and its tag.
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release list --limit 1000 --json tagName -q '.[].tagName' | grep -vx "build-${{ github.run_number }}" | xargs -r -n1 gh release delete --cleanup-tag -y

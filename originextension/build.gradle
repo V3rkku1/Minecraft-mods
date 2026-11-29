@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom'
 }
 
-version = '1.0.0'
+version = rootProject.version
 group = 'dev.originextension'
 base { archivesName = 'origin-extension' }
 
@@ -19,3 +19,8 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach { it.options.release = 17 }
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand version: version }
+}

@@ -1,0 +1,16 @@
+{
+  "item.firearms.heavy_pistol": "Heavy Pistol (.50)",
+  "item.firearms.ak_rifle": "AK Rifle",
+  "item.firearms.butterfly_knife": "Butterfly Knife",
+  "itemGroup.mymods.items": "My Mods",
+  "key.categories.firearms": "Firearms",
+  "key.firearms.reload": "Reload",
+  "key.firearms.inspect": "Inspect",
+  "subtitles.firearms.pistol_shot": "Pistol fires",
+  "subtitles.firearms.rifle_shot": "Rifle fires",
+  "subtitles.firearms.dry_fire": "Gun clicks empty",
+  "subtitles.firearms.pistol_reload": "Pistol reloads",
+  "subtitles.firearms.rifle_reload": "Rifle reloads",
+  "subtitles.firearms.knife_flip": "Knife flips",
+  "subtitles.firearms.knife_inspect": "Knife twirls"
+}

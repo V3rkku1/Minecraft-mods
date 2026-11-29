@@ -1,0 +1,146 @@
+{
+ "gui_light": "front",
+ "textures": {
+  "particle": "firearms:item/dark",
+  "dark": "firearms:item/dark",
+  "steel": "firearms:item/steel"
+ },
+ "elements": [
+  {
+   "from": [
+    9.05,
+    11.9,
+    6.0
+   ],
+   "to": [
+    9.15,
+    12.9,
+    12.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0.1,
+      1.0
+     ],
+     "texture": "#dark"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0.1,
+      1.0
+     ],
+     "texture": "#dark"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      6.4,
+      1.0
+     ],
+     "texture": "#dark"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      6.4,
+      1.0
+     ],
+     "texture": "#dark"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0.1,
+      6.4
+     ],
+     "texture": "#dark"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      0.1,
+      6.4
+     ],
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "from": [
+    9.1,
+    12.0,
+    6.0
+   ],
+   "to": [
+    10.3,
+    12.8,
+    7.2
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      0.8
+     ],
+     "texture": "#steel"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      0.8
+     ],
+     "texture": "#steel"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      0.8
+     ],
+     "texture": "#steel"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      0.8
+     ],
+     "texture": "#steel"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#steel"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#steel"
+    }
+   }
+  }
+ ]
+}
