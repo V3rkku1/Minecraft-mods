@@ -1,6 +1,6 @@
 # Lucky Token (Fabric 1.20.1)
 
-**Download:** latest jar on the [Releases page](../../releases) (built automatically on every push). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
+**Download:** jar on the [Releases page](../../releases) (built on every push; only the newest build is kept). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
 
 ![Lucky Token](screenshots/token.png)
 
