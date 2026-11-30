@@ -231,8 +231,8 @@ Folder `bending/`. Install on the server and on clients.
 | ![](screenshots/bending/chooser.png) | ![](screenshots/bending/0_4_Tidal_Wave.png) | ![](screenshots/bending/rock_throw.png) |
 | **Blazing Ring** | **Lightning** | **Tornado** |
 | ![](screenshots/bending/2_3_Blazing_Ring.png) | ![](screenshots/bending/2_4_Lightning.png) | ![](screenshots/bending/3_4_Tornado.png) |
-| **Glider** | **Air Shield** | |
-| ![](screenshots/bending/glider.png) | ![](screenshots/bending/air_shield.png) | |
+| **Glider** | **Air Shield** | **Flamethrower at night** |
+| ![](screenshots/bending/glider.png) | ![](screenshots/bending/air_shield.png) | ![](screenshots/bending/flamethrower_night.png) |
 
 On first join a screen asks you to pick **Water, Earth, Fire or Air**. The choice is saved with the world; `/bending choose` lets you pick again. The left side of the screen shows your six abilities, their keys and cooldowns. Keys (change them in Controls → Bending): **R, G, Z, V, B, H**.
 
@@ -245,13 +245,17 @@ On first join a screen asks you to pick **Water, Earth, Fire or Air**. The choic
 | B | **Tidal Wave**: 9-wide wave sweeps 20 blocks, puts out fires | **Earth Armor**: rocks lock onto you: Resistance II + 4 hearts, 30 s | **Lightning**: charge 1.5 s, strikes and chains to 3 more targets; getting hit while charging makes it backfire on you | **Tornado**: follows where you look for 6 s, sucks mobs in and whirls torn-up ground and leaves |
 | H (ultimate) | **Bloodbending**: only at night (full moon: held twice as long); hold a creature in the air, fling it (sneak: throw early) | **Meteor**: giant boulder rises over you and explodes on impact | **Combustion**: third-eye beam that explodes | **Hurricane**: fly in a storm with mobs circling you, then a huge blast |
 
+**Mastery (progression):** every move you use gives mastery XP (ultimates 3). Your level (0 to 10, shown above your abilities with a progress bar) makes all your moves stronger: +8% damage, +6% size, reach and area (bigger fireballs, blast rings, quakes, waves, explosions, tornadoes, longer flamethrower; lightning chains to more targets) and up to 30% shorter cooldowns per level. New benders start with three moves; the rest unlock with mastery: 4th move at level 1, 5th at level 2, the ultimate at level 4 (10, 30 and 100 uses). Mastery is saved per element, so `/bending choose` starts the new element from level 0. In creative mode everything is unlocked.
+
+![](screenshots/bending/mastery.png)
+
 **Passives**
 - Water: like in the show, waterbenders need water: every move except Bloodbending needs water, ice or snow within 8 blocks, rain, or a water bottle/bucket in your inventory (a waterskin; it is not used up). You see the water stream from the source to your hands. Water breathing, Dolphin's Grace, night vision underwater; Regeneration in water or rain. Stronger at night (Strength I, attacks 1.2x) and strongest under the full moon (Strength II, 1.5x); attacks also hit 1.3x harder in water or rain.
 - Earth: Haste; Resistance while on the ground; sneak on the ground to make creatures within 24 blocks glow (seismic sense).
 - Fire: **punch** with an empty hand to throw a jab of fire, like firebending martial arts. Power comes from the sun: attacks do 1.25x by day under open sky and 0.75x at night, plus Strength in sunlight. No firebending underwater. Immune to fire and lava; bare-hand hits set targets on fire.
 - Air: no fall damage; double jump (press jump in mid-air); Speed and Jump Boost; **Air Swipe**: punch with an empty hand to send a crescent of air that knocks back what it hits.
 
-**Visual effects:** besides particles, bending uses real moving blocks: flames are burning fire blocks that fly and shrink, water is drawn as rippling blobs with Minecraft's animated water texture (water ball, spout column, tidal wave wall, healing orbs), ice shards are ice, air is drawn as translucent white wind streaks whirling around (air ball, scooter, shield, glider gusts, a funnel of wind rings in tornadoes, the hurricane) plus torn-up debris, earth is real rock torn from the ground. Fire lights up its surroundings (also at night and in caves). Big moves shake the camera of nearby players, and Lightning and Combustion flash the screen white.
+**Visual effects:** besides particles, bending uses real moving blocks: flames are drawn as glowing, flickering fire with a soft orange halo that always faces you, flying and dying out, water is drawn as rippling blobs with Minecraft's animated water texture (water ball, spout column, tidal wave wall, healing orbs), ice shards are ice, air is drawn as translucent white wind streaks whirling around (air ball, scooter, shield, glider gusts, a funnel of wind rings in tornadoes, the hurricane) plus torn-up debris, earth is real rock torn from the ground. Fire lights up its surroundings (also at night and in caves). Big moves shake the camera of nearby players, and Lightning and Combustion flash the screen white.
 
 Notes: explosions (Combustion, Meteor) never break blocks. Ice spikes, walls and pillars only fill empty space, respect spawn protection, and disappear on their own (also when the server stops). In creative mode cooldowns are 0.5 s.
 
