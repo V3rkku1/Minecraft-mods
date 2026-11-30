@@ -54,25 +54,6 @@ final class Transmute {
         v(96 * 9, Items.LAPIS_BLOCK);
     }
 
-    /** How many target items can be made and how many units of each input are used up.
-     *  unitValues[i] is the value of one item of input i, counts[i] how many there are. With the stone every input counts double. */
-    record Plan(int made, int[] used) {}
-
-    static Plan plan(long[] unitValues, int[] counts, long targetValue, boolean doubled) {
-        long total = 0;
-        for (int i = 0; i < counts.length; i++) total += unitValues[i] * counts[i] * (doubled ? 2 : 1);
-        int made = (int) Math.min(64, total / targetValue);
-        int[] used = new int[counts.length];
-        long need = made * targetValue;
-        for (int i = 0; i < counts.length && need > 0; i++) {
-            long unit = unitValues[i] * (doubled ? 2 : 1);
-            int take = (int) Math.min(counts[i], (need + unit - 1) / unit);
-            used[i] = take;
-            need -= take * unit;
-        }
-        return new Plan(made, used);
-    }
-
     static void say(PlayerEntity p, String msg, Formatting c) { p.sendMessage(Text.literal(msg).formatted(c), true); }
 
     /** Right click on a circle: the dark ritual if it qualifies, otherwise a normal transmutation. */
@@ -89,7 +70,7 @@ final class Transmute {
         int[] count = new int[inputs.size()];
         for (int i = 0; i < unit.length; i++) { unit[i] = VALUE.get(inputs.get(i).getStack().getItem()); count[i] = inputs.get(i).getStack().getCount(); }
         boolean stone = CircleAlchemy.useStone(p);
-        Plan plan = plan(unit, count, target, stone);
+        Exchange.Plan plan = Exchange.plan(unit, count, target, stone);
         if (plan.made() == 0) {
             long have = 0;
             for (int i = 0; i < unit.length; i++) have += unit[i] * count[i] * (stone ? 2 : 1);
