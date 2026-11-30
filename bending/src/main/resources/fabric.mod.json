@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "bending",
+  "version": "${version}",
+  "name": "Elemental Bending",
+  "description": "Choose water, earth, fire or air. Six bending abilities per element with particle and block animations, plus passives.",
+  "authors": ["V3rkku1"],
+  "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
+  "license": "MIT",
+  "environment": "*",
+  "accessWidener": "bending.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  },
+  "entrypoints": {
+    "main": ["dev.bending.Bending"],
+    "client": ["dev.bending.BendingClient"]
+  }
+}

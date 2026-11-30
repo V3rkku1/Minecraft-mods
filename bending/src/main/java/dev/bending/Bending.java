@@ -1,0 +1,241 @@
+package dev.bending;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.PersistentState;
+
+import java.util.*;
+
+import static net.minecraft.server.command.CommandManager.literal;
+
+public class Bending implements ModInitializer {
+    static final String ID = "bending";
+    static final int NONE = -1, WATER = 0, EARTH = 1, FIRE = 2, AIR = 3;
+    // Shared with the client (HUD, chooser). Row = element, column = ability slot.
+    public static final String[] ELEMENTS = {"Water", "Earth", "Fire", "Air"};
+    public static final int[] COLORS = {0x3FA9FF, 0x6FCF4A, 0xFF5A1F, 0xE8F4FF};
+    public static final String[][] NAMES = {
+            {"Water Whip", "Ice Spikes", "Water Spout", "Healing Waters", "Tidal Wave", "Bloodbending"},
+            {"Rock Throw", "Earth Wall", "Earth Pillar", "Earthquake", "Earth Armor", "Meteor"},
+            {"Fire Blast", "Flamethrower", "Fire Jets", "Blazing Ring", "Lightning", "Combustion"},
+            {"Air Blast", "Air Scooter", "Updraft", "Air Shield", "Tornado", "Hurricane"}};
+    public static final String[][] PASSIVES = {
+            {"Breathe and swim fast underwater", "Regeneration in water or rain", "Stronger at night"},
+            {"Seismic sense: sneak to see what walks", "Resistance while on the ground", "Haste"},
+            {"Immune to fire and lava", "Bare-hand hits set targets on fire", "Stronger in sunlight"},
+            {"No fall damage", "Double jump", "Speed and Jump Boost"}};
+    static final int[][] COOLDOWN = {
+            {20, 60, 200, 300, 160, 600},
+            {20, 100, 80, 140, 600, 500},
+            {16, 120, 80, 140, 260, 500},
+            {16, 160, 60, 240, 300, 600}};
+
+    static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump");
+    public static final Identifier SYNC = new Identifier(ID, "sync"), COOL = new Identifier(ID, "cool");
+    static final String TEMP_TAG = "bending_temp"; // display entities we spawn; removed if a chunk saved them mid-animation
+
+    static MinecraftServer server;
+    static final Map<UUID, long[]> ready = new HashMap<>();
+    static final Map<UUID, Long> safeFall = new HashMap<>();
+
+    /** One step of an animation, called every tick with its age. Return false when finished. */
+    interface Step { boolean run(int age); }
+    static final class Task { final Step step; int age; Task(Step s) { step = s; } }
+    static List<Task> tasks = new ArrayList<>();
+    static void every(Step s) { tasks.add(new Task(s)); }
+    static void later(int ticks, Runnable r) { every(a -> { if (a < ticks) return true; r.run(); return false; }); }
+
+    record TempBlock(ServerWorld w, BlockPos pos, BlockState state) {}
+    static final Set<TempBlock> temps = new HashSet<>();
+
+    @Override
+    public void onInitialize() {
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
+        ServerLifecycleEvents.SERVER_STOPPING.register(s -> { tasks.clear(); List.copyOf(temps).forEach(Bending::unplace); });
+        ServerEntityEvents.ENTITY_LOAD.register((e, w) -> { if (e.getCommandTags().contains(TEMP_TAG)) e.discard(); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> {
+            List<Task> now = tasks;
+            tasks = new ArrayList<>();
+            for (Task t : now) {
+                try { if (t.step.run(t.age++)) tasks.add(t); }
+                catch (RuntimeException ex) { org.slf4j.LoggerFactory.getLogger(ID).error("Bending ability failed", ex); } // drop it, keep the server up
+            }
+            if (s.getTicks() % 10 == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) passives(p);
+        });
+
+        ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> sync(h.player));
+        ServerPlayNetworking.registerGlobalReceiver(CHOOSE, (s, p, h, buf, r) -> {
+            int e = buf.readByte();
+            s.execute(() -> {
+                if (e < 0 || e > AIR || element(p) != NONE) return;
+                Chosen c = Chosen.get(); c.map.put(p.getUuid(), e); c.markDirty();
+                sync(p);
+                ServerWorld w = p.getServerWorld();
+                Fx.snd(w, p.getPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
+                Fx.p(w, ParticleTypes.TOTEM_OF_UNDYING, p.getPos().add(0, 1, 0), 60, 0.6, 0.5);
+                p.sendMessage(Text.literal("You are " + (e == EARTH || e == AIR ? "an " : "a ") + ELEMENTS[e] + "bender.").styled(st -> st.withColor(COLORS[e]).withBold(true)), false);
+            });
+        });
+        ServerPlayNetworking.registerGlobalReceiver(CAST, (s, p, h, buf, r) -> {
+            int slot = buf.readByte();
+            s.execute(() -> cast(p, slot));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(JUMP, (s, p, h, buf, r) -> s.execute(() -> { if (element(p) == AIR) Air.doubleJump(p); }));
+
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("bending").then(literal("choose").executes(c -> {
+            ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+            Chosen.get().map.remove(p.getUuid()); Chosen.get().markDirty();
+            sync(p);
+            return 1;
+        }))));
+
+        // Passives that react to damage and hits.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, src, amount) -> {
+            if (!(e instanceof ServerPlayerEntity p)) return true;
+            int el = element(p);
+            if (src.isIn(DamageTypeTags.IS_FALL) && (el == AIR || safeFall.getOrDefault(p.getUuid(), 0L) > p.getServerWorld().getTime())) return false;
+            return !(el == FIRE && src.isIn(DamageTypeTags.IS_FIRE));
+        });
+        AttackEntityCallback.EVENT.register((p, w, hand, target, hit) -> {
+            if (!w.isClient && p.getMainHandStack().isEmpty() && p instanceof ServerPlayerEntity sp && element(sp) == FIRE) {
+                target.setOnFireFor(4);
+                Fx.p(sp.getServerWorld(), ParticleTypes.FLAME, target.getBoundingBox().getCenter(), 15, 0.3, 0.05);
+            }
+            return ActionResult.PASS;
+        });
+    }
+
+    static int element(ServerPlayerEntity p) { return Chosen.get().map.getOrDefault(p.getUuid(), NONE); }
+
+    static void sync(ServerPlayerEntity p) {
+        var buf = PacketByteBufs.create();
+        buf.writeByte(element(p));
+        ServerPlayNetworking.send(p, SYNC, buf);
+    }
+
+    static void cast(ServerPlayerEntity p, int slot) {
+        int el = element(p);
+        if (el == NONE || slot < 0 || slot > 5 || !p.isAlive() || p.isSpectator()) return;
+        long now = p.getServerWorld().getTime();
+        long[] r = ready.computeIfAbsent(p.getUuid(), k -> new long[6]);
+        if (now < r[slot] && !p.isCreative()) return;
+        boolean ok = switch (el) {
+            case WATER -> Water.use(p, slot);
+            case EARTH -> Earth.use(p, slot);
+            case FIRE -> Fire.use(p, slot);
+            default -> Air.use(p, slot);
+        };
+        if (!ok) return;
+        int cd = p.isCreative() ? 10 : COOLDOWN[el][slot];
+        r[slot] = now + cd;
+        p.addExhaustion(slot == 5 ? 6 : 1);
+        var buf = PacketByteBufs.create();
+        buf.writeByte(slot);
+        buf.writeInt(cd);
+        ServerPlayNetworking.send(p, COOL, buf);
+    }
+
+    static void noFall(ServerPlayerEntity p, int ticks) { safeFall.put(p.getUuid(), p.getServerWorld().getTime() + ticks); }
+
+    static boolean alive(ServerPlayerEntity p) { return p.isAlive() && !p.isRemoved(); }
+
+    static void say(ServerPlayerEntity p, String msg) { p.sendMessage(Text.literal(msg).formatted(Formatting.YELLOW), true); }
+
+    /** Places a block that disappears after `ticks`, only into empty space the player may build in. */
+    static boolean place(ServerPlayerEntity p, BlockPos pos, BlockState s, int ticks) {
+        ServerWorld w = p.getServerWorld();
+        BlockState old = w.getBlockState(pos);
+        if (!old.isReplaceable() || !old.getFluidState().isEmpty() || !w.canPlayerModifyAt(p, pos)) return false;
+        if (!w.getOtherEntities(null, new Box(pos)).isEmpty() && s.isOpaque()) return false; // don't bury anyone
+        w.setBlockState(pos.toImmutable(), s);
+        TempBlock t = new TempBlock(w, pos.toImmutable(), s);
+        temps.add(t);
+        later(ticks, () -> unplace(t));
+        return true;
+    }
+
+    static void unplace(TempBlock t) {
+        if (temps.remove(t) && t.w().getBlockState(t.pos()) == t.state()) {
+            Fx.p(t.w(), Fx.block(t.state()), t.pos().toCenterPos(), 6, 0.3, 0.05);
+            t.w().setBlockState(t.pos(), Blocks.AIR.getDefaultState());
+        }
+    }
+
+    static void passives(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        switch (element(p)) {
+            case WATER -> {
+                effect(p, StatusEffects.WATER_BREATHING, 0);
+                effect(p, StatusEffects.DOLPHINS_GRACE, 0);
+                if (p.isSubmergedInWater()) p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 260, 0, true, false, true));
+                if (p.isTouchingWaterOrRain()) effect(p, StatusEffects.REGENERATION, 0);
+                if (w.isNight()) effect(p, StatusEffects.STRENGTH, 0);
+            }
+            case EARTH -> {
+                effect(p, StatusEffects.HASTE, 0);
+                if (p.isOnGround()) effect(p, StatusEffects.RESISTANCE, 0);
+                if (p.isSneaking() && p.isOnGround() && w.getTime() % 20 == 0) {
+                    for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(24), e -> e != p && e.isOnGround()))
+                        e.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 30, 0, true, false, false));
+                    Fx.ring(w, Fx.block(w.getBlockState(p.getBlockPos().down())), p.getPos().add(0, 0.1, 0), 1.5, 16);
+                }
+            }
+            case FIRE -> {
+                if (w.isDay() && w.isSkyVisible(p.getBlockPos())) effect(p, StatusEffects.STRENGTH, 0);
+                if (p.isOnFire()) p.extinguish();
+            }
+            case AIR -> {
+                effect(p, StatusEffects.SPEED, 0);
+                effect(p, StatusEffects.JUMP_BOOST, 0);
+            }
+            default -> {}
+        }
+    }
+
+    /** Short effect refreshed by passives(); hidden particles so the player isn't covered in swirls. */
+    static void effect(ServerPlayerEntity p, StatusEffect e, int amp) {
+        p.addStatusEffect(new StatusEffectInstance(e, 40, amp, true, false, true));
+    }
+
+    /** Which element each player picked, saved with the world. */
+    static class Chosen extends PersistentState {
+        final Map<UUID, Integer> map = new HashMap<>();
+
+        static Chosen get() {
+            return server.getOverworld().getPersistentStateManager().getOrCreate(nbt -> {
+                Chosen c = new Chosen();
+                for (String k : nbt.getKeys()) c.map.put(UUID.fromString(k), nbt.getInt(k));
+                return c;
+            }, Chosen::new, ID + "_chosen");
+        }
+
+        @Override public NbtCompound writeNbt(NbtCompound nbt) { map.forEach((k, v) -> nbt.putInt(k.toString(), v)); return nbt; }
+    }
+}

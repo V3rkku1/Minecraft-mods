@@ -1,0 +1,211 @@
+package dev.bending;
+
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.HashSet;
+import java.util.Set;
+
+final class Air {
+    static final ParticleEffect WIND = Fx.dust(0xF2F7FF, 1.3f), GREY = Fx.dust(0xC9D3DE, 1.1f), SKY = Fx.dust(0xBFE3FF, 1f);
+
+    static boolean use(ServerPlayerEntity p, int slot) {
+        return switch (slot) {
+            case 0 -> blast(p);
+            case 1 -> scooter(p);
+            case 2 -> updraft(p);
+            case 3 -> shield(p);
+            case 4 -> tornado(p);
+            default -> hurricane(p);
+        };
+    }
+
+    static void doubleJump(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Fx.ring(w, WIND, p.getPos(), 0.8, 14);
+        Fx.p(w, ParticleTypes.CLOUD, p.getPos(), 8, 0.3, 0.02);
+        Fx.snd(w, p.getPos(), SoundEvents.ENTITY_PHANTOM_FLAP, 0.8f, 1.6f);
+    }
+
+    /** A spiraling gust that throws back everything in its path. Sneak: blast the air behind you to leap away. */
+    static boolean blast(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d dir = p.getRotationVector();
+        Fx.snd(w, p.getPos(), SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1, 1.6f);
+        if (p.isSneaking()) {
+            Fx.push(p, dir.multiply(-1.6).add(0, 0.5, 0));
+            for (int i = 0; i < 20; i++) Fx.v(w, ParticleTypes.CLOUD, p.getEyePos(), dir.multiply(0.5).add(w.random.nextGaussian() * 0.1, w.random.nextGaussian() * 0.1, w.random.nextGaussian() * 0.1));
+            return true;
+        }
+        int[] spin = {0};
+        Fx.bolt(p, Fx.hand(p), dir, 2.0, 15, 1.3, at -> {
+            Fx.ringAround(w, WIND, at, dir, 0.25 + spin[0] * 0.012, 3, spin[0]++ * 0.6);
+            if (spin[0] % 2 == 0) Fx.p(w, ParticleTypes.CLOUD, at, 1, 0.1, 0.01);
+        }, (at, e) -> {
+            if (e == null) { Fx.p(w, ParticleTypes.POOF, at, 15, 0.3, 0.05); return true; }
+            e.extinguish();
+            Fx.hurt(p, e, 2);
+            Fx.push(e, dir.multiply(2).add(0, 0.5, 0));
+            Fx.p(w, ParticleTypes.SWEEP_ATTACK, at, 1, 0, 0);
+            return false; // keeps going and hits everyone in line
+        });
+        return true;
+    }
+
+    /** Ride a spinning ball of air just above the ground (or water) for 6 seconds. Steer by looking; sneak to stop. */
+    static boolean scooter(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Fx.snd(w, p.getPos(), SoundEvents.ENTITY_PHANTOM_FLAP, 1, 0.8f);
+        Bending.every(age -> {
+            if (age > 120 || !Bending.alive(p) || (age > 5 && p.isSneaking())) { Bending.noFall(p, 40); return false; }
+            Vec3d pos = p.getPos();
+            double ground = Fx.ground(w, p, pos.add(0, 0.5, 0), 6);
+            double vy = Math.max(-0.5, Math.min(0.45, (ground + 1.1 - pos.y) * 0.4));
+            Fx.push(p, Fx.flat(p.getRotationVector()).multiply(0.8).add(0, vy, 0));
+            Vec3d ball = pos.add(0, -0.45, 0);
+            for (int i = 0; i < 10; i++) {
+                double a = age * 0.9 + i * Math.PI / 5, b = i * 0.63;
+                Fx.p(w, i % 2 == 0 ? WIND : GREY, ball.add(Math.cos(a) * Math.cos(b) * 0.55, Math.sin(b) * 0.55, Math.sin(a) * Math.cos(b) * 0.55), 1, 0.02, 0);
+            }
+            Fx.p(w, ParticleTypes.CLOUD, new Vec3d(pos.x, ground + 0.1, pos.z), 1, 0.2, 0.01);
+            if (age % 8 == 0) Fx.snd(w, pos, SoundEvents.ENTITY_PHANTOM_FLAP, 0.5f, 1.4f);
+            return true;
+        });
+        return true;
+    }
+
+    /** A rising spiral of wind launches you high into the air; you then drift down gently. */
+    static boolean updraft(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Fx.push(p, Fx.flat(p.getRotationVector()).multiply(0.5).add(0, 1.8, 0));
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 100, 0, false, false, true));
+        Fx.snd(w, p.getPos(), SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.2f, 1.2f);
+        Vec3d c = p.getPos();
+        Bending.every(age -> {
+            if (age > 14) return false;
+            for (int k = 0; k < 3; k++) {
+                double a = age * 0.8 + k * Math.PI * 2 / 3, h = age * 0.6, r = 0.4 + h * 0.12;
+                Fx.p(w, WIND, c.add(Math.cos(a) * r, h, Math.sin(a) * r), 1, 0.03, 0);
+                Fx.p(w, ParticleTypes.CLOUD, c.add(Math.cos(a) * r, h, Math.sin(a) * r), 1, 0.03, 0.01);
+            }
+            return true;
+        });
+        return true;
+    }
+
+    /** A whirling sphere of wind around you for 4 seconds: arrows and other projectiles bounce off, creatures are pushed away. */
+    static boolean shield(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Fx.snd(w, p.getPos(), SoundEvents.ITEM_ELYTRA_FLYING, 0.6f, 1.5f);
+        Bending.every(age -> {
+            if (age > 80 || !Bending.alive(p)) return false;
+            Vec3d c = p.getBoundingBox().getCenter();
+            for (int ring = 0; ring < 3; ring++) {
+                Vec3d axis = new Vec3d(Math.cos(ring * 2.1 + age * 0.05), 1.2, Math.sin(ring * 2.1 + age * 0.05)).normalize();
+                Fx.ringAround(w, ring == 0 ? WIND : SKY, c, axis, 2.6, 6, age * 0.45 + ring);
+            }
+            if (age % 3 == 0) Fx.p(w, ParticleTypes.CLOUD, c, 1, 1.5, 0.01);
+            for (ProjectileEntity e : w.getEntitiesByClass(ProjectileEntity.class, p.getBoundingBox().expand(3.5), e -> e.getOwner() != p)) {
+                Vec3d out = e.getPos().subtract(c).normalize();
+                if (e.getVelocity().dotProduct(out) < 0) {
+                    Fx.push(e, out.multiply(Math.max(0.8, e.getVelocity().length())));
+                    e.setOwner(p);
+                    Fx.p(w, ParticleTypes.POOF, e.getPos(), 3, 0.1, 0.02);
+                }
+            }
+            for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(2.5)))
+                Fx.push(e, Fx.flat(e.getPos().subtract(c)).multiply(0.7).add(0, 0.2, 0));
+            if (age % 15 == 0) Fx.snd(w, c, SoundEvents.ENTITY_PHANTOM_FLAP, 0.7f, 0.8f);
+            return true;
+        });
+        return true;
+    }
+
+    /** A tornado that drifts toward wherever you look for 6 seconds, sucking creatures in and spinning them up. */
+    static boolean tornado(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d[] pos = {p.getPos().add(Fx.flat(p.getRotationVector()).multiply(3))};
+        Set<LivingEntity> caught = new HashSet<>();
+        Fx.snd(w, pos[0], SoundEvents.ITEM_ELYTRA_FLYING, 1, 0.6f);
+        Bending.every(age -> {
+            Vec3d c = pos[0];
+            if (age > 120 || !Bending.alive(p)) {
+                for (LivingEntity e : caught) if (e.isAlive()) Fx.push(e, Fx.flat(e.getPos().subtract(c)).multiply(1.4).add(0, 0.6, 0));
+                Fx.p(w, ParticleTypes.CLOUD, c.add(0, 3, 0), 40, 1.5, 0.1);
+                return false;
+            }
+            Vec3d target = Fx.aim(p, 30).pos();
+            Vec3d move = Fx.flat(target.subtract(c)).multiply(Math.min(0.3, target.subtract(c).horizontalLength()));
+            BlockPos g = Fx.surface(w, BlockPos.ofFloored(c.add(move)));
+            pos[0] = c = g == null ? c.add(move) : new Vec3d(c.x + move.x, g.getY() + 1, c.z + move.z);
+            for (double h = 0; h < 8; h += 0.35) {
+                double r = 0.3 + h * 0.32, a = age * 0.55 + h * 0.9;
+                Fx.p(w, ((int) (h * 3)) % 2 == 0 ? WIND : GREY, c.add(Math.cos(a) * r, h, Math.sin(a) * r), 1, 0.05, 0);
+                if (((int) (h * 3)) % 4 == 0) Fx.p(w, ParticleTypes.CLOUD, c.add(Math.cos(a + Math.PI) * r, h, Math.sin(a + Math.PI) * r), 1, 0.05, 0.01);
+            }
+            if (g != null) Fx.p(w, Fx.block(Fx.earth(w, g)), c, 4, 1, 0.2);
+            for (LivingEntity e : Fx.near(p, new Box(c, c).expand(6, 8, 6).offset(0, 4, 0))) {
+                Vec3d to = c.subtract(e.getPos());
+                Vec3d in = Fx.flat(to), around = in.crossProduct(Fx.UP);
+                double up = e.getY() - c.y < 6 ? 0.35 : 0.05;
+                Fx.push(e, in.multiply(0.25).add(around.multiply(0.45)).add(0, up, 0));
+                if (caught.add(e) || age % 10 == 0) Fx.hurt(p, e, 1);
+            }
+            if (age % 10 == 0) Fx.snd(w, c, SoundEvents.ENTITY_PHANTOM_FLAP, 1, 0.5f);
+            return true;
+        });
+        return true;
+    }
+
+    /** Ultimate: fly inside a giant storm for 5 seconds with nearby creatures circling you, then release it in one huge blast. */
+    static boolean hurricane(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Fx.snd(w, p.getPos(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.6f);
+        Fx.snd(w, p.getPos(), SoundEvents.ITEM_ELYTRA_FLYING, 1, 0.5f);
+        Bending.noFall(p, 200);
+        Bending.every(age -> {
+            if (!Bending.alive(p)) return false;
+            Vec3d c = p.getBoundingBox().getCenter();
+            if (age >= 100 || (age > 10 && p.isSneaking())) {
+                for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(9))) {
+                    Fx.hurt(p, e, 8);
+                    Fx.push(e, e.getPos().subtract(c).normalize().multiply(2.5).add(0, 0.8, 0));
+                }
+                Fx.p(w, ParticleTypes.SONIC_BOOM, c, 1, 0, 0);
+                Fx.p(w, ParticleTypes.EXPLOSION_EMITTER, c, 1, 0, 0);
+                for (int i = 0; i < 3; i++) Fx.ringAround(w, WIND, c, new Vec3d(i == 0 ? 0 : 1, 1, i == 2 ? 1 : 0).normalize(), 5, 50, 0);
+                Fx.p(w, ParticleTypes.CLOUD, c, 80, 3, 0.2);
+                Fx.snd(w, c, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 1.2f);
+                Fx.snd(w, c, SoundEvents.ENTITY_GENERIC_EXPLODE, 1, 0.7f);
+                return false;
+            }
+            Fx.push(p, p.getRotationVector().multiply(0.7).add(0, 0.04, 0));
+            for (int tier = 0; tier < 4; tier++) {
+                double y = (tier - 1.5) * 1.6, r = 4 + tier * 0.8;
+                for (int i = 0; i < 10; i++) {
+                    double a = age * (0.35 - tier * 0.04) + i * Math.PI / 5 + tier;
+                    Fx.p(w, (i + tier) % 3 == 0 ? GREY : WIND, c.add(Math.cos(a) * r, y, Math.sin(a) * r), 1, 0.1, 0);
+                }
+            }
+            if (age % 2 == 0) Fx.p(w, ParticleTypes.CLOUD, c, 3, 3, 0.05);
+            for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(7))) {
+                Vec3d to = c.subtract(e.getPos());
+                Vec3d around = Fx.flat(to).crossProduct(Fx.UP);
+                Fx.push(e, p.getVelocity().add(around.multiply(0.6)).add(Fx.flat(to).multiply((to.horizontalLength() - 4) * 0.15)).add(0, to.y * 0.1, 0));
+            }
+            if (age % 10 == 0) Fx.snd(w, c, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1, 0.6f);
+            return true;
+        });
+        return true;
+    }
+}

@@ -1,6 +1,6 @@
 # Minecraft Mods (Fabric 1.20.1)
 
-Eleven separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All except Key Share need [Fabric API](https://modrinth.com/mod/fabric-api).
+Twelve separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All except Key Share need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 ## Download
 
@@ -20,6 +20,7 @@ Eleven separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; insta
 | [Circle Alchemy](#circle-alchemy) | `circle-alchemy-*.jar` | server + clients | |
 | [Key Share](#key-share) | `key-share-*.jar` | client | |
 | [Weed Farm](#weed-farm) | `weed-farm-*.jar` | server + clients | |
+| [Elemental Bending](#elemental-bending) | `bending-*.jar` | server + clients | |
 
 Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money, Circle Alchemy and Weed Farm are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
 
@@ -220,3 +221,33 @@ Folder `weed-farm/`. Install on the server and on clients.
 - **Roll:** 1 bud + 1 paper (shapeless) = 2 joints.
 - **Smoke:** hold right click on a joint for 2 seconds. You get Nausea and Regeneration for 10 s, Slowness and Hunger (munchies) for 30 s, and Luck for 1 min.
 - **Sell:** farmer villagers (level 2) buy 8 buds or 3 joints for 1 emerald. Wandering traders buy 4 buds for 1 emerald. With the [Money](#money) mod, the pawn shop buys buds for $3 and joints for $2.
+
+# Elemental Bending
+
+Folder `bending/`. Install on the server and on clients.
+
+| Pick your element | Tidal Wave | Earth Wall |
+|---|---|---|
+| ![](screenshots/bending/chooser.png) | ![](screenshots/bending/0_4_Tidal_Wave.png) | ![](screenshots/bending/1_1_Earth_Wall.png) |
+| **Blazing Ring** | **Lightning** | **Tornado** |
+| ![](screenshots/bending/2_3_Blazing_Ring.png) | ![](screenshots/bending/2_4_Lightning.png) | ![](screenshots/bending/3_4_Tornado.png) |
+
+On first join a screen asks you to pick **Water, Earth, Fire or Air**. The choice is saved with the world; `/bending choose` lets you pick again. The left side of the screen shows your six abilities, their keys and cooldowns. Keys (change them in Controls → Bending): **R, G, Z, V, B, H**.
+
+| Key | Water | Earth | Fire | Air |
+|---|---|---|---|---|
+| R | **Water Whip**: lashes across 11 blocks in front of you | **Rock Throw**: rips a rock from the ground and hurls it (sneak: 5-stone barrage) | **Fire Blast**: fireball, ignites (sneak: 3 in a spread) | **Air Blast**: spiral gust that hits everything in line and throws it back (sneak: launch yourself backwards) |
+| G | **Ice Spikes**: line of ice spikes, slows and freezes | **Earth Wall**: 5x3 wall rises, sinks after 8 s | **Flamethrower**: 2.5 s stream of fire | **Air Scooter**: ride an air ball for 6 s, steer by looking |
+| Z | **Water Spout**: ride a water column 5 blocks up for 5 s, steer by looking | **Earth Pillar**: launches you up (sneak: under what you look at) | **Fire Jets**: fly where you look for 1 s | **Updraft**: wind spiral launches you high, then slow fall |
+| V | **Healing Waters**: heals you and nearby players, removes poison | **Earthquake**: shockwave of jumping rocks, 10 blocks | **Blazing Ring**: ring of fire bursts outward | **Air Shield**: 4 s; projectiles bounce off, mobs pushed away |
+| B | **Tidal Wave**: 9-wide wave sweeps 20 blocks, puts out fires | **Earth Armor**: rocks lock onto you: Resistance II + 4 hearts, 30 s | **Lightning**: charge 1.5 s, strikes and chains to 3 more targets | **Tornado**: follows where you look for 6 s, sucks mobs in |
+| H (ultimate) | **Bloodbending**: hold a creature in the air, fling it (sneak: throw early) | **Meteor**: giant boulder rises over you and explodes on impact | **Combustion**: third-eye beam that explodes | **Hurricane**: fly in a storm with mobs circling you, then a huge blast |
+
+**Passives**
+- Water: water breathing, Dolphin's Grace, night vision underwater; Regeneration in water or rain (water attacks also hit 1.5x harder there); Strength at night.
+- Earth: Haste; Resistance while on the ground; sneak on the ground to make creatures within 24 blocks glow (seismic sense).
+- Fire: immune to fire and lava; bare-hand hits set targets on fire; Strength in sunlight.
+- Air: no fall damage; double jump (press jump in mid-air); Speed and Jump Boost.
+
+Notes: explosions (Combustion, Meteor) never break blocks. Ice spikes, walls and pillars only fill empty space, respect spawn protection, and disappear on their own (also when the server stops). In creative mode cooldowns are 0.5 s.
+
