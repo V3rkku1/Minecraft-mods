@@ -1,6 +1,6 @@
 # Minecraft Mods (Fabric 1.20.1)
 
-Eight separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All need [Fabric API](https://modrinth.com/mod/fabric-api).
+Nine separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 ## Download
 
@@ -17,8 +17,9 @@ Eight separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; instal
 | [Firearms](#firearms) | `firearms-*.jar` | server + clients | |
 | [Origin Extension](#origin-extension) | `origin-extension-*.jar` | server + clients | Origins, Pehkui |
 | [Money](#money) | `money-*.jar` | server + clients | |
+| [Circle Alchemy](#circle-alchemy) | `circle-alchemy-*.jar` | server + clients | |
 
-Items from Lucky Token, Energy Wave, Grapple Gear, Firearms and Money are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
+Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money and Circle Alchemy are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
 
 ## Build
 
@@ -184,3 +185,22 @@ Folder `money/`. Install on the server/host and every client (needs Fabric API).
 - **Bank:** every player starts with $100. The bank is safe and saved with the world.
 - **Market:** max 27 listings each. Buying is paid from your bank. Sellers get the price minus 5% sales tax, even while offline (told on next login). Click your own listing to take it back.
 - **Pawn shop:** the server buys ores, gems and ingots (coal $1 ... diamond $40, netherite ingot $700). This is where new money comes from; the sales tax removes money, so prices don't run away.
+
+# Circle Alchemy
+
+Folder `circle-alchemy/`. Install on the server/host and every client (needs Fabric API). Alchemy with equal exchange: you can only make something by giving up the same value.
+
+- **Chalk** (craft: calcite + bone meal; 32 uses): right click the top of a block to draw a **Transmutation Circle**.
+- **Transmute:** drop items on the circle, hold one of what you want to make, and right click the circle. The items on it turn into as many of the held item as their value pays for (max 64 at once); only what is needed is used up. Every item has a value: cobblestone/dirt 1, plank 8, log/coal 32, iron 256, gold 2048, diamond/emerald 8192, netherite 73728, and more (blocks of ores count 9x). Items with no value can't be used or made.
+- **Clap alchemy** (unlocked after 25 transmutations): press **C**.
+  - Looking at the ground: a 3-wide, 3-high wall rises from it (the ground is moved up, so a trench is left).
+  - Sneaking: dig a 3x3x3 pit where you look (blocks drop).
+  - Looking straight down: a 5-block pillar lifts you up.
+- **Combat alchemy** (same unlock):
+  - **V**: a line of stone spikes erupts toward where you look (14 blocks), 7 damage and throws mobs up; they crumble after 3 s.
+  - **B**: turn your empty hand into an **Arm Blade** (iron sword strength) and back. It disappears when you switch slots.
+  - **N**: a spark runs to the block you look at (32 blocks) and explodes (follows the `mobGriefing` game rule).
+  - Each use costs some hunger and has a short cooldown. Keys can be changed in Controls.
+- **Crimson Stone:** the dark way. Put a diamond on a circle with at least 8 mobs within 4 blocks and use the circle: every one of them dies and a Crimson Stone forms. While you carry it, everything on a circle counts double, powers have half cooldown and cost no hunger, and alchemy works even before you unlock it. 100 uses.
+- Spawn protection and claims are respected: the powers only change blocks you are allowed to change. Blocks with contents (chests, furnaces) and unbreakable blocks are never moved.
+

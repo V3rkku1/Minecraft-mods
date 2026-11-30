@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "circlealchemy",
+  "version": "${version}",
+  "name": "Circle Alchemy",
+  "description": "Chalk transmutation circles with equal exchange, clap alchemy that reshapes the ground, combat alchemy and the Crimson Stone.",
+  "authors": ["V3rkku1"],
+  "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
+  "license": "MIT",
+  "icon": "assets/circlealchemy/icon.png",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  },
+  "entrypoints": {
+    "main": ["dev.circlealchemy.CircleAlchemy"],
+    "client": ["dev.circlealchemy.CircleAlchemyClient"]
+  }
+}
