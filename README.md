@@ -1,10 +1,32 @@
-# Lucky Token (Fabric 1.20.1)
+# Minecraft Mods (Fabric 1.20.1)
 
-Turn token finding off with `/gamerule luckyTokens false` (or in Create World → More → Game Rules → Drops).
+Eight separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All need [Fabric API](https://modrinth.com/mod/fabric-api).
 
-**Download:** jars on the [Releases page](../../releases) (each push rebuilds only the mods that changed, and their version number goes up; older builds are deleted once every jar in them has a newer one). Also installable from [Mod Manager](https://github.com/V3rkku1/mod-manager) (Minecraft Fabric profile, marketplace). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
+## Download
 
-All items from these mods (Lucky Tokens, cash, Wave Orb, Grapple Gear, Gas Canister, Grapple Blade, guns and knife) are in the **My Mods** tab of the creative inventory.
+- **Releases page:** [Releases](../../releases). Each push rebuilds only the mods that changed, and their version goes up (`1.0.<build number>`). Older releases are deleted once every jar in them has a newer build, so the newest jar of every mod is always there.
+- **Mod Manager:** [V3rkku1/mod-manager](https://github.com/V3rkku1/mod-manager) lists every mod here in its marketplace (Minecraft profile with the Fabric loader) and updates them when a new build comes out.
+
+| Mod | Jar | Install on | Extra requirements |
+|---|---|---|---|
+| [Lucky Token](#lucky-token) | `luckytoken-*.jar` | server + clients | |
+| [Chest Randomizer](#chest-randomizer) | `chest-randomizer-*.jar` | server | |
+| [UPnP LAN](#upnp-lan) | `upnp-lan-*.jar` | host's client | |
+| [Energy Wave](#energy-wave) | `energy-wave-*.jar` | server + clients | |
+| [Grapple Gear](#grapple-gear) | `grapple-gear-*.jar` | server + clients | |
+| [Firearms](#firearms) | `firearms-*.jar` | server + clients | |
+| [Origin Extension](#origin-extension) | `origin-extension-*.jar` | server + clients | Origins, Pehkui |
+| [Money](#money) | `money-*.jar` | server + clients | |
+
+Items from Lucky Token, Energy Wave, Grapple Gear, Firearms and Money are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
+
+## Build
+
+`./gradlew build` builds every mod; each jar lands in `<mod>/build/libs/` (`build/libs/` for Lucky Token). `./gradlew :money:build` builds one.
+
+# Lucky Token
+
+Folder `src/` (the root project). Install on the server and on clients (clients without it still get the shop, just without the search box). Turn token finding off with `/gamerule luckyTokens false` (or in Create World → More → Game Rules → Drops).
 
 ![Lucky Token](screenshots/token.png)
 
@@ -48,28 +70,25 @@ All items from these mods (Lucky Tokens, cash, Wave Orb, Grapple Gear, Gas Canis
 
 Restart the server after editing.
 
-## Build
-`./gradlew build` builds every mod; each jar lands in `<mod>/build/libs/` (`build/libs/` for Lucky Token). Version is `1.0.<build number>`, so a mod's number goes up every time it changes.
+# Chest Randomizer
 
-# Chest Randomizer (Fabric 1.20.1)
+Folder `chest-randomizer/`. Structure loot is replaced with random items the first time it is generated (opened, broken or pulled by a hopper): chests, barrels, chest minecarts, dispensers, shulker boxes and suspicious sand/gravel. Mob loot-table drops, fishing catches and blocks a player mines are randomized too (drops with NBT, like filled shulker boxes, are kept). Turn loot randomizing off with `/gamerule randomLoot false` (or in Create World → More → Game Rules → Drops). Optional: `/gamerule randomCrafting true` makes every crafting, furnace (incl. smoker/blast furnace) and smithing recipe give a random item (same recipe = same item in that world). Stack size kept, capped at the new item's max. Your own containers are never touched. Server-side only; needs Fabric API.
 
-Separate mod in `chest-randomizer/`. Structure loot is replaced with random items the first time it is generated (opened, broken or pulled by a hopper): chests, barrels, chest minecarts, dispensers, shulker boxes and suspicious sand/gravel. Mob loot-table drops, fishing catches and blocks a player mines are randomized too (drops with NBT, like filled shulker boxes, are kept). Turn loot randomizing off with `/gamerule randomLoot false` (or in Create World → More → Game Rules → Drops). Optional: `/gamerule randomCrafting true` makes every crafting, furnace (incl. smoker/blast furnace) and smithing recipe give a random item (same recipe = same item in that world). Stack size kept, capped at the new item's max. Your own containers are never touched. Server-side only; needs Fabric API. Jar is attached to the same releases as `chest-randomizer-*.jar`.
+# UPnP LAN
 
-# UPnP LAN (Fabric 1.20.1, client)
-
-Separate mod in `upnp-lan/`. Install it on the host's client (needs Fabric API; friends don't need it). Press **Open to LAN**: the mod asks your router (UPnP) to open the port and puts the address friends can join with in chat (click to copy). The port is closed again when you leave the world or the game exits. It is opened with a 10-minute lease that the game keeps renewing, so even if the game is force-closed the router closes it within 10 minutes (except on routers that only support permanent forwards; the mod warns you then).
+Folder `upnp-lan/`. Client only. Install it on the host's client (needs Fabric API; friends don't need it). Press **Open to LAN**: the mod asks your router (UPnP) to open the port and puts the address friends can join with in chat (click to copy). The port is closed again when you leave the world or the game exits. It is opened with a 10-minute lease that the game keeps renewing, so even if the game is force-closed the router closes it within 10 minutes (except on routers that only support permanent forwards; the mod warns you then).
 
 If it fails: turn on UPnP in your router settings, or forward the TCP port shown manually. If the mod says your address is private, your internet provider shares one public IP between customers (CGNAT) and friends can't connect directly; use a tunnel like playit.gg or a VPN like ZeroTier instead.
 
 Anyone who has the address can join while the world is open, so only share it with friends.
 
-# Energy Wave (Fabric 1.20.1)
+# Energy Wave
 
-Separate mod in `energy-wave/`. Install it on the server/host and every client (needs Fabric API). Adds the **Wave Orb** (Combat tab, or craft: lapis blocks in the corners, diamonds on the sides, TNT in the middle). Hold right click: for 2 seconds a glowing blue energy ball charges between your hands (blue flames get pulled in, the hum rises). Keep holding and it fires a solid glowing beam, white core and blue glow, that shoots forward and follows where you look for up to 5 seconds. Mobs in the beam get hurt and pushed away, and where it hits blocks it keeps exploding, digging through the terrain. Let go to end it with one huge blast (flash, shockwave ring, boom). Blasts close to you are weaker so you don't blow yourself up. 3-second cooldown. Letting go before the charge is full cancels it. Sounds are generated by `energy-wave/sounds.py` (numpy + ffmpeg).
+Folder `energy-wave/`. Install it on the server/host and every client (needs Fabric API). Adds the **Wave Orb** (Combat tab, or craft: lapis blocks in the corners, diamonds on the sides, TNT in the middle). Hold right click: for 2 seconds a glowing blue energy ball charges between your hands (blue flames get pulled in, the hum rises). Keep holding and it fires a solid glowing beam, white core and blue glow, that shoots forward and follows where you look for up to 5 seconds. Mobs in the beam get hurt and pushed away, and where it hits blocks it keeps exploding, digging through the terrain. Let go to end it with one huge blast (flash, shockwave ring, boom). Blasts close to you are weaker so you don't blow yourself up. 3-second cooldown. Letting go before the charge is full cancels it. Sounds are generated by `energy-wave/sounds.py` (numpy + ffmpeg).
 
-# Grapple Gear (Fabric 1.20.1)
+# Grapple Gear
 
-Separate mod in `grapple-gear/`. Install it on the server/host and every client (needs Fabric API). Adds **Grapple Gear** (Combat tab, or craft: iron ingots in the corners and bottom middle, string top middle, leather on the sides, crossbow in the center). Wear it in the chest slot (protects like an iron chestplate).
+Folder `grapple-gear/`. Install it on the server/host and every client (needs Fabric API). Adds **Grapple Gear** (Combat tab, or craft: iron ingots in the corners and bottom middle, string top middle, leather on the sides, crossbow in the center). Wear it in the chest slot (protects like an iron chestplate).
 
 - **Z** fires the left hook, **X** the right hook, at what you're looking at (up to 48 blocks). Each hook works like a real rope: hold the key to reel in, and your sideways momentum is kept so you swing in arcs around the anchor. Let go to release. Out of gas, the rope still holds but stops reeling. Both keys can be changed in Controls.
 - Wearing it shows a 3D rig on your body: gas canisters and hook launchers on the hips, a belt and a back tank with hoses. Hooks fly out on real wires and bite into the block with a clank.
@@ -82,9 +101,9 @@ Separate mod in `grapple-gear/`. Install it on the server/host and every client 
 - **Two swords:** hold a sword in your off hand too. Every hit adds half the off-hand sword's damage, both arms swing, and both swords wear down.
 - Everyone sees each other's wires. On a dedicated server, set `allow-flight=true` in `server.properties`, or long swings can get players kicked for "flying".
 
-# Firearms (Fabric 1.20.1)
+# Firearms
 
-Separate mod in `firearms/`. Install it on the server/host and every client (needs Fabric API). Items are in the My Mods and Combat tabs.
+Folder `firearms/`. Install it on the server/host and every client (needs Fabric API). Items are in the My Mods and Combat tabs.
 
 - **Heavy Pistol (.50):** semi-auto, 7 rounds, 16 damage. Craft: `III` / ` GI` (iron ingots, gunpowder).
 - **AK Rifle:** full-auto at 600 rounds/min, 30 rounds, 8 damage. Craft: `III` / `PGI` / `P  ` (iron, gunpowder, planks).
@@ -96,11 +115,13 @@ First person shows your own arms (right hand on the grip, left hand supporting; 
 
 Models and textures are generated by `firearms/models.py`, sounds by `firearms/sounds.py`.
 
-# Origin Extension (Origins addon, Fabric 1.20.1)
+# Origin Extension
+
+Folder `originextension/`. Install on the server/host and every client. Needs Fabric API, [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui). Adds 14 origins to the Origins picker. Ability keys are the Origins primary (`G`) and secondary keys.
+
+Set an origin directly: `/origin set @s origins:origin originextension:<id>`. Ids: `fat_people`, `short_people`, `narcoleptic`, `random_disability`, `blind`, `deaf`, `wheelchair`, `prosthetic_arm`, `blade_runner`, `autistic`, `adhd`, `chronic_illness`, `nonverbal`, `guide_dog`.
 
 ## Fat People
-Separate mod in `originextension/`, jar `origin-extension-*.jar` on the same Releases page. Needs Fabric API, [Origins](https://modrinth.com/mod/origins) and [Pehkui](https://modrinth.com/mod/pehkui).
-
 - **Belly Slam** (primary ability key, default `G`): blasts a crater at your feet. Costs 30 stamina, 10 s cooldown.
 - **Wide Body**: twice as wide (Pehkui width 2), so you cannot fit through a one-block door.
 - **Heavy**: 15% slower walking.
@@ -108,14 +129,16 @@ Separate mod in `originextension/`, jar `origin-extension-*.jar` on the same Rel
 - **Heavy Landing**: every landing breaks the 2 blocks under you and blasts a small crater. Sneak to land softly. Bedrock and other wither-proof blocks are safe.
 - **Stamina bar**: sprinting drains it in 5 s, refills in ~15 s. Below 25 you cannot sprint. At 0 you pant and get Slowness II.
 
-## Short People (second origin, same jar)
+## Short People
 - **Short**: half height (Pehkui height 0.5), fits through 1-block gaps.
 - **Tiny Tantrum** (primary ability key, default `G`): hop, scream like an angry goat (high pitch) and knock everyone nearby flying. Breaks no blocks. 10 s cooldown.
 - **Black Out** (secondary ability key): blindness + nausea, then 2 s later you wake up at a random spot within 200 blocks. 1 min cooldown.
 - **Needs Booze**: booze meter empties in 5 min. Below 25 you get nausea, at 0 you take damage every 2 s. Respawn refills it to 50.
 - **Beer** item: shapeless craft of 2 wheat + sugar + glass bottle. Drink = +40 booze, gives the bottle back. Also in the Food & Drinks creative tab.
 
-Test: `/origin set @s origins:origin originextension:short_people`
+## Narcoleptic
+- **Sleep Attacks**: every minute, 25% chance to fall asleep for 5 s (blind, cannot move or mine).
+- **Power Nap** (primary ability key): nap 3 s, get Regeneration III. 1 min cooldown.
 
 ## Disability origins
 Each origin's powers are listed in the in-game origin picker. Summary:
@@ -144,17 +167,11 @@ Advancements (tab "Origin Extension"): **Adapted** (use origin abilities 100 tim
 
 Items: **Headphones** (iron + wool, wear on head), **Cane** (sticks, right click = mobs within 16 blocks glow, 2 s cooldown), **Spoon Snack** (bread + honey bottle, makes 4), **Beer**.
 
-**Random Disability** origin: pick it and you become one of the 10 disability origins at random.
+**Random Disability:** pick it and you become one of the 10 disability origins at random.
 
-Test: `/origin set @s origins:origin originextension:blind` (ids: `random_disability`, `blind`, `deaf`, `wheelchair`, `prosthetic_arm`, `blade_runner`, `autistic`, `adhd`, `chronic_illness`, `nonverbal`, `guide_dog`, `narcoleptic`, `fat_people`, `short_people`)
+# Money
 
-## Narcoleptic
-- **Sleep Attacks**: every minute, 25% chance to fall asleep for 5 s (blind, cannot move or mine).
-- **Power Nap** (primary ability key): nap 3 s, get Regeneration III. 1 min cooldown.
-
-# Money (Fabric 1.20.1)
-
-Separate mod in `money/`. Install it on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop. No commands: everything is done in the ATM screen.
+Folder `money/`. Install on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop. No commands: everything is done in the ATM screen.
 
 - **ATM** (craft: iron ingots around, glass pane in the middle, redstone bottom middle; new players get one): right click to open the bank screen. Amounts are set with -/+ buttons (shift click = x10).
 - **Cash:** $1 Coin, $5, $20 and $100 Bills (My Mods tab). Cash is physical: it can be traded, dropped, stolen and is lost on death like any item. Right click cash to put the stack in the bank.
