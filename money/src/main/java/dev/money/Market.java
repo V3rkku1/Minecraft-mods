@@ -83,28 +83,40 @@ class Market extends GenericContainerScreenHandler {
     }
 
     void click(long id, long was) {
-        Bank bank = bank();
-        Bank.Listing l = bank.listing(id);
-        if (l == null) { Money.say(player, "That item was already sold.", Formatting.RED); return; }
-        if (l.seller().equals(player.getUuid())) { // take own listing back
-            bank.unlist(l);
-            give(l.stack().copy());
+        Bank.Listing l = bank().listing(id);
+        if (l != null && !l.seller().equals(player.getUuid()) && was != id) { // first click on someone else's item: ask again
+            pending = id;
+            player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), SoundCategory.PLAYERS, 0.5f, 1.2f);
             return;
         }
-        if (was != id) { pending = id; player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), SoundCategory.PLAYERS, 0.5f, 1.2f); return; }
-        if (!bank.take(player.getUuid(), l.price())) { Money.say(player, "Not enough money in the bank. Deposit cash at the ATM.", Formatting.RED); return; }
+        buyOrTakeBack(player, id);
+    }
+
+    /** Buy listing id, or take it back if it is the player's own. Shared by this screen and the bank app. */
+    static void buyOrTakeBack(ServerPlayerEntity player, long id) {
+        Bank bank = Bank.get(player.server);
+        Bank.Listing l = bank.listing(id);
+        if (l == null) { Money.say(player, "That item was already sold.", Formatting.RED); return; }
+        String item = l.stack().getCount() + "x " + l.stack().getName().getString();
+        if (l.seller().equals(player.getUuid())) {
+            bank.unlist(l);
+            Money.give(player, l.stack().copy());
+            Money.say(player, "Took back " + item + ".", Formatting.GREEN);
+            return;
+        }
+        if (!bank.take(player.getUuid(), l.price())) { Money.say(player, "Not enough money in the bank.", Formatting.RED); return; }
         bank.unlist(l);
         long paid = Bank.afterTax(l.price());
         bank.add(l.seller(), paid);
-        give(l.stack().copy());
+        bank.log(player.getUuid(), -l.price(), "Bought " + item + " from " + l.sellerName());
+        bank.log(l.seller(), paid, "Sold " + item + " to " + player.getName().getString());
+        Money.give(player, l.stack().copy());
         player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 1, 1);
-        Money.say(player, "Bought " + l.stack().getName().getString() + " for " + Money.$(l.price()) + ".", Formatting.GREEN);
+        Money.say(player, "Bought " + item + " for " + Money.$(l.price()) + ".", Formatting.GREEN);
         ServerPlayerEntity seller = player.server.getPlayerManager().getPlayer(l.seller());
-        if (seller != null) Money.say(seller, player.getName().getString() + " bought your " + l.stack().getName().getString() + ". You got " + Money.$(paid) + ".", Formatting.GREEN);
+        if (seller != null) Money.say(seller, player.getName().getString() + " bought your " + item + ". You got " + Money.$(paid) + ".", Formatting.GREEN);
         else { bank.earnedOffline.merge(l.seller(), paid, Long::sum); bank.markDirty(); }
     }
-
-    void give(ItemStack s) { if (!player.getInventory().insertStack(s)) player.dropItem(s, false); }
 
     @Override public ItemStack quickMove(PlayerEntity p, int slot) { return ItemStack.EMPTY; }
 

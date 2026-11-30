@@ -6,6 +6,11 @@ version = rootProject.version
 group = 'dev.money'
 base { archivesName = 'money' }
 
+loom {
+    splitEnvironmentSourceSets()
+    mods { moneymod { sourceSet sourceSets.main; sourceSet sourceSets.client } }
+}
+
 dependencies {
     minecraft 'com.mojang:minecraft:1.20.1'
     mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'

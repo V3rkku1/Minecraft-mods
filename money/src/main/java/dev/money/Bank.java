@@ -15,9 +15,12 @@ public class Bank extends PersistentState {
     static final int TAX_PERCENT = 5;
 
     record Listing(long id, UUID seller, String sellerName, long price, ItemStack stack) {}
+    record Entry(long time, long change, String text) {}
+    static final int HISTORY = 30;
 
     final Map<UUID, Long> balances = new HashMap<>(), earnedOffline = new HashMap<>();
     final List<Listing> listings = new ArrayList<>();
+    final Map<UUID, Deque<Entry>> history = new HashMap<>(); // newest first
     long nextId;
 
     static Bank get(MinecraftServer server) {
@@ -44,6 +47,14 @@ public class Bank extends PersistentState {
         return true;
     }
 
+    /** Remember a money change for the player's activity list (keeps the newest HISTORY entries). */
+    void log(UUID id, long change, String text) {
+        Deque<Entry> h = history.computeIfAbsent(id, k -> new ArrayDeque<>());
+        h.addFirst(new Entry(System.currentTimeMillis(), change, text));
+        while (h.size() > HISTORY) h.removeLast();
+        markDirty();
+    }
+
     Listing listing(long id) { return listings.stream().filter(l -> l.id() == id).findFirst().orElse(null); }
 
     Listing list(UUID seller, String name, long price, ItemStack stack) {
@@ -63,6 +74,15 @@ public class Bank extends PersistentState {
         for (NbtElement e : nbt.getList("Listings", NbtElement.COMPOUND_TYPE)) {
             NbtCompound c = (NbtCompound) e;
             b.listings.add(new Listing(c.getLong("Id"), c.getUuid("Seller"), c.getString("SellerName"), c.getLong("Price"), ItemStack.fromNbt(c.getCompound("Item"))));
+        }
+        NbtCompound hist = nbt.getCompound("History");
+        for (String k : hist.getKeys()) {
+            Deque<Entry> h = new ArrayDeque<>();
+            for (NbtElement e : hist.getList(k, NbtElement.COMPOUND_TYPE)) {
+                NbtCompound c = (NbtCompound) e;
+                h.addLast(new Entry(c.getLong("Time"), c.getLong("Change"), c.getString("Text")));
+            }
+            b.history.put(UUID.fromString(k), h);
         }
         b.nextId = nbt.getLong("NextId");
         return b;
@@ -86,6 +106,19 @@ public class Bank extends PersistentState {
         nbt.put("Balances", bal);
         nbt.put("EarnedOffline", off);
         nbt.put("Listings", list);
+        NbtCompound hist = new NbtCompound();
+        history.forEach((k, h) -> {
+            NbtList l = new NbtList();
+            for (Entry e : h) {
+                NbtCompound c = new NbtCompound();
+                c.putLong("Time", e.time());
+                c.putLong("Change", e.change());
+                c.putString("Text", e.text());
+                l.add(c);
+            }
+            hist.put(k.toString(), l);
+        });
+        nbt.put("History", hist);
         nbt.putLong("NextId", nextId);
         return nbt;
     }

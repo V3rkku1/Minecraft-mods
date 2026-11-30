@@ -15,6 +15,9 @@
   "entrypoints": {
     "main": [
       "dev.money.Money"
+    ],
+    "client": [
+      "dev.money.MoneyClient"
     ]
   },
   "icon": "assets/moneymod/icon.png",
