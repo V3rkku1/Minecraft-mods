@@ -58,7 +58,7 @@ final class Transmute {
 
     /** Right click on a circle: the dark ritual if it qualifies, otherwise a normal transmutation. */
     static void use(ServerPlayerEntity p, ServerWorld w, BlockPos pos) {
-        List<ItemEntity> items = w.getEntitiesByClass(ItemEntity.class, new Box(pos).expand(0.5, 1, 0.5), ItemEntity::isAlive);
+        List<ItemEntity> items = w.getEntitiesByClass(ItemEntity.class, new Box(pos).expand(1.5, 1, 1.5), ItemEntity::isAlive);
         if (ritual(p, w, pos, items)) return;
         ItemStack sample = p.getMainHandStack();
         Long target = VALUE.get(sample.getItem());
@@ -90,8 +90,16 @@ final class Transmute {
     }
 
     static void flash(ServerWorld w, BlockPos pos) {
-        w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 60, 0.6, 0.4, 0.6, 0.15);
-        w.spawnParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, 20, 0.5, 0.1, 0.5, 0.02);
+        w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 80, 1.3, 0.3, 1.3, 0.2);
+        w.spawnParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, 30, 1.2, 0.1, 1.2, 0.02);
+        // arcs run around the ring, then crackle over the middle
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 4 * i, b = a + Math.PI / 4;
+            net.minecraft.util.math.Vec3d c = net.minecraft.util.math.Vec3d.ofBottomCenter(pos).add(0, 0.15, 0);
+            int t = i;
+            Powers.later(w, t, () -> Arcs.bolt(w, c.add(Math.cos(a) * 1.4, 0, Math.sin(a) * 1.4), c.add(Math.cos(b) * 1.4, 0, Math.sin(b) * 1.4)));
+        }
+        Arcs.crackle(w, net.minecraft.util.math.Vec3d.ofBottomCenter(pos).add(0, 0.6, 0), 2.5, 20);
         w.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.PLAYERS, 1.2f, 0.8f);
         w.playSound(null, pos, SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 0.8f, 1.6f);
     }
@@ -100,7 +108,7 @@ final class Transmute {
     static boolean ritual(ServerPlayerEntity p, ServerWorld w, BlockPos pos, List<ItemEntity> items) {
         ItemEntity diamond = items.stream().filter(e -> e.getStack().isOf(Items.DIAMOND)).findFirst().orElse(null);
         if (diamond == null) return false;
-        List<MobEntity> mobs = w.getEntitiesByClass(MobEntity.class, new Box(pos).expand(4), MobEntity::isAlive);
+        List<MobEntity> mobs = w.getEntitiesByClass(MobEntity.class, new Box(pos).expand(5), MobEntity::isAlive);
         if (mobs.size() < SACRIFICES) return false;
         for (MobEntity m : mobs) {
             w.spawnParticles(ParticleTypes.SOUL, m.getX(), m.getBodyY(0.5), m.getZ(), 8, 0.2, 0.3, 0.2, 0.05);
@@ -111,6 +119,7 @@ final class Transmute {
         if (d.isEmpty()) diamond.discard(); else diamond.setStack(d);
         w.spawnEntity(new ItemEntity(w, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, new ItemStack(CircleAlchemy.CRIMSON_STONE)));
         w.spawnParticles(ParticleTypes.CRIMSON_SPORE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 200, 2, 1, 2, 0.1);
+        flash(w, pos);
         w.playSound(null, pos, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.PLAYERS, 0.8f, 1.4f);
         say(p, "The circle drank " + mobs.size() + " lives. A Crimson Stone forms.", Formatting.DARK_RED);
         return true;

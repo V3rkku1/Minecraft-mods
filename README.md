@@ -190,10 +190,10 @@ Folder `money/`. Install on the server/host and every client (needs Fabric API).
 
 Folder `circle-alchemy/`. Install on the server/host and every client (needs Fabric API). Alchemy with equal exchange: you can only make something by giving up the same value.
 
-- **Chalk** (craft: calcite + bone meal; 32 uses): right click the top of a block to draw a **Transmutation Circle**.
-- **Transmute:** drop items on the circle, hold one of what you want to make, and right click the circle. The items on it turn into as many of the held item as their value pays for (max 64 at once); only what is needed is used up. Every item has a value: cobblestone/dirt 1, plank 8, log/coal 32, iron 256, gold 2048, diamond/emerald 8192, netherite 73728, and more (blocks of ores count 9x). Items with no value can't be used or made.
+- **Chalk** (craft: calcite + bone meal; 32 uses): right click the top of a block to draw a 3x3 **Transmutation Circle** around it (needs a flat, empty 3x3 area; breaking any part erases it).
+- **Transmute:** drop items anywhere on the circle, hold one of what you want to make, and right click the circle. The items on it turn into as many of the held item as their value pays for (max 64 at once); only what is needed is used up. Every item has a value: cobblestone/dirt 1, plank 8, log/coal 32, iron 256, gold 2048, diamond/emerald 8192, netherite 73728, and more (blocks of ores count 9x). Items with no value can't be used or made.
 - **Clap alchemy** (unlocked after 25 transmutations): press **C**.
-  - Looking at the ground: a 3-wide, 3-high wall rises from it (the ground is moved up, so a trench is left).
+  - Looking at the ground: a 3-wide, 3-high wall rises from it, following the terrain (the ground is moved up, so a trench is left).
   - Sneaking: dig a 3x3x3 pit where you look (blocks drop).
   - Looking straight down: a 5-block pillar lifts you up.
 - **Combat alchemy** (same unlock):
@@ -202,5 +202,6 @@ Folder `circle-alchemy/`. Install on the server/host and every client (needs Fab
   - **N**: a spark runs to the block you look at (32 blocks) and explodes (follows the `mobGriefing` game rule).
   - Each use costs some hunger and has a short cooldown. Keys can be changed in Controls.
 - **Crimson Stone:** the dark way. Put a diamond on a circle with at least 8 mobs within 4 blocks and use the circle: every one of them dies and a Crimson Stone forms. While you carry it, everything on a circle counts double, powers have half cooldown and cost no hunger, and alchemy works even before you unlock it. 100 uses.
+- Every transmutation and power crackles with blue alchemy lightning.
 - Spawn protection and claims are respected: the powers only change blocks you are allowed to change. Blocks with contents (chests, furnaces) and unbreakable blocks are never moved.
 

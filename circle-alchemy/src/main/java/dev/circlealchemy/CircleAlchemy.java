@@ -21,6 +21,8 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.state.StateManager;
+import net.minecraft.state.property.IntProperty;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -115,14 +117,22 @@ public class CircleAlchemy implements ModInitializer {
         @Override public NbtCompound writeNbt(NbtCompound nbt) { count.forEach((k, v) -> nbt.putInt(k.toString(), v)); return nbt; }
     }
 
-    /** Chalk drawing on the ground. Right click it while holding what you want to make. */
+    /** Chalk drawing on the ground, 3x3 blocks. PART says which ninth of the drawing this block shows (4 = middle). */
     static class CircleBlock extends Block {
+        static final IntProperty PART = IntProperty.of("part", 0, 8);
         static final VoxelShape SHAPE = Block.createCuboidShape(0, 0, 0, 16, 0.5, 16);
 
         CircleBlock() {
             super(AbstractBlock.Settings.create().noCollision().breakInstantly().nonOpaque().sounds(BlockSoundGroup.CALCITE)
-                    .pistonBehavior(PistonBehavior.DESTROY));
+                    .pistonBehavior(PistonBehavior.DESTROY).dropsNothing());
+            setDefaultState(getDefaultState().with(PART, 4));
         }
+
+        @Override protected void appendProperties(StateManager.Builder<Block, BlockState> b) { b.add(PART); }
+
+        static BlockPos offset(int part) { return new BlockPos(part % 3 - 1, 0, part / 3 - 1); }
+
+        static BlockPos center(BlockPos pos, BlockState s) { return pos.subtract(offset(s.get(PART))); }
 
         @Override public VoxelShape getOutlineShape(BlockState s, BlockView w, BlockPos pos, ShapeContext c) { return SHAPE; }
 
@@ -135,26 +145,49 @@ public class CircleAlchemy implements ModInitializer {
             return d == Direction.DOWN && !canPlaceAt(s, w, pos) ? net.minecraft.block.Blocks.AIR.getDefaultState() : s;
         }
 
+        /** Breaking any part erases the whole drawing. */
+        @Override
+        public void onStateReplaced(BlockState s, World w, BlockPos pos, BlockState now, boolean moved) {
+            if (!now.isOf(this)) {
+                BlockPos c = center(pos, s);
+                for (int i = 0; i < 9; i++) {
+                    BlockPos q = c.add(offset(i));
+                    BlockState o = w.getBlockState(q);
+                    if (o.isOf(this) && o.get(PART) == i) w.removeBlock(q, false);
+                }
+            }
+            super.onStateReplaced(s, w, pos, now, moved);
+        }
+
         @Override
         public ActionResult onUse(BlockState s, World w, BlockPos pos, PlayerEntity p, Hand hand, BlockHitResult hit) {
             if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
-            if (p instanceof ServerPlayerEntity sp && w instanceof ServerWorld sw) Transmute.use(sp, sw, pos);
+            if (p instanceof ServerPlayerEntity sp && w instanceof ServerWorld sw) Transmute.use(sp, sw, center(pos, s));
             return ActionResult.success(w.isClient);
         }
     }
 
-    /** Draws a circle on top of the block you use it on. */
+    /** Draws a 3x3 circle centered on top of the block you use it on. */
     static class Chalk extends Item {
         Chalk() { super(new Item.Settings().maxDamage(32)); }
 
         @Override
         public ActionResult useOnBlock(ItemUsageContext ctx) {
             World w = ctx.getWorld();
-            BlockPos pos = ctx.getBlockPos().up();
-            if (ctx.getSide() != Direction.UP || !w.getBlockState(pos).isReplaceable() || !CIRCLE.getDefaultState().canPlaceAt(w, pos)) return ActionResult.PASS;
+            BlockPos c = ctx.getBlockPos().up();
+            if (ctx.getSide() != Direction.UP) return ActionResult.PASS;
+            for (int i = 0; i < 9; i++) {
+                BlockPos q = c.add(CircleBlock.offset(i));
+                if (!w.getBlockState(q).isReplaceable() || !CIRCLE.getDefaultState().canPlaceAt(w, q)) {
+                    if (ctx.getPlayer() != null && !w.isClient)
+                        ctx.getPlayer().sendMessage(Text.literal("A circle needs a flat, empty 3x3 area.").formatted(Formatting.YELLOW), true);
+                    return ActionResult.FAIL;
+                }
+            }
             if (!w.isClient) {
-                w.setBlockState(pos, CIRCLE.getDefaultState());
-                w.playSound(null, pos, SoundEvents.BLOCK_CALCITE_PLACE, SoundCategory.BLOCKS, 1, 1.4f);
+                for (int i = 0; i < 9; i++) w.setBlockState(c.add(CircleBlock.offset(i)), CIRCLE.getDefaultState().with(CircleBlock.PART, i));
+                w.playSound(null, c, SoundEvents.BLOCK_CALCITE_PLACE, SoundCategory.BLOCKS, 1, 1.4f);
+                if (w instanceof ServerWorld sw) Arcs.burst(sw, net.minecraft.util.math.Vec3d.ofBottomCenter(c).add(0, 0.2, 0), 2, 3);
                 if (ctx.getPlayer() != null) ctx.getStack().damage(1, ctx.getPlayer(), p -> p.sendToolBreakStatus(ctx.getHand()));
             }
             return ActionResult.success(w.isClient);

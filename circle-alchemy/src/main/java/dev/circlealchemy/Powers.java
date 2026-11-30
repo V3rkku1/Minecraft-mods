@@ -78,14 +78,30 @@ final class Powers {
     }
 
     static void sparksAt(ServerWorld w, BlockPos pos) {
-        w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.5, 0.5, 0.5, 0.2);
+        w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.4, 0.4, 0.4, 0.2);
+        Arcs.burst(w, Vec3d.ofCenter(pos), 1, 1);
+    }
+
+    /** Sparks jumping between the hands, used when any power is cast. */
+    static void hands(ServerPlayerEntity p) {
+        Vec3d c = p.getPos().add(0, 1.2, 0).add(p.getRotationVector().multiply(0.5));
+        Arcs.crackle(p.getServerWorld(), c, 0.8, 8);
+    }
+
+    /** Top solid block of the column at pos (searching 3 up and 4 down) that has room above it. */
+    static BlockPos surface(World w, BlockPos pos) {
+        for (int dy = 3; dy >= -4; dy--) {
+            BlockPos q = pos.up(dy);
+            if (w.getBlockState(q).isSolidBlock(w, q) && w.getBlockState(q.up()).isReplaceable()) return q;
+        }
+        return null;
     }
 
     /** Look down: pillar lifts you. Sneak: dig a 3x3x3 pit. Otherwise: raise a 3x3 wall from the ground (leaving a trench). */
     static boolean clap(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 1, 1.6f);
-        w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getBodyY(0.6), p.getZ(), 15, 0.3, 0.2, 0.3, 0.1);
+        hands(p);
         if (p.getPitch() > 70 && p.isOnGround()) return pillar(p, w);
         BlockHitResult hit = look(p, 8);
         if (hit == null) { Transmute.say(p, "Clap while looking at the ground.", Formatting.YELLOW); return false; }
@@ -94,12 +110,17 @@ final class Powers {
             for (BlockPos q : BlockPos.iterate(at.add(-1, -1, -1), at.add(1, 1, 1)))
                 if (canChange(p, q)) { w.breakBlock(q.toImmutable(), true, p); sparksAt(w, q); }
             w.playSound(null, at, SoundEvents.BLOCK_ROOTED_DIRT_BREAK, SoundCategory.PLAYERS, 1.5f, 0.6f);
+            Arcs.crackle(w, Vec3d.ofCenter(at), 2, 10);
             return true;
         }
         Direction side = p.getHorizontalFacing().rotateYClockwise();
+        // Hit the side of a hill: start in front of it. Each column then finds its own ground, so the wall is
+        // always exactly 3 high above the terrain instead of starting at whatever height the look hit.
+        BlockPos start = hit.getSide() == Direction.UP ? at : at.offset(hit.getSide());
         boolean any = false;
         for (int o = -1; o <= 1; o++) {
-            BlockPos base = at.offset(side, o);
+            BlockPos base = surface(w, start.offset(side, o));
+            if (base == null) continue;
             // Shift this column up by 3: the ground becomes the wall, a trench is left where it came from.
             for (int h = 3; h >= 1; h--) {
                 BlockPos to = base.up(h), from = base.down(h - 1);
@@ -110,7 +131,10 @@ final class Powers {
                 any = true;
             }
         }
-        if (any) w.playSound(null, at, SoundEvents.BLOCK_STONE_PLACE, SoundCategory.PLAYERS, 1.5f, 0.6f);
+        if (any) {
+            w.playSound(null, at, SoundEvents.BLOCK_STONE_PLACE, SoundCategory.PLAYERS, 1.5f, 0.6f);
+            Arcs.crackle(w, Vec3d.ofCenter(start.up(2)), 2, 12);
+        }
         return any;
     }
 
@@ -124,6 +148,7 @@ final class Powers {
         p.requestTeleport(p.getX(), feet.getY() + h, p.getZ());
         for (int i = 0; i < h; i++) { w.setBlockState(feet.up(i), ground); sparksAt(w, feet.up(i)); }
         w.playSound(null, feet, SoundEvents.BLOCK_STONE_PLACE, SoundCategory.PLAYERS, 1.5f, 0.5f);
+        Arcs.crackle(w, Vec3d.ofCenter(feet.up(h / 2)), 1.5, 10);
         return true;
     }
 
@@ -141,6 +166,7 @@ final class Powers {
             later(w, i, () -> erupt(p, w, spike));
         }
         w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_POINTED_DRIPSTONE_PLACE, SoundCategory.PLAYERS, 1.5f, 0.6f);
+        hands(p);
         return true;
     }
 
@@ -159,6 +185,7 @@ final class Powers {
         w.setBlockState(pos, base.with(PointedDripstoneBlock.THICKNESS, Thickness.FRUSTUM));
         w.setBlockState(pos.up(), base.with(PointedDripstoneBlock.THICKNESS, Thickness.TIP));
         sparksAt(w, pos);
+        Arcs.bolt(w, Vec3d.ofBottomCenter(pos), Vec3d.ofBottomCenter(pos).add(0, 2.2, 0));
         w.playSound(null, pos, SoundEvents.BLOCK_POINTED_DRIPSTONE_BREAK, SoundCategory.PLAYERS, 1, 0.7f);
         for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, new Box(pos).expand(0.6, 1, 0.6), e -> e != p && e.isAlive())) {
             e.damage(w.getDamageSources().playerAttack(p), 7);
@@ -178,7 +205,7 @@ final class Powers {
         else if (hand.isEmpty()) p.setStackInHand(Hand.MAIN_HAND, new ItemStack(CircleAlchemy.ARM_BLADE));
         else { Transmute.say(p, "Empty your hand to transmute it into a blade.", Formatting.YELLOW); return false; }
         p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.BLOCK_ANVIL_USE, SoundCategory.PLAYERS, 0.6f, 1.8f);
-        p.getServerWorld().spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getBodyY(0.6), p.getZ(), 20, 0.3, 0.3, 0.3, 0.1);
+        hands(p);
         return true;
     }
 
@@ -188,10 +215,9 @@ final class Powers {
         BlockHitResult hit = look(p, 32);
         if (hit == null) { Transmute.say(p, "Nothing in range for the spark.", Formatting.YELLOW); return false; }
         Vec3d from = p.getEyePos(), to = hit.getPos();
-        for (int i = 0; i <= 20; i++) {
-            Vec3d q = from.lerp(to, i / 20.0);
-            w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 2, 0.05, 0.05, 0.05, 0.02);
-        }
+        hands(p);
+        Arcs.bolt(w, from.add(p.getRotationVector().multiply(0.6)), to);
+        Arcs.bolt(w, from.add(p.getRotationVector().multiply(0.6)), to); // two bolts look more like lightning
         // MOB explosions follow the mobGriefing game rule, like creepers.
         w.createExplosion(p, to.x, to.y, to.z, 2.5f, World.ExplosionSourceType.MOB);
         return true;

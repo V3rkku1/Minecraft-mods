@@ -1,1 +1,31 @@
-{"variants": {"": {"model": "circlealchemy:block/circle"}}}
+{
+ "variants": {
+  "part=0": {
+   "model": "circlealchemy:block/circle_0"
+  },
+  "part=1": {
+   "model": "circlealchemy:block/circle_1"
+  },
+  "part=2": {
+   "model": "circlealchemy:block/circle_2"
+  },
+  "part=3": {
+   "model": "circlealchemy:block/circle_3"
+  },
+  "part=4": {
+   "model": "circlealchemy:block/circle_4"
+  },
+  "part=5": {
+   "model": "circlealchemy:block/circle_5"
+  },
+  "part=6": {
+   "model": "circlealchemy:block/circle_6"
+  },
+  "part=7": {
+   "model": "circlealchemy:block/circle_7"
+  },
+  "part=8": {
+   "model": "circlealchemy:block/circle_8"
+  }
+ }
+}
