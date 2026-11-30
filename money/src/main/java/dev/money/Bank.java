@@ -23,7 +23,7 @@ public class Bank extends PersistentState {
     final Map<UUID, Deque<Entry>> history = new HashMap<>(); // newest first
     long nextId;
 
-    static Bank get(MinecraftServer server) {
+    public static Bank get(MinecraftServer server) { // public: used by other mods (Casino)
         return server.getOverworld().getPersistentStateManager().getOrCreate(Bank::read, Bank::new, "moneymod_bank");
     }
 
@@ -37,18 +37,18 @@ public class Bank extends PersistentState {
     /** What the seller gets after sales tax (tax rounds down, so cheap items are tax free). */
     static long afterTax(long price) { return price - price * TAX_PERCENT / 100; }
 
-    long balance(UUID id) { return balances.getOrDefault(id, 0L); }
+    public long balance(UUID id) { return balances.getOrDefault(id, 0L); }
 
-    void add(UUID id, long amount) { balances.merge(id, amount, Long::sum); markDirty(); }
+    public void add(UUID id, long amount) { balances.merge(id, amount, Long::sum); markDirty(); }
 
-    boolean take(UUID id, long amount) {
+    public boolean take(UUID id, long amount) {
         if (amount < 0 || balance(id) < amount) return false;
         add(id, -amount);
         return true;
     }
 
     /** Remember a money change for the player's activity list (keeps the newest HISTORY entries). */
-    void log(UUID id, long change, String text) {
+    public void log(UUID id, long change, String text) {
         Deque<Entry> h = history.computeIfAbsent(id, k -> new ArrayDeque<>());
         h.addFirst(new Entry(System.currentTimeMillis(), change, text));
         while (h.size() > HISTORY) h.removeLast();

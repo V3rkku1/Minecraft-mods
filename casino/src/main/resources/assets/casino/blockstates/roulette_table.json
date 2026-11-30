@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "casino:block/roulette_table",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "casino:block/roulette_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "casino:block/roulette_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "casino:block/roulette_table",
+      "y": 270
+    }
+  }
+}

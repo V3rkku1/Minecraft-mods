@@ -1,6 +1,6 @@
 # Minecraft Mods (Fabric 1.20.1)
 
-Twelve separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All except Key Share need [Fabric API](https://modrinth.com/mod/fabric-api).
+Thirteen separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All except Key Share need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 ## Download
 
@@ -21,6 +21,7 @@ Twelve separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; insta
 | [Key Share](#key-share) | `key-share-*.jar` | client | |
 | [Weed Farm](#weed-farm) | `weed-farm-*.jar` | server + clients | |
 | [Elemental Bending](#elemental-bending) | `bending-*.jar` | server + clients | |
+| [Casino](#casino) | `casino-*.jar` | server + clients | [Money](#money) |
 
 Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money, Circle Alchemy and Weed Farm are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
 
@@ -258,4 +259,21 @@ On first join a screen asks you to pick **Water, Earth, Fire or Air**. The choic
 **Visual effects:** besides particles, bending uses real moving blocks: flames are drawn as glowing, flickering fire with a soft orange halo that always faces you, flying and dying out, water is drawn as rippling blobs with Minecraft's animated water texture (water ball, spout column, tidal wave wall, healing orbs), ice shards are ice, air is drawn as translucent white wind streaks whirling around (air ball, scooter, shield, glider gusts, a funnel of wind rings in tornadoes, the hurricane) plus torn-up debris, earth is real rock torn from the ground. Fire lights up its surroundings (also at night and in caves). Big moves shake the camera of nearby players, and Lightning and Combustion flash the screen white.
 
 Notes: explosions (Combustion, Meteor) never break blocks. Ice spikes, walls and pillars only fill empty space, respect spawn protection, and disappear on their own (also when the server stops). In creative mode cooldowns are 0.5 s.
+
+# Casino
+
+Folder `casino/`. Install on the server and on clients, together with the [Money](#money) mod: every bet is taken from your bank balance and every win is paid into it (shown in the ATM's activity list). Deposit cash at an ATM to play.
+
+| Outside | Inside |
+|---|---|
+| ![](screenshots/casino/outside.png) | ![](screenshots/casino/inside.png) |
+| **Slots** | **Roulette** |
+| ![](screenshots/casino/slots.png) | ![](screenshots/casino/roulette.png) |
+
+- **Casino Blueprint** (My Mods tab, creative mode or operators only): right click the ground twice to build a Las Vegas casino in front of you (37 x 49 blocks; it replaces everything there). Glowing CASINO sign with marquee lights, red carpet, palm trees, lit fountains and lamp posts outside; checkered carpet, gold chandeliers and columns, 32 slot machines with neon lights, two roulette and two blackjack tables, and a bar inside.
+- **Slot Machine, Roulette Table, Blackjack Table** blocks (My Mods tab) can also be placed anywhere. Right click to play.
+- **Slots ("Lucky 7s")**: bet $5 to $500 split over 5 paylines (3 rows and 2 diagonals). Three of a kind pays x6 (cherry) to x250 (diamond) per line, two cherries from the left x3. Reels spin with motion blur and stop one by one, winning lines light up, coins rain down, and the marquee bulbs flash. Press SPIN, Space, or pull the lever. **Progressive jackpot**: 2% of every bet goes into a server-wide pot (starts at $1,000); three diamonds on the middle line wins it and is announced to everyone. Returns about 90% plus the jackpot share, and about 40% of spins win something.
+- **Roulette** (European, single zero): pick a chip ($1 to $500), click the layout to place it (right click removes): numbers 35:1, red/black, odd/even, 1-18/19-36 1:1, dozens and columns 2:1. Watch the wheel spin and the ball bounce into its pocket; winning bets light up. REBET repeats your last bets.
+- **Blackjack**: six-deck shoe, dealer stands on 17, blackjack pays 3:2, double on your first two cards. Cards slide out of the shoe and the dealer's hole card flips over. Leaving mid-hand stands for you.
+- All results are decided by the server; the screens only animate them.
 

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "casino",
+  "version": "${version}",
+  "name": "Casino",
+  "description": "A Las Vegas casino: slot machines, roulette and blackjack played with your Money bank balance, and a blueprint that builds the whole casino.",
+  "authors": ["V3rkku1"],
+  "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
+  "license": "MIT",
+  "icon": "assets/casino/icon.png",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "moneymod": "*"
+  },
+  "entrypoints": {
+    "main": ["dev.casino.Casino"],
+    "client": ["dev.casino.CasinoClient"]
+  }
+}
