@@ -1,6 +1,6 @@
 # Minecraft Mods (Fabric 1.20.1)
 
-Ten separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All except Key Share need [Fabric API](https://modrinth.com/mod/fabric-api).
+Eleven separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All except Key Share need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 ## Download
 
@@ -19,8 +19,9 @@ Ten separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install 
 | [Money](#money) | `money-*.jar` | server + clients | |
 | [Circle Alchemy](#circle-alchemy) | `circle-alchemy-*.jar` | server + clients | |
 | [Key Share](#key-share) | `key-share-*.jar` | client | |
+| [Weed Farm](#weed-farm) | `weed-farm-*.jar` | server + clients | |
 
-Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money and Circle Alchemy are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
+Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money, Circle Alchemy and Weed Farm are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
 
 ## Build
 
@@ -210,3 +211,12 @@ Folder `circle-alchemy/`. Install on the server/host and every client (needs Fab
 
 Folder `key-share/`. Client only, needs nothing else. In vanilla Minecraft, when two controls are bound to the same key only one of them works (the Controls screen shows them in red). With Key Share every control on that key works: pressing it triggers all of them, so mods that picked the same default key no longer break each other. Rebind keys in Controls as usual if you don't want two actions on one key.
 
+# Weed Farm
+
+Folder `weed-farm/`. Install on the server and on clients.
+
+- **Seeds:** 1 in 20 chance when you break grass or tall grass, or 3 for 2 emeralds from the wandering trader.
+- **Grow:** plant on farmland like wheat. Bone meal works. Fully grown plants drop 1 to 3 buds and extra seeds (Fortune adds more).
+- **Roll:** 1 bud + 1 paper (shapeless) = 2 joints.
+- **Smoke:** hold right click on a joint for 2 seconds. You get Nausea and Regeneration for 10 s, Slowness and Hunger (munchies) for 30 s, and Luck for 1 min.
+- **Sell:** farmer villagers (level 2) buy 8 buds or 3 joints for 1 emerald. Wandering traders buy 4 buds for 1 emerald. With the [Money](#money) mod, the pawn shop buys buds for $3 and joints for $2.

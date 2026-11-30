@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [{ "item": "weedfarm:weed_bud" }, { "item": "minecraft:paper" }],
+  "result": { "item": "weedfarm:joint", "count": 2 }
+}

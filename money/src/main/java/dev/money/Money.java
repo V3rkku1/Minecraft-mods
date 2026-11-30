@@ -65,6 +65,11 @@ public class Money implements ModInitializer {
     @Override
     public void onInitialize() {
         register();
+        // Weed Farm mod, if installed: pawn shop buys its buds and joints. Looked up at server start, after every mod registered its items.
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(s -> {
+            Registries.ITEM.getOrEmpty(new Identifier("weedfarm", "weed_bud")).ifPresent(i -> PAWN.put(i, 3));
+            Registries.ITEM.getOrEmpty(new Identifier("weedfarm", "joint")).ifPresent(i -> PAWN.put(i, 2));
+        });
         // Shared "My Mods" creative tab: whichever of these mods loads first creates it, the others add to it.
         RegistryKey<ItemGroup> tab = RegistryKey.of(RegistryKeys.ITEM_GROUP, new Identifier("mymods", "items"));
         if (!Registries.ITEM_GROUP.containsId(tab.getValue()))

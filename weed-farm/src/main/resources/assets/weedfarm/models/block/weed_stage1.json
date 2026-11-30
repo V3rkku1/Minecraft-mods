@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "weedfarm:block/weed_stage1"
+  }
+}
