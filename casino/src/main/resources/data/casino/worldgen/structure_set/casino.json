@@ -1,0 +1,4 @@
+{
+  "structures": [{ "structure": "casino:casino", "weight": 1 }],
+  "placement": { "type": "minecraft:random_spread", "spacing": 24, "separation": 10, "salt": 76193425 }
+}

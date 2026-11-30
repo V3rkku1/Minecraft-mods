@@ -60,6 +60,7 @@ public class Casino implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        CasinoStructure.TYPE.getClass(); // registers the world structure (worldgen JSON in data/casino)
         // Shared "My Mods" creative tab: whichever of these mods loads first creates it, the others add to it.
         RegistryKey<ItemGroup> tab = RegistryKey.of(RegistryKeys.ITEM_GROUP, new Identifier("mymods", "items"));
         if (!Registries.ITEM_GROUP.containsId(tab.getValue()))

@@ -264,13 +264,17 @@ Notes: explosions (Combustion, Meteor) never break blocks. Ice spikes, walls and
 
 Folder `casino/`. Install on the server and on clients, together with the [Money](#money) mod: every bet is taken from your bank balance and every win is paid into it (shown in the ATM's activity list). Deposit cash at an ATM to play.
 
-| Outside | Inside |
+| Found in the world | Hotel tower and pool |
 |---|---|
+| ![](screenshots/casino/world.png) | ![](screenshots/casino/tower.png) |
+| **Outside** | **Inside** |
 | ![](screenshots/casino/outside.png) | ![](screenshots/casino/inside.png) |
 | **Slots** | **Roulette** |
 | ![](screenshots/casino/slots.png) | ![](screenshots/casino/roulette.png) |
 
-- **Casino Blueprint** (My Mods tab, creative mode or operators only): right click the ground twice to build a Las Vegas casino in front of you (37 x 49 blocks; it replaces everything there). Glowing CASINO sign with marquee lights, red carpet, palm trees, lit fountains and lamp posts outside; checkered carpet, gold chandeliers and columns, 32 slot machines with neon lights, two roulette and two blackjack tables, and a bar inside.
+- **Casinos spawn in the world** in deserts, plains, savannas and badlands, about one every 600 to 1,200 blocks, on reasonably flat ground (the terrain is blended around a stone podium). Find the nearest with `/locate structure casino:casino`.
+- **What's there:** glowing CASINO sign with marquee lights, red carpet, palm trees, lit fountains and lamp posts outside; inside, checkered carpet, gold chandeliers and columns, 38 slot machines (wall rows plus a high-limit island), two roulette and two blackjack tables with a croupier or dealer at each, a bar with a bartender, a cashier's cage, and a **VIP vault** with two loot chests (cash bills, gold, emeralds, diamonds, golden apples, rarely an enchanted golden apple). Behind it stands a 40-block **hotel tower** with lit windows and a glowing gold crown, a pool deck and a palm garden. The staff can't be hurt and stay at their posts.
+- **Casino Blueprint** (My Mods tab, creative mode or operators only): right click the ground twice to build the same casino in front of you (37 x 62 blocks; it replaces everything there).
 - **Slot Machine, Roulette Table, Blackjack Table** blocks (My Mods tab) can also be placed anywhere. Right click to play.
 - **Slots ("Lucky 7s")**: bet $5 to $500 split over 5 paylines (3 rows and 2 diagonals). Three of a kind pays x6 (cherry) to x250 (diamond) per line, two cherries from the left x3. Reels spin with motion blur and stop one by one, winning lines light up, coins rain down, and the marquee bulbs flash. Press SPIN, Space, or pull the lever. **Progressive jackpot**: 2% of every bet goes into a server-wide pot (starts at $1,000); three diamonds on the middle line wins it and is announced to everyone. Returns about 90% plus the jackpot share, and about 40% of spins win something.
 - **Roulette** (European, single zero): pick a chip ($1 to $500), click the layout to place it (right click removes): numbers 35:1, red/black, odd/even, 1-18/19-36 1:1, dozens and columns 2:1. Watch the wheel spin and the ball bounce into its pocket; winning bets light up. REBET repeats your last bets.
