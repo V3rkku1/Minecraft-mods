@@ -10,6 +10,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.CropBlock;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -44,6 +46,9 @@ public class WeedFarm implements ModInitializer {
     static final Item SEEDS = item("weed_seeds", new AliasedBlockItem(CROP, new Item.Settings()));
     static final Item BUD = item("weed_bud", new Item(new Item.Settings()));
     static final Item JOINT = item("joint", new Joint());
+    /** Being high: the client turns this into the trippy visuals (WeedFarmClient). Each joint stacks one level, up to III. */
+    public static final StatusEffect HIGH = Registry.register(Registries.STATUS_EFFECT, new Identifier(ID, "high"),
+            new StatusEffect(StatusEffectCategory.NEUTRAL, 0x5FBF3F) { });
 
     static Item item(String id, Item item) { return Registry.register(Registries.ITEM, new Identifier(ID, id), item); }
 
@@ -87,6 +92,9 @@ public class WeedFarm implements ModInitializer {
         @Override
         public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
             if (world instanceof ServerWorld sw) {
+                StatusEffectInstance had = user.getStatusEffect(HIGH);
+                int level = had == null ? 0 : Math.min(2, had.getAmplifier() + 1);
+                user.addStatusEffect(new StatusEffectInstance(HIGH, 1200 + (had == null ? 0 : had.getDuration()), level));
                 user.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 200));
                 user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 600));
                 user.addStatusEffect(new StatusEffectInstance(StatusEffects.HUNGER, 600)); // munchies

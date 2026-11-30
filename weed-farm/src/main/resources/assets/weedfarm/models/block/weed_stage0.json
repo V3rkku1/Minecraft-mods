@@ -24,22 +24,58 @@
    ],
    "faces": {
     "north": {
-     "texture": "#stem"
+     "texture": "#stem",
+     "uv": [
+      0,
+      0,
+      0.6,
+      4
+     ]
     },
     "south": {
-     "texture": "#stem"
+     "texture": "#stem",
+     "uv": [
+      0,
+      0,
+      0.6,
+      4
+     ]
     },
     "east": {
-     "texture": "#stem"
+     "texture": "#stem",
+     "uv": [
+      0,
+      0,
+      0.6,
+      4
+     ]
     },
     "west": {
-     "texture": "#stem"
+     "texture": "#stem",
+     "uv": [
+      0,
+      0,
+      0.6,
+      4
+     ]
     },
     "up": {
-     "texture": "#stem"
+     "texture": "#stem",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
     },
     "down": {
-     "texture": "#stem"
+     "texture": "#stem",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
     }
    }
   },
@@ -57,11 +93,23 @@
    "faces": {
     "up": {
      "texture": "#coty",
-     "rotation": 90
+     "rotation": 90,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     },
     "down": {
      "texture": "#coty",
-     "rotation": 90
+     "rotation": 90,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     }
    },
    "rotation": {
@@ -88,11 +136,23 @@
    "faces": {
     "up": {
      "texture": "#coty",
-     "rotation": 270
+     "rotation": 270,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     },
     "down": {
      "texture": "#coty",
-     "rotation": 270
+     "rotation": 270,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     }
    },
    "rotation": {
@@ -119,11 +179,23 @@
    "faces": {
     "up": {
      "texture": "#young",
-     "rotation": 0
+     "rotation": 0,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     },
     "down": {
      "texture": "#young",
-     "rotation": 0
+     "rotation": 0,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     }
    },
    "rotation": {
@@ -150,11 +222,23 @@
    "faces": {
     "up": {
      "texture": "#young",
-     "rotation": 180
+     "rotation": 180,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     },
     "down": {
      "texture": "#young",
-     "rotation": 180
+     "rotation": 180,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     }
    },
    "rotation": {

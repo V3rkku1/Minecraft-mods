@@ -8,6 +8,7 @@ base { archivesName = 'weed-farm' }
 
 loom {
     splitEnvironmentSourceSets()
+    accessWidenerPath = file("src/main/resources/weedfarm.accesswidener")
     mods { weedfarm { sourceSet sourceSets.main; sourceSet sourceSets.client } }
 }
 

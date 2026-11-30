@@ -3,5 +3,6 @@
   "item.weedfarm.weed_seeds": "Weed Seeds",
   "item.weedfarm.weed_bud": "Weed Bud",
   "item.weedfarm.joint": "Joint",
-  "itemGroup.mymods.items": "My Mods"
+  "itemGroup.mymods.items": "My Mods",
+  "effect.weedfarm.high": "High"
 }

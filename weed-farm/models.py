@@ -116,6 +116,10 @@ save(seed, "item/weed_seeds")
 def el(t, frm, to, faces=None, axis=None, angle=0, origin=None, shade=True):
     e = {"from": [round(v, 3) for v in frm], "to": [round(v, 3) for v in to],
          "faces": faces or {f: {"texture": "#" + t} for f in ("north", "south", "east", "west", "up", "down")}}
+    # Explicit UVs: auto-UV comes from the coordinates and samples neighbouring atlas sprites outside 0..16.
+    dx, dy, dz = (min(16, round(abs(b - a), 3)) for a, b in zip(frm, to))
+    size = {"north": (dx, dy), "south": (dx, dy), "east": (dz, dy), "west": (dz, dy), "up": (dx, dz), "down": (dx, dz)}
+    for f, v in e["faces"].items(): v.setdefault("uv", [0, 0, 16, 16] if faces else [0, 0, *size[f]])
     if angle: e["rotation"] = {"angle": angle, "axis": axis, "origin": [round(v, 3) for v in origin]}
     if not shade: e["shade"] = False
     return e
@@ -229,3 +233,6 @@ write("item/joint", joint, {"particle": "weedfarm:item/paper", "paper": "weedfar
                "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [0, 3, 1], "scale": [0.6, 0.6, 0.6]},
                "firstperson_righthand": {"rotation": [0, -100, 15], "translation": [1, 3, 0], "scale": [0.6, 0.6, 0.6]},
                "firstperson_lefthand": {"rotation": [0, 80, -15], "translation": [1, 3, 0], "scale": [0.6, 0.6, 0.6]}})
+
+# Status effect icon (18x18, shown in inventory / top right).
+Image.Image.save(leaf_texture(7, size=18, ss=8), OUT + "textures/mob_effect/high.png")

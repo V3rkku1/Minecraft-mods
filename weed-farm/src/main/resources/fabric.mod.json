@@ -16,6 +16,7 @@
     "main": ["dev.weedfarm.WeedFarm"],
     "client": ["dev.weedfarm.WeedFarmClient"]
   },
+  "accessWidener": "weedfarm.accesswidener",
   "icon": "assets/weedfarm/icon.png",
   "authors": ["V3rkku1"],
   "contact": {
