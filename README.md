@@ -1,6 +1,6 @@
 # Minecraft Mods (Fabric 1.20.1)
 
-Nine separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All need [Fabric API](https://modrinth.com/mod/fabric-api).
+Ten separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install only the ones you want. All except Key Share need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 ## Download
 
@@ -18,6 +18,7 @@ Nine separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; install
 | [Origin Extension](#origin-extension) | `origin-extension-*.jar` | server + clients | Origins, Pehkui |
 | [Money](#money) | `money-*.jar` | server + clients | |
 | [Circle Alchemy](#circle-alchemy) | `circle-alchemy-*.jar` | server + clients | |
+| [Key Share](#key-share) | `key-share-*.jar` | client | |
 
 Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money and Circle Alchemy are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
 
@@ -204,4 +205,8 @@ Folder `circle-alchemy/`. Install on the server/host and every client (needs Fab
 - **Crimson Stone:** the dark way. Put a diamond on a circle with at least 8 mobs within 4 blocks and use the circle: every one of them dies and a Crimson Stone forms. While you carry it, everything on a circle counts double, powers have half cooldown and cost no hunger, and alchemy works even before you unlock it. 100 uses.
 - Every transmutation and power crackles with blue alchemy lightning.
 - Spawn protection and claims are respected: the powers only change blocks you are allowed to change. Blocks with contents (chests, furnaces) and unbreakable blocks are never moved.
+
+# Key Share
+
+Folder `key-share/`. Client only, needs nothing else. In vanilla Minecraft, when two controls are bound to the same key only one of them works (the Controls screen shows them in red). With Key Share every control on that key works: pressing it triggers all of them, so mods that picked the same default key no longer break each other. Rebind keys in Controls as usual if you don't want two actions on one key.
 

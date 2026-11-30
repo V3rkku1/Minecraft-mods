@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.keyshare.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["KeyBindingAccessor", "KeyBindingMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
