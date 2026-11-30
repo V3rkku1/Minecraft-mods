@@ -105,7 +105,9 @@ public class Money implements ModInitializer {
         quiet = p;
         quietMsg = null;
         try {
+            // The app sends which inventory slot to sell (you hold the ATM while using it); old clients send nothing: held slot.
             int hand = p.getInventory().selectedSlot;
+            try { int pick = Integer.parseInt(arg); if (pick >= 0 && pick < 36) hand = pick; } catch (NumberFormatException ignored) { }
             switch (type) {
                 case "deposit" -> depositAll(p);
                 case "withdraw" -> { if (amount < 1 || amount > MAX_WITHDRAW) say(p, "Withdraw $1 to " + $(MAX_WITHDRAW) + " at a time.", Formatting.RED); else withdraw(p, amount); }
@@ -117,7 +119,7 @@ public class Money implements ModInitializer {
                 }
                 case "sell" -> {
                     ItemStack held = p.getInventory().getStack(hand);
-                    if (held.isEmpty() || held.getItem() instanceof Cash || held.isOf(ATM)) say(p, "Hold the item you want to sell.", Formatting.RED);
+                    if (held.isEmpty() || held.getItem() instanceof Cash || held.isOf(ATM)) say(p, "Pick the item you want to sell.", Formatting.RED);
                     else if (amount < 1 || amount > MAX_PRICE) say(p, "Enter a price.", Formatting.RED);
                     else sell(p, hand, held.copy(), amount);
                 }

@@ -180,8 +180,8 @@ Folder `money/`. Install on the server/host and every client (needs Fabric API).
 - **ATM** (craft: iron ingots around, glass pane in the middle, redstone bottom middle; new players get one): right click to open **CraftBank**, a bank app with tabs:
   - *Account*: gold bank card with your animated balance, cash on you, Deposit all cash, Withdraw (type the amount, paid out in the biggest bills), and your last 30 transactions with dates.
   - *Transfer*: online players with their faces; pick one, type an amount, Send.
-  - *Market*: every listing with item icon, seller and price, a search box; select one and Buy (or take back your own). Sell the item in your hand by typing a price (shows what you get after tax).
-  - *Pawn*: price list with icons and what the stack in your hand is worth; sell it with one click.
+  - *Market*: every listing with item icon, seller and price, a search box; select one and Buy (or take back your own). Sell an item by clicking it in your inventory (shown at the bottom of the app) and typing a price (shows what you get after tax).
+  - *Pawn*: price list with icons; click a stack in your inventory to see what it is worth and sell it with one click.
   - *Top*: the 10 richest players.
   Every action is checked by the server; the app only asks. Players without the mod on their client get the older chest-screen ATM instead (amounts with -/+ buttons, shift click = x10).
 - **Cash:** $1 Coin, $5, $20 and $100 Bills (My Mods tab). Cash is physical: it can be traded, dropped, stolen and is lost on death like any item. Right click cash to put the stack in the bank.

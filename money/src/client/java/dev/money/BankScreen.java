@@ -22,7 +22,7 @@ class BankScreen extends Screen {
     static final int BG = 0xF00E1525, PANEL = 0xFF16213A, LINE = 0xFF27365A, ACCENT = 0xFF3B82F6, ACCENT_HI = 0xFF60A5FA,
             TEXT = 0xFFE5ECF7, MUTED = 0xFF8A9BBF, GREEN = 0xFF4ADE80, RED = 0xFFF87171, GOLD = 0xFFFBBF24;
     static final String[] TABS = {"Account", "Transfer", "Market", "Pawn", "Top"};
-    static final int W = 360, H = 252, ROW = 22;
+    static final int W = 360, H = 266, ROW = 22; // fits 1080p at GUI scale 4
 
     record Entry(long time, long change, String text) {}
     record Listing(long id, ItemStack stack, long price, String seller, boolean mine) {}
@@ -56,6 +56,7 @@ class BankScreen extends Screen {
     long msgAt;
     String payTo;
     long selected = -1; // market listing id
+    int sellSlot = -1; // inventory slot picked to sell (0-8 hotbar, 9-35 inventory)
     TextFieldWidget withdrawField, payField, search, priceField;
 
     BankScreen(State s) {
@@ -108,11 +109,11 @@ class BankScreen extends Screen {
                 search.setMaxLength(40);
                 search.setTextPredicate(t -> true);
                 search.setChangedListener(t -> scroll = 0);
-                button(x + 10, cy + 150, 120, "Buy / take back", () -> { if (selected >= 0) MoneyClient.send("buy", selected, ""); });
-                priceField = field(x + 214, cy + 151, 60, "Price");
-                button(x + 280, cy + 150, 70, "Sell held", () -> MoneyClient.send("sell", num(priceField), ""));
+                button(x + 10, cy + 128, 120, "Buy / take back", () -> { if (selected >= 0) MoneyClient.send("buy", selected, ""); });
+                priceField = field(x + 214, cy + 129, 60, "Price");
+                button(x + 280, cy + 128, 70, "Sell", () -> MoneyClient.send("sell", num(priceField), String.valueOf(sellSlot)));
             }
-            case 3 -> button(x + 190, cy + 140, 160, "Sell held stack", () -> MoneyClient.send("pawn", 0, ""));
+            case 3 -> button(x + 190, cy + 126, 160, "Sell stack", () -> MoneyClient.send("pawn", 0, String.valueOf(sellSlot)));
             default -> { }
         }
     }
@@ -144,7 +145,7 @@ class BankScreen extends Screen {
             case 0 -> account(c, cy);
             case 1 -> transfer(c, cy, mx, my);
             case 2 -> market(c, cy, mx, my);
-            case 3 -> pawn(c, cy);
+            case 3 -> { pawn(c, cy); picker(c, cy, mx, my); }
             default -> top(c, cy);
         }
 
@@ -239,9 +240,9 @@ class BankScreen extends Screen {
         List<Listing> ls = filtered();
         String count = ls.size() + " for sale";
         c.drawText(textRenderer, count, x + W - 10 - textRenderer.getWidth(count), cy + 5, MUTED, false);
-        int top = cy + 22, rows = 5;
+        int top = cy + 22, rows = 4;
         c.fill(x + 10, top, x + W - 10, top + rows * ROW, PANEL);
-        if (ls.isEmpty()) c.drawCenteredTextWithShadow(textRenderer, "Nothing for sale", x + W / 2, top + 46, MUTED);
+        if (ls.isEmpty()) c.drawCenteredTextWithShadow(textRenderer, "Nothing for sale", x + W / 2, top + 40, MUTED);
         scroll = Math.max(0, Math.min(scroll, ls.size() - rows));
         for (int i = 0; i < rows && scroll + i < ls.size(); i++) {
             Listing l = ls.get(scroll + i);
@@ -257,14 +258,45 @@ class BankScreen extends Screen {
         }
         Listing sel = ls.stream().filter(l -> l.id() == selected).findFirst().orElse(null);
         c.drawText(textRenderer, sel == null ? "Click an item to select it" : sel.mine() ? "Take back your listing" : "Buy for " + $(sel.price()),
-                x + 10, cy + 136, sel == null ? MUTED : TEXT, false);
-        ItemStack held = client.player == null ? ItemStack.EMPTY : client.player.getMainHandStack();
-        c.drawText(textRenderer, "Sell:", x + 140, cy + 155, MUTED, false);
-        c.drawItem(held, x + 166, cy + 151);
-        c.drawItemInSlot(textRenderer, held, x + 166, cy + 151);
+                x + 10, cy + 114, sel == null ? MUTED : TEXT, false);
+        ItemStack held = client.player == null ? ItemStack.EMPTY : picked();
+        c.drawText(textRenderer, "Sell:", x + 140, cy + 133, MUTED, false);
+        c.drawItem(held, x + 166, cy + 129);
+        c.drawItemInSlot(textRenderer, held, x + 166, cy + 129);
         long price = priceField == null ? 0 : num(priceField);
-        c.drawText(textRenderer, price > 0 ? "you get " + $(Bank.afterTax(price)) + " (" + s.tax() + "% tax)" : "hold an item, set a price",
-                x + 214, cy + 136, MUTED, false);
+        c.drawText(textRenderer, price > 0 ? "you get " + $(Bank.afterTax(price)) + " (" + s.tax() + "% tax)" : "pick an item, set a price",
+                x + 214, cy + 114, MUTED, false);
+        picker(c, cy, mx, my);
+    }
+
+    // ---- inventory picker (market and pawn tabs): all 36 slots in two rows of 18 ----
+    static final int PICK_Y = 160;
+
+    int pickX() { return x + (W - 18 * 18) / 2; }
+
+    /** Picked stack; until something is picked, the first item that isn't the ATM or cash. */
+    ItemStack picked() {
+        var inv = client.player.getInventory();
+        if (sellSlot < 0)
+            for (int i = 0; i < 36; i++) {
+                ItemStack st = inv.getStack(i);
+                if (!st.isEmpty() && !st.isOf(Money.ATM) && !(st.getItem() instanceof Money.Cash)) { sellSlot = i; break; }
+            }
+        return sellSlot < 0 ? ItemStack.EMPTY : inv.getStack(sellSlot);
+    }
+
+    void picker(DrawContext c, int cy, int mx, int my) {
+        if (client.player == null) return;
+        picked();
+        c.drawText(textRenderer, "Click an item from your inventory to sell", pickX(), cy + PICK_Y - 11, MUTED, false);
+        for (int i = 0; i < 36; i++) {
+            int sx = pickX() + (i % 18) * 18, sy = cy + PICK_Y + (i / 18) * 18;
+            boolean hover = mx >= sx && mx < sx + 18 && my >= sy && my < sy + 18;
+            c.fill(sx, sy, sx + 17, sy + 17, i == sellSlot ? ACCENT : hover ? LINE : PANEL);
+            ItemStack st = client.player.getInventory().getStack(i);
+            c.drawItem(st, sx, sy);
+            c.drawItemInSlot(textRenderer, st, sx, sy);
+        }
     }
 
     void pawn(DrawContext c, int cy) {
@@ -277,9 +309,9 @@ class BankScreen extends Screen {
             c.drawCenteredTextWithShadow(textRenderer, $(p.price()), gx + 20, gy + 25, GOLD);
         }
         int rx = x + 190;
-        c.fill(rx, cy + 14, rx + 160, cy + 120, PANEL);
-        ItemStack held = client.player == null ? ItemStack.EMPTY : client.player.getMainHandStack();
-        c.drawText(textRenderer, "In your hand", rx + 8, cy + 22, MUTED, false);
+        c.fill(rx, cy + 14, rx + 160, cy + 120, PANEL); // "Sell stack" sits right below at cy + 126
+        ItemStack held = client.player == null ? ItemStack.EMPTY : picked();
+        c.drawText(textRenderer, "Selected item", rx + 8, cy + 22, MUTED, false);
         c.getMatrices().push();
         c.getMatrices().translate(rx + 64, cy + 38, 0);
         c.getMatrices().scale(2, 2, 1);
@@ -319,8 +351,13 @@ class BankScreen extends Screen {
             if (i < s.players().size()) payTo = s.players().get(i);
             return true;
         }
+        int py = y + 52 + PICK_Y;
+        if ((tab == 2 || tab == 3) && mx >= pickX() && mx < pickX() + 18 * 18 && my >= py && my < py + 36) {
+            sellSlot = (int) ((mx - pickX()) / 18) + 18 * (int) ((my - py) / 18);
+            return true;
+        }
         top = y + 74;
-        if (tab == 2 && mx >= x + 10 && mx < x + W - 10 && my >= top && my < top + 5 * ROW) {
+        if (tab == 2 && mx >= x + 10 && mx < x + W - 10 && my >= top && my < top + 4 * ROW) {
             List<Listing> ls = filtered();
             int i = scroll + (int) ((my - top) / ROW);
             if (i < ls.size()) selected = ls.get(i).id();
