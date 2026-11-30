@@ -19,6 +19,7 @@ final class Fire {
     static final ParticleEffect EMBER = Fx.dust(0xFF7A1A, 1.6f), CORE = Fx.dust(0xFFE14D, 1.2f), BOLT = Fx.dust(0x9FD8FF, 1f);
 
     static boolean use(ServerPlayerEntity p, int slot) {
+        if (p.isSubmergedInWater()) { Bending.say(p, "You can't firebend underwater."); return false; }
         return switch (slot) {
             case 0 -> blast(p);
             case 1 -> flamethrower(p);
@@ -27,6 +28,33 @@ final class Fire {
             case 4 -> lightning(p);
             default -> combustion(p);
         };
+    }
+
+    /** Firebenders draw power from the sun: stronger by day under open sky, weaker at night. */
+    static float power(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        return w.isNight() ? 0.75f : w.isSkyVisible(p.getBlockPos()) ? 1.25f : 1;
+    }
+
+    static final java.util.Map<java.util.UUID, Long> punchReady = new java.util.HashMap<>();
+
+    /** Empty-hand punch: a quick jab of fire from the fist, like firebending martial arts in the show. */
+    static void punch(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        long now = w.getTime();
+        if (p.isSubmergedInWater() || punchReady.getOrDefault(p.getUuid(), 0L) > now) return;
+        punchReady.put(p.getUuid(), now + 10);
+        Vec3d dir = p.getRotationVector();
+        Fx.snd(w, p.getPos(), SoundEvents.ITEM_FIRECHARGE_USE, 0.6f, 1.6f);
+        for (int i = 0; i < 6; i++) Fx.v(w, ParticleTypes.FLAME, Fx.hand(p), dir.multiply(0.5).add(w.random.nextGaussian() * 0.05, w.random.nextGaussian() * 0.05, w.random.nextGaussian() * 0.05));
+        Fx.bolt(p, Fx.hand(p), dir, 1.6, 12, 0.6, at -> {
+            Fx.p(w, ParticleTypes.FLAME, at, 2, 0.06, 0.01);
+            Fx.p(w, EMBER, at, 1, 0.05, 0);
+        }, (at, e) -> {
+            Fx.p(w, ParticleTypes.FLAME, at, 10, 0.15, 0.08);
+            if (e != null) { Fx.hurt(p, e, 4 * power(p)); e.setOnFireFor(3); Fx.push(e, e.getVelocity().add(dir.multiply(0.3))); }
+            return true;
+        });
     }
 
     static void burst(ServerWorld w, Vec3d at, int n) {
@@ -50,7 +78,7 @@ final class Fire {
                 Fx.p(w, ParticleTypes.EXPLOSION, at, 1, 0, 0);
                 Fx.snd(w, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.5f, 1.7f);
                 if (e != null) {
-                    Fx.hurt(p, e, 7);
+                    Fx.hurt(p, e, 7 * power(p));
                     e.setOnFireFor(5);
                     Fx.push(e, e.getVelocity().add(dir.multiply(0.6)).add(0, 0.2, 0));
                 }
@@ -75,7 +103,7 @@ final class Fire {
             if (age % 4 == 0)
                 for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(8))) {
                     Vec3d to = e.getBoundingBox().getCenter().subtract(p.getEyePos());
-                    if (to.length() < 8 && to.normalize().dotProduct(look) > 0.85) { Fx.hurt(p, e, 2); e.setOnFireFor(4); }
+                    if (to.length() < 8 && to.normalize().dotProduct(look) > 0.85) { Fx.hurt(p, e, 2 * power(p)); e.setOnFireFor(4); }
                 }
             return true;
         });
@@ -121,7 +149,7 @@ final class Fire {
             for (LivingEntity e : Fx.near(p, new Box(c, c).expand(r + 0.5, 2, r + 0.5))) {
                 Vec3d out = e.getPos().subtract(c);
                 if (out.horizontalLength() <= r + 0.5 && hit.add(e)) {
-                    Fx.hurt(p, e, 6);
+                    Fx.hurt(p, e, 6 * power(p));
                     e.setOnFireFor(5);
                     Fx.push(e, Fx.flat(out).multiply(1.3).add(0, 0.45, 0));
                 }
@@ -138,6 +166,15 @@ final class Fire {
         Bending.every(age -> {
             if (!Bending.alive(p)) return false;
             Vec3d c = p.getPos();
+            if (age > 0 && age < 30 && p.hurtTime > 0) {
+                // Lost focus: the gathered lightning bursts out of your hands (Zuko's backfire).
+                Fx.jagged(w, BOLT, Fx.hand(p), Fx.hand(p).add(w.random.nextGaussian(), w.random.nextGaussian(), w.random.nextGaussian()));
+                Fx.p(w, ParticleTypes.EXPLOSION, Fx.hand(p), 1, 0, 0);
+                Fx.snd(w, c, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.8f, 1.6f);
+                p.damage(p.getDamageSources().lightningBolt(), 4);
+                Bending.say(p, "You lost focus and the lightning backfired!");
+                return false;
+            }
             if (age < 30) {
                 for (int k = 0; k < 2; k++) {
                     double a = age * 0.6 + k * Math.PI, h = (age % 15) / 15.0 * 2.2;
@@ -155,7 +192,7 @@ final class Fire {
             Fx.snd(w, aim.pos(), SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 2, 1.2f);
             Fx.p(w, ParticleTypes.FLASH, aim.pos(), 1, 0, 0);
             Set<LivingEntity> hit = new HashSet<>();
-            for (LivingEntity e : Fx.near(p, new Box(aim.pos(), aim.pos()).expand(2.5))) { hit.add(e); Fx.hurt(p, e, 12); e.setOnFireFor(3); }
+            for (LivingEntity e : Fx.near(p, new Box(aim.pos(), aim.pos()).expand(2.5))) { hit.add(e); Fx.hurt(p, e, 12 * power(p)); e.setOnFireFor(3); }
             Vec3d from = aim.pos();
             for (int chain = 0; chain < 3; chain++) {
                 LivingEntity next = null;
@@ -165,7 +202,7 @@ final class Fire {
                 Fx.jagged(w, BOLT, from, to);
                 Fx.jagged(w, ParticleTypes.ELECTRIC_SPARK, from, to);
                 hit.add(next);
-                Fx.hurt(p, next, 7);
+                Fx.hurt(p, next, 7 * power(p));
                 from = to;
             }
             return false;

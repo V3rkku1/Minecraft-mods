@@ -55,9 +55,9 @@ public class BendingClient implements ClientModInitializer {
                         ClientPlayNetworking.send(Bending.CAST, buf);
                     }
             airJump(c);
-            // Earth: punch throws the raised boulder. Air: empty-hand punch is an air swipe.
+            // Punch bends: throws a held boulder / water, air swipe and fire punch with an empty hand.
             boolean attack = c.options.attackKey.isPressed();
-            if (attack && !attackWasDown && c.currentScreen == null && (element == Bending.EARTH || element == Bending.AIR))
+            if (attack && !attackWasDown && c.currentScreen == null && element != Bending.NONE)
                 ClientPlayNetworking.send(Bending.PUNCH, PacketByteBufs.empty());
             attackWasDown = attack;
         });

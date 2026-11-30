@@ -47,9 +47,9 @@ public class Bending implements ModInitializer {
             {"Fire Blast", "Flamethrower", "Fire Jets", "Blazing Ring", "Lightning", "Combustion"},
             {"Air Blast", "Air Scooter", "Updraft", "Air Shield", "Tornado", "Hurricane"}};
     public static final String[][] PASSIVES = {
-            {"Breathe and swim fast underwater", "Regeneration in water or rain", "Stronger at night"},
+            {"Needs water nearby, rain, or a water bottle", "Breathe and swim fast underwater", "Stronger at night, strongest at full moon"},
             {"Seismic sense: sneak to see what walks", "Resistance while on the ground", "Haste"},
-            {"Immune to fire and lava", "Bare-hand hits set targets on fire", "Stronger in sunlight"},
+            {"Punch to throw fire", "Immune to fire and lava", "Stronger by day, weaker at night"},
             {"No fall damage", "Double jump", "Speed and Jump Boost"}};
     static final int[][] COOLDOWN = {
             {20, 60, 200, 300, 160, 600},
@@ -82,7 +82,7 @@ public class Bending implements ModInitializer {
             tasks.clear();
             List.copyOf(temps).forEach(Bending::unplace);
             // Cooldowns hold world times: another world (or a single-player reload) has a different clock.
-            ready.clear(); safeFall.clear(); Earth.held.clear(); Air.swipeReady.clear();
+            ready.clear(); safeFall.clear(); Earth.held.clear(); Air.swipeReady.clear(); Water.held.clear(); Fire.punchReady.clear();
         });
         // ENTITY_LOAD also fires on spawn, so only discard tagged entities that aren't live animations (= loaded from a saved chunk).
         ServerEntityEvents.ENTITY_LOAD.register((e, w) -> { if (e.getCommandTags().contains(TEMP_TAG) && !Fx.live.contains(e)) e.discard(); });
@@ -117,6 +117,8 @@ public class Bending implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(PUNCH, (s, p, h, buf, r) -> s.execute(() -> {
             if (!alive(p) || p.isSpectator()) return;
             if (element(p) == EARTH) Earth.punch(p);
+            else if (element(p) == WATER) Water.punch(p);
+            else if (element(p) == FIRE && p.getMainHandStack().isEmpty()) Fire.punch(p);
             else if (element(p) == AIR && p.getMainHandStack().isEmpty()) Air.swipe(p);
         }));
         ServerPlayNetworking.registerGlobalReceiver(JUMP, (s, p, h, buf, r) -> s.execute(() -> { if (element(p) == AIR) Air.doubleJump(p); }));
@@ -228,7 +230,7 @@ public class Bending implements ModInitializer {
                 effect(p, StatusEffects.DOLPHINS_GRACE, 0);
                 if (p.isSubmergedInWater()) p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 260, 0, true, false, true));
                 if (p.isTouchingWaterOrRain()) effect(p, StatusEffects.REGENERATION, 0);
-                if (w.isNight()) effect(p, StatusEffects.STRENGTH, 0);
+                if (w.isNight()) effect(p, StatusEffects.STRENGTH, w.getMoonPhase() == 0 ? 1 : 0);
             }
             case EARTH -> {
                 effect(p, StatusEffects.HASTE, 0);

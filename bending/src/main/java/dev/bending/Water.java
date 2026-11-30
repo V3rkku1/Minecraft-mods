@@ -5,8 +5,13 @@ import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.potion.PotionUtil;
+import net.minecraft.potion.Potions;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
@@ -14,7 +19,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.UUID;
 import java.util.Set;
 
 final class Water {
@@ -22,8 +30,9 @@ final class Water {
             ICE = Fx.dust(0xBFF4FF, 1.2f), BLOOD = Fx.dust(0x8A0012, 1.1f);
 
     static boolean use(ServerPlayerEntity p, int slot) {
+        if (slot != 5 && !draw(p)) return false; // bloodbending uses the water inside the target
         return switch (slot) {
-            case 0 -> whip(p);
+            case 0 -> raise(p);
             case 1 -> spikes(p);
             case 2 -> spout(p);
             case 3 -> heal(p);
@@ -32,13 +41,104 @@ final class Water {
         };
     }
 
-    /** Standing in water or rain makes water attacks stronger. */
-    static float power(ServerPlayerEntity p) { return p.isTouchingWaterOrRain() ? 1.5f : 1; }
+    /** Water or rain around you, the night and above all the full moon make water attacks stronger. */
+    static float power(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        float moon = !w.isNight() ? 1 : w.getMoonPhase() == 0 ? 1.5f : 1.2f;
+        return (p.isTouchingWaterOrRain() ? 1.3f : 1) * moon;
+    }
+
+    /**
+     * Waterbenders can't make water from nothing: the nearest water, ice or snow within 8 blocks, rain or water you
+     * stand in, or a water bottle/bucket carried like a waterskin. Null if there is none.
+     */
+    static Vec3d source(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        if (p.isTouchingWaterOrRain()) return p.getPos();
+        for (BlockPos q : BlockPos.iterateOutwards(p.getBlockPos(), 8, 4, 8)) {
+            BlockState s = w.getBlockState(q);
+            if (s.getFluidState().isIn(FluidTags.WATER) || s.isIn(BlockTags.ICE) || s.isOf(Blocks.SNOW_BLOCK) || s.isOf(Blocks.SNOW) || s.isOf(Blocks.POWDER_SNOW))
+                return Vec3d.ofCenter(q);
+        }
+        boolean skin = p.getInventory().containsAny(st -> st.isOf(Items.WATER_BUCKET) || (st.isOf(Items.POTION) && PotionUtil.getPotion(st) == Potions.WATER));
+        return skin ? p.getPos().add(0, 1, 0) : null;
+    }
+
+    /** Draws water from a source to your hands (the visible start of every water move). False if there is no water. */
+    static boolean draw(ServerPlayerEntity p) {
+        Vec3d src = source(p);
+        if (src == null) { Bending.say(p, "No water to bend: stand near water, ice or snow, in rain, or carry a water bottle."); return false; }
+        ServerWorld w = p.getServerWorld();
+        Vec3d hand = Fx.hand(p), mid = src.lerp(hand, 0.5).add(0, 1.2, 0);
+        for (int i = 0; i <= 20; i++) { // arcing stream
+            double t = i / 20.0;
+            Fx.p(w, i % 3 == 0 ? LIGHT : WATER, src.lerp(mid, t).lerp(mid.lerp(hand, t), t), 1, 0.05, 0);
+        }
+        Fx.p(w, ParticleTypes.SPLASH, src, 8, 0.3, 0.1);
+        return true;
+    }
 
     static void splash(ServerWorld w, Vec3d at, int n) {
         Fx.p(w, ParticleTypes.SPLASH, at, n, 0.3, 0.1);
         Fx.p(w, WATER, at, n / 3, 0.3, 0);
         Fx.p(w, ParticleTypes.FALLING_WATER, at, n / 4, 0.3, 0);
+    }
+
+    /** Water raised with slot 1, floating in front of its bender until punched. Value = which orb, so stale tasks stop. */
+    static final Map<UUID, Integer> held = new HashMap<>();
+
+    /**
+     * Pulls a ball of water from the source to float in front of you. Punch (left click) to lash it out where you look;
+     * sneak while punching to freeze it into an ice shard. Press the key again for the sweeping whip.
+     */
+    static boolean raise(ServerPlayerEntity p) {
+        if (held.remove(p.getUuid()) != null) return whip(p);
+        ServerWorld w = p.getServerWorld();
+        int id = w.random.nextInt();
+        held.put(p.getUuid(), id);
+        Fx.snd(w, p.getPos(), SoundEvents.ITEM_BUCKET_FILL, 1, 1.2f);
+        Bending.every(age -> {
+            if (!Integer.valueOf(id).equals(held.get(p.getUuid()))) return false;
+            if (!Bending.alive(p) || age > 300) { held.remove(p.getUuid()); splash(w, orb(p, age), 15); return false; }
+            Vec3d c = orb(p, age);
+            for (int i = 0; i < 6; i++) {
+                double a = age * 0.4 + i * Math.PI / 3, b = Math.sin(age * 0.3 + i) * 0.5;
+                Fx.p(w, i % 2 == 0 ? WATER : LIGHT, c.add(Math.cos(a) * 0.35, b * 0.35, Math.sin(a) * 0.35), 1, 0.02, 0);
+            }
+            if (age % 5 == 0) Fx.p(w, ParticleTypes.FALLING_WATER, c, 1, 0.1, 0);
+            return true;
+        });
+        return true;
+    }
+
+    static Vec3d orb(ServerPlayerEntity p, int age) {
+        return p.getEyePos().add(p.getRotationVector().multiply(2)).add(Vec3d.fromPolar(0, p.getYaw() + 90).multiply(0.8)).add(0, -0.4 + Math.sin(age * 0.15) * 0.08, 0);
+    }
+
+    /** Left click while holding water: lash it at what you look at. Sneaking freezes it into an ice shard. */
+    static void punch(ServerPlayerEntity p) {
+        if (held.remove(p.getUuid()) == null) return;
+        ServerWorld w = p.getServerWorld();
+        boolean ice = p.isSneaking();
+        Vec3d dir = p.getRotationVector(), from = orb(p, 0);
+        Fx.snd(w, from, ice ? SoundEvents.ENTITY_PLAYER_HURT_FREEZE : SoundEvents.ENTITY_PLAYER_SPLASH, 1, 1.4f);
+        int[] n = {0};
+        Fx.bolt(p, from, dir, ice ? 2 : 1.5, 16, 0.8, at -> {
+            Fx.p(w, ice ? ICE : WATER, at, 2, 0.08, 0);
+            if (ice) Fx.p(w, ParticleTypes.SNOWFLAKE, at, 1, 0.05, 0);
+            else if (++n[0] % 2 == 0) Fx.line(w, LIGHT, Fx.hand(p), at, 1.2); // stream stays tied to the hand, like a whip
+        }, (at, e) -> {
+            splash(w, at, 25);
+            if (ice) Fx.p(w, Fx.block(Blocks.ICE.getDefaultState()), at, 20, 0.2, 0.2);
+            if (e != null) {
+                Fx.hurt(p, e, (ice ? 7 : 6) * power(p));
+                e.extinguish();
+                if (ice) { e.setFrozenTicks(200); e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 80, 3)); }
+                else Fx.push(e, dir.add(0, 0.3, 0));
+                Fx.snd(w, at, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 1, 1.2f);
+            }
+            return true;
+        });
     }
 
     /** A whip of water lashes from left to right in front of you. */
@@ -197,12 +297,15 @@ final class Water {
     static boolean bloodbend(ServerPlayerEntity p) {
         Fx.Aim aim = Fx.aim(p, 25);
         LivingEntity t = aim.entity();
-        if (t == null) { Bending.say(p, "Look at a creature to bloodbend it."); return false; }
         ServerWorld w = p.getServerWorld();
+        // In the show bloodbending needs a full moon; here any night works and the full moon holds twice as long.
+        if (!w.isNight()) { Bending.say(p, "Bloodbending only works under the moon."); return false; }
+        if (t == null) { Bending.say(p, "Look at a creature to bloodbend it."); return false; }
+        int ticks = w.getMoonPhase() == 0 ? 100 : 50;
         Fx.snd(w, t.getPos(), SoundEvents.ENTITY_WARDEN_HEARTBEAT, 2, 1);
         t.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 80, 4));
         Bending.every(age -> {
-            boolean end = age > 70 || (age > 5 && p.isSneaking());
+            boolean end = age > ticks || (age > 5 && p.isSneaking());
             if (!Bending.alive(p) || !t.isAlive()) return false;
             Vec3d look = p.getRotationVector();
             if (end) {
