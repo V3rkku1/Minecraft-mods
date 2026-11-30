@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "moneymod",
+  "version": "${version}",
+  "name": "Money",
+  "description": "Cash items, a bank, player-to-player market with sales tax, and a pawn shop that buys ores and gems.",
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  },
+  "entrypoints": {
+    "main": [
+      "dev.money.Money"
+    ]
+  }
+}

@@ -2,17 +2,20 @@ plugins {
     id 'fabric-loom'
 }
 
-// One jar with every mod in this repo nested inside (Fabric "jar-in-jar"). Fabric API is still a separate download.
 version = rootProject.version
-group = 'dev.mymods'
-base { archivesName = 'my-mods-all-in-one' }
+group = 'dev.money'
+base { archivesName = 'money' }
 
 dependencies {
     minecraft 'com.mojang:minecraft:1.20.1'
     mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'
     modImplementation 'net.fabricmc:fabric-loader:0.16.10'
-    for (p in [':', ':chest-randomizer', ':upnp-lan', ':energy-wave', ':grapple-gear', ':firearms']) include project(p)
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
+test { useJUnitPlatform() }
 
 processResources {
     inputs.property 'version', version
