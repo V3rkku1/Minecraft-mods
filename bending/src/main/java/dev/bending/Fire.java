@@ -104,13 +104,13 @@ final class Fire {
             }
             Fx.v(w, ParticleTypes.LARGE_SMOKE, from.add(look.multiply(3)), look.multiply(0.3).add(0, 0.05, 0));
             for (int i = 0; i < 3; i++)
-                Fx.flare(w, from.add(look.multiply(0.5)), Fx.FIRE, 0.7f + w.random.nextFloat() * 0.6f, look.multiply(1.4).add(w.random.nextGaussian() * 0.08, w.random.nextGaussian() * 0.08, w.random.nextGaussian() * 0.08), 9);
+                Fx.flare(w, from.add(look.multiply(0.5)), Fx.FIRE, (0.7f + w.random.nextFloat() * 0.6f) * Bending.size(p), look.multiply(1.4 * Bending.size(p)).add(w.random.nextGaussian() * 0.08, w.random.nextGaussian() * 0.08, w.random.nextGaussian() * 0.08), 9);
             Fx.light(w, from.add(look.multiply(3)), 2);
             if (age % 5 == 0) Fx.snd(w, from, SoundEvents.ENTITY_BLAZE_BURN, 0.8f, 0.6f + w.random.nextFloat() * 0.3f);
             if (age % 4 == 0)
-                for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(8))) {
+                for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(8 * Bending.size(p)))) {
                     Vec3d to = e.getBoundingBox().getCenter().subtract(p.getEyePos());
-                    if (to.length() < 8 && to.normalize().dotProduct(look) > 0.85) { Fx.hurt(p, e, 2 * power(p)); e.setOnFireFor(4); }
+                    if (to.length() < 8 * Bending.size(p) && to.normalize().dotProduct(look) > 0.85) { Fx.hurt(p, e, 2 * power(p)); e.setOnFireFor(4); }
                 }
             return true;
         });
@@ -150,7 +150,7 @@ final class Fire {
         Bending.every(age -> {
             if (age > 12) return false;
             Fx.light(w, c.add(0, 1, 0), 2);
-            double r = 0.8 + age * 0.75;
+            double r = (0.8 + age * 0.75) * Bending.size(p);
             for (int i = 0; i < r * 10; i++) {
                 double a = Math.PI * 2 * i / (r * 10);
                 Vec3d at = c.add(Math.cos(a) * r, 0.2, Math.sin(a) * r);
@@ -209,7 +209,7 @@ final class Fire {
             Set<LivingEntity> hit = new HashSet<>();
             for (LivingEntity e : Fx.near(p, new Box(aim.pos(), aim.pos()).expand(2.5))) { hit.add(e); Fx.hurt(p, e, 12 * power(p)); e.setOnFireFor(3); }
             Vec3d from = aim.pos();
-            for (int chain = 0; chain < 3; chain++) {
+            for (int chain = 0; chain < 3 + Bending.level(p) / 3; chain++) { // masters chain further
                 LivingEntity next = null;
                 for (LivingEntity e : Fx.near(p, new Box(from, from).expand(7))) if (!hit.contains(e)) { next = e; break; }
                 if (next == null) break;
@@ -242,7 +242,7 @@ final class Fire {
             Fx.line(w, ParticleTypes.SMALL_FLAME, brow, aim.pos(), 0.6);
             Fx.snd(w, brow, SoundEvents.ENTITY_BLAZE_SHOOT, 1, 2);
             Vec3d at = aim.pos();
-            w.createExplosion(p, null, null, at.x, at.y, at.z, 3.5f, false, World.ExplosionSourceType.NONE);
+            w.createExplosion(p, null, null, at.x, at.y, at.z, 3.5f * Bending.size(p), false, World.ExplosionSourceType.NONE);
             burst(w, at, 120);
             Fx.p(w, ParticleTypes.EXPLOSION_EMITTER, at, 1, 0, 0);
             for (int k = 0; k < 14; k++) Fx.flare(w, at, Fx.FIRE, 1.2f, new Vec3d(w.random.nextGaussian(), w.random.nextDouble() * 1.2, w.random.nextGaussian()).multiply(0.5), 12);

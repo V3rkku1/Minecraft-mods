@@ -254,7 +254,7 @@ final class Air {
                 if (((int) (h * 3)) % 4 == 0) Fx.p(w, ParticleTypes.CLOUD, c.add(Math.cos(a + Math.PI) * r, h, Math.sin(a + Math.PI) * r), 1, 0.05, 0.01);
             }
             if (g != null) Fx.p(w, Fx.block(Fx.earth(w, g)), c, 4, 1, 0.2);
-            for (LivingEntity e : Fx.near(p, new Box(c, c).expand(6, 8, 6).offset(0, 4, 0))) {
+            for (LivingEntity e : Fx.near(p, new Box(c, c).expand(6 * Bending.size(p), 8, 6 * Bending.size(p)).offset(0, 4, 0))) {
                 Vec3d to = c.subtract(e.getPos());
                 Vec3d in = Fx.flat(to), around = in.crossProduct(Fx.UP);
                 double up = e.getY() - c.y < 6 ? 0.35 : 0.05;
@@ -289,7 +289,7 @@ final class Air {
             Vec3d c = p.getBoundingBox().getCenter();
             if (end) {
                 Fx.shake(w, c, 30, 6, 3);
-                for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(9))) {
+                for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(9 * Bending.size(p)))) {
                     Fx.hurt(p, e, 8);
                     Fx.push(e, e.getPos().subtract(c).normalize().multiply(2.5).add(0, 0.8, 0));
                 }

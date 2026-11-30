@@ -21,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
 public class BendingClient implements ClientModInitializer {
     static final int[] DEFAULT_KEYS = {GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_H};
     static final KeyBinding[] KEYS = new KeyBinding[6];
-    static int element = Bending.NONE;
+    static int element = Bending.NONE, xp;
     static boolean choose; // server says we have no element yet: open the chooser when no other screen is up
     static long ticks;
     static final long[] cdEnd = new long[6], cdLen = new long[6];
@@ -35,8 +35,8 @@ public class BendingClient implements ClientModInitializer {
             KEYS[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bending.slot" + i, InputUtil.Type.KEYSYM, DEFAULT_KEYS[i], "key.categories.bending"));
 
         ClientPlayNetworking.registerGlobalReceiver(Bending.SYNC, (c, h, buf, r) -> {
-            int e = buf.readByte();
-            c.execute(() -> { element = e; choose = e == Bending.NONE; java.util.Arrays.fill(cdEnd, 0); });
+            int e = buf.readByte(), x = buf.readInt();
+            c.execute(() -> { if (e != element) java.util.Arrays.fill(cdEnd, 0); element = e; xp = x; choose = e == Bending.NONE; });
         });
         ClientPlayNetworking.registerGlobalReceiver(Bending.COOL, (c, h, buf, r) -> {
             int slot = buf.readByte(), len = buf.readInt();
@@ -99,9 +99,24 @@ public class BendingClient implements ClientModInitializer {
         if (element == Bending.NONE || c.options.hudHidden || c.player == null) return;
         var tr = c.textRenderer;
         int color = Bending.COLORS[element], x = 4, y = g.getScaledWindowHeight() / 2 - 62;
+        int level = Bending.levelFor(xp);
+        boolean creative = c.player.isCreative();
         g.drawTextWithShadow(tr, Text.literal(Bending.ELEMENTS[element].toUpperCase() + "BENDING").styled(s -> s.withBold(true)), x, y, color);
+        String lv = level >= Bending.MAX_LEVEL ? "Lv " + level + " MASTER" : "Lv " + level;
+        g.drawTextWithShadow(tr, lv, x + 112 - tr.getWidth(lv), y, 0xFFE070);
+        // Mastery progress toward the next level.
+        float prog = level >= Bending.MAX_LEVEL ? 1 : (xp - Bending.need(level)) / (float) (Bending.need(level + 1) - Bending.need(level));
+        g.fill(x, y + 10, x + 112, y + 12, 0x90000000);
+        g.fill(x, y + 10, x + (int) (112 * prog), y + 12, 0xFFFFE070);
         for (int i = 0; i < 6; i++) {
-            int top = y + 12 + i * 18;
+            int top = y + 14 + i * 18;
+            if (!creative && level < Bending.UNLOCK[i]) {
+                g.fill(x, top, x + 112, top + 16, 0x90000000);
+                g.drawTextWithShadow(tr, Bending.NAMES[element][i], x + 5, top + 4, 0x555555);
+                String need = "Lv " + Bending.UNLOCK[i];
+                g.drawTextWithShadow(tr, need, x + 108 - tr.getWidth(need), top + 4, 0x886644);
+                continue;
+            }
             long left = cdEnd[i] - ticks;
             g.fill(x, top, x + 112, top + 16, 0x90000000);
             g.fill(x, top, x + 2, top + 16, 0xFF000000 | color);

@@ -204,7 +204,7 @@ final class Earth {
         Fx.shake(w, c, 20, 5, 0);
         Bending.every(age -> {
             if (age > 13) return false;
-            double r = 1 + age * 0.75;
+            double r = (1 + age * 0.75) * Bending.size(p);
             int n = (int) (r * 3);
             for (int i = 0; i < n; i++) {
                 double a = Math.PI * 2 * (i + age * 0.5) / n;
@@ -305,7 +305,7 @@ final class Earth {
                 Fx.p(w, ParticleTypes.LARGE_SMOKE, at, 1, 0.8, 0);
             }, (at, e) -> {
                 rock.discard();
-                w.createExplosion(p, null, null, at.x, at.y, at.z, 4, false, World.ExplosionSourceType.NONE);
+                w.createExplosion(p, null, null, at.x, at.y, at.z, 4 * Bending.size(p), false, World.ExplosionSourceType.NONE);
                 Fx.shake(w, at, 40, 7, 0);
                 crumble(w, s, at, 200);
                 for (int i = 0; i < 8; i++) hop(w, at.add(w.random.nextGaussian() * 2, 0, w.random.nextGaussian() * 2), s);

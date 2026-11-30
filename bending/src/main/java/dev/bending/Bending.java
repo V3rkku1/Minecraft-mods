@@ -57,6 +57,13 @@ public class Bending implements ModInitializer {
             {16, 120, 80, 140, 260, 500},
             {16, 160, 60, 240, 300, 600}};
 
+    // Mastery: every successful move gives XP (ultimates 3). Levels make moves hit harder, reach further, grow bigger,
+    // recharge faster, and unlock the stronger moves. Shared with the client HUD.
+    public static final int MAX_LEVEL = 10;
+    public static final int[] UNLOCK = {0, 0, 0, 1, 2, 4}; // mastery level each slot needs
+    public static int need(int level) { return 5 * level * (level + 1); } // total XP for a level: 10, 30, 60, 100, 150...
+    public static int levelFor(int xp) { int l = 0; while (l < MAX_LEVEL && xp >= need(l + 1)) l++; return l; }
+
     static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump"), PUNCH = new Identifier(ID, "punch");
     public static final Identifier SYNC = new Identifier(ID, "sync"), COOL = new Identifier(ID, "cool"), FX = new Identifier(ID, "fx");
     static final String TEMP_TAG = "bending_temp"; // display entities we spawn; removed if a chunk saved them mid-animation
@@ -148,9 +155,36 @@ public class Bending implements ModInitializer {
 
     static int element(ServerPlayerEntity p) { return Chosen.get().map.getOrDefault(p.getUuid(), NONE); }
 
+    /** Mastery XP is kept per element, so switching with /bending choose starts that element from scratch. */
+    static UUID xpKey(ServerPlayerEntity p) { return UUID.nameUUIDFromBytes((p.getUuid() + ":" + element(p)).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+    static int xp(ServerPlayerEntity p) { return Chosen.xp().map.getOrDefault(xpKey(p), 0); }
+    static int level(ServerPlayerEntity p) { return levelFor(xp(p)); }
+    /** Damage multiplier: +8% per level. */
+    static float strength(ServerPlayerEntity p) { return 1 + 0.08f * level(p); }
+    /** Size, reach and area multiplier: +6% per level. */
+    static float size(ServerPlayerEntity p) { return 1 + 0.06f * level(p); }
+
+    static void addXp(ServerPlayerEntity p, int amount) {
+        int before = level(p);
+        Chosen x = Chosen.xp();
+        x.map.merge(xpKey(p), amount, Integer::sum);
+        x.markDirty();
+        int now = level(p);
+        if (now > before) {
+            int el = element(p);
+            StringBuilder msg = new StringBuilder(ELEMENTS[el] + "bending mastery level " + now + "! Stronger, bigger and faster moves.");
+            for (int s = 0; s < 6; s++) if (UNLOCK[s] == now) msg.append(" Unlocked: ").append(NAMES[el][s]).append('.');
+            p.sendMessage(Text.literal(msg.toString()).styled(st -> st.withColor(COLORS[el]).withBold(true)), false);
+            Fx.snd(p.getServerWorld(), p.getPos(), SoundEvents.ENTITY_PLAYER_LEVELUP, 1, 0.8f);
+            Fx.p(p.getServerWorld(), ParticleTypes.TOTEM_OF_UNDYING, p.getPos().add(0, 1, 0), 40, 0.5, 0.4);
+        }
+        sync(p);
+    }
+
     static void sync(ServerPlayerEntity p) {
         var buf = PacketByteBufs.create();
         buf.writeByte(element(p));
+        buf.writeInt(element(p) == NONE ? 0 : xp(p));
         ServerPlayNetworking.send(p, SYNC, buf);
     }
 
@@ -160,6 +194,7 @@ public class Bending implements ModInitializer {
         long now = p.getServerWorld().getTime();
         long[] r = ready.computeIfAbsent(p.getUuid(), k -> new long[6]);
         if (now < r[slot] && !p.isCreative()) return;
+        if (!p.isCreative() && level(p) < UNLOCK[slot]) { say(p, NAMES[el][slot] + " unlocks at mastery level " + UNLOCK[slot] + "."); return; }
         boolean ok = switch (el) {
             case WATER -> Water.use(p, slot);
             case EARTH -> Earth.use(p, slot);
@@ -167,13 +202,14 @@ public class Bending implements ModInitializer {
             default -> Air.use(p, slot);
         };
         if (!ok) return;
-        int cd = p.isCreative() ? 10 : COOLDOWN[el][slot];
+        int cd = p.isCreative() ? 10 : Math.round(COOLDOWN[el][slot] * (1 - 0.03f * level(p))); // up to 30% faster
         r[slot] = now + cd;
         p.addExhaustion(slot == 5 ? 6 : 1);
         var buf = PacketByteBufs.create();
         buf.writeByte(slot);
         buf.writeInt(cd);
         ServerPlayNetworking.send(p, COOL, buf);
+        addXp(p, slot == 5 ? 3 : 1);
     }
 
     static void noFall(ServerPlayerEntity p, int ticks) { safeFall.put(p.getUuid(), p.getServerWorld().getTime() + ticks); }
@@ -263,12 +299,16 @@ public class Bending implements ModInitializer {
     static class Chosen extends PersistentState {
         final Map<UUID, Integer> map = new HashMap<>();
 
-        static Chosen get() {
+        static Chosen get() { return get("_chosen"); }
+
+        static Chosen xp() { return get("_xp"); }
+
+        static Chosen get(String name) {
             return server.getOverworld().getPersistentStateManager().getOrCreate(nbt -> {
                 Chosen c = new Chosen();
                 for (String k : nbt.getKeys()) c.map.put(UUID.fromString(k), nbt.getInt(k));
                 return c;
-            }, Chosen::new, ID + "_chosen");
+            }, Chosen::new, ID + name);
         }
 
         @Override public NbtCompound writeNbt(NbtCompound nbt) { map.forEach((k, v) -> nbt.putInt(k.toString(), v)); return nbt; }

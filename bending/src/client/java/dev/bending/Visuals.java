@@ -11,11 +11,13 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.texture.Sprite;
+import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -23,9 +25,9 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Draws bending water and wind. The server sends them as block displays of water (whose block has no model) and
- * structure void (invisible): vanilla draws nothing, so this draws a wobbling blob with the animated water texture
- * for water, and spinning translucent wind streaks for air, using the display's own position, size and rotation.
+ * Draws bending fire, water and wind. The server sends them as block displays of cave air, water (whose block has no
+ * model) and structure void: vanilla draws nothing, so this draws glowing camera-facing flames, a wobbling blob with the
+ * animated water texture, and spinning translucent wind streaks, using the display's own position, size and rotation.
  */
 final class Visuals {
     static final int LAT = 8, LON = 14;
@@ -39,21 +41,63 @@ final class Visuals {
         float td = ctx.tickDelta(), time = c.world.getTime() + td;
         var atlas = c.getBakedModelManager().getAtlas(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE);
         Sprite water = atlas.getSprite(new Identifier("block/water_still")), white = atlas.getSprite(new Identifier("block/white_concrete"));
-        VertexConsumer vc = ctx.consumers().getBuffer(RenderLayer.getEntityTranslucent(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE));
+        Sprite[] flames = {atlas.getSprite(new Identifier("block/fire_0")), atlas.getSprite(new Identifier("block/fire_1"))};
+        // The particle atlas belongs to the particle manager, not the model manager: fetch it from the texture manager.
+        Sprite glow = ((SpriteAtlasTexture) c.getTextureManager().getTexture(SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE)).getSprite(new Identifier("flash"));
+        var consumers = ctx.consumers();
         MatrixStack m = ctx.matrixStack();
         for (Entity e : c.world.getEntities()) {
             if (!(e instanceof BlockDisplayEntity d) || e.squaredDistanceTo(cam) > 96 * 96 || d.getRenderState() == null) continue;
             BlockState s = d.getBlockState();
-            boolean isWater = s.isOf(Blocks.WATER);
-            if (!isWater && !s.isOf(Blocks.STRUCTURE_VOID)) continue;
+            boolean isWater = s.isOf(Blocks.WATER), isFire = s.isOf(Blocks.CAVE_AIR);
+            if (!isWater && !isFire && !s.isOf(Blocks.STRUCTURE_VOID)) continue;
             Vec3d at = e.getLerpedPos(td).subtract(cam);
+            Matrix4f shape = d.getRenderState().transformation().interpolate(d.getLerpProgress(td)).getMatrix();
             m.push();
             m.translate(at.x, at.y, at.z);
-            m.multiplyPositionMatrix(d.getRenderState().transformation().interpolate(d.getLerpProgress(td)).getMatrix());
-            if (isWater) blob(m, vc, water, WorldRenderer.getLightmapCoordinates(c.world, e.getBlockPos()), time, e.getId());
-            else wind(m, vc, white, time, e.getId());
+            if (isFire) {
+                // Flames always face the camera like real fire; only the display's center and size are used.
+                Vector3f center = shape.transformPosition(new Vector3f(0.5f));
+                float size = new Vector3f(shape.getScale(new Vector3f())).length() / 1.732f;
+                m.translate(center.x, center.y, center.z);
+                m.multiply(ctx.camera().getRotation());
+                fire(m, consumers, flames, glow, size, time, e.getId());
+            } else {
+                m.multiplyPositionMatrix(shape);
+                VertexConsumer vc = consumers.getBuffer(RenderLayer.getEntityTranslucent(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE));
+                if (isWater) blob(m, vc, water, WorldRenderer.getLightmapCoordinates(c.world, e.getBlockPos()), time, e.getId());
+                else wind(m, vc, white, time, e.getId());
+            }
             m.pop();
         }
+    }
+
+    /**
+     * A living flame facing the camera: an orange halo of light behind two layers of animated fire (a wide orange body
+     * and a smaller, hotter yellow-white core), flickering in size and swaying, all glowing at full brightness.
+     */
+    static void fire(MatrixStack m, net.minecraft.client.render.VertexConsumerProvider consumers, Sprite[] flames, Sprite glow, float size, float time, int seed) {
+        float flicker = 1 + 0.12f * (float) Math.sin(time * 1.7f + seed) + 0.06f * (float) Math.sin(time * 4.3f + seed * 2);
+        float s = size * flicker;
+        if (s < 0.03f) return;
+        m.multiply(RotationAxis.POSITIVE_Z.rotation(0.15f * (float) Math.sin(time * 0.9f + seed)));
+        quad(m, consumers.getBuffer(RenderLayer.getEntityTranslucentEmissive(SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE)), glow, s * 2.6f, s * 2.6f, 0, 1f, 0.45f, 0.1f, 0.4f);
+        VertexConsumer vc = consumers.getBuffer(RenderLayer.getEntityTranslucentEmissive(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE));
+        Sprite body = flames[Math.floorMod(seed, 2)], core = flames[Math.floorMod(seed + 1, 2)];
+        quad(m, vc, body, s * 1.3f, s * 1.7f, s * 0.25f, 1f, 0.55f, 0.18f, 0.95f);
+        m.translate(0, 0, 0.01f); // in front of the body
+        quad(m, vc, core, s * 0.8f, s * 1.1f, s * 0.1f, 1f, 0.92f, 0.6f, 1f);
+    }
+
+    /** Camera-facing rectangle, w wide and h tall, raised by `up` (flames sit above their center). */
+    static void quad(MatrixStack m, VertexConsumer vc, Sprite sp, float w, float h, float up, float r, float g, float b, float a) {
+        Matrix4f pm = m.peek().getPositionMatrix();
+        Matrix3f nm = m.peek().getNormalMatrix();
+        float x = w / 2, y0 = up - h / 2, y1 = up + h / 2;
+        float[][] corners = {{-x, y0, sp.getMinU(), sp.getMaxV()}, {x, y0, sp.getMaxU(), sp.getMaxV()}, {x, y1, sp.getMaxU(), sp.getMinV()}, {-x, y1, sp.getMinU(), sp.getMinV()}};
+        for (float[] q : corners)
+            vc.vertex(pm, q[0], q[1], 0).color(r, g, b, a).texture(q[2], q[3]).overlay(OverlayTexture.DEFAULT_UV)
+                    .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(nm, 0, 0, 1).next();
     }
 
     /** Sphere in the unit cube (what the display's transformation scales and places), its surface rippling over time. */

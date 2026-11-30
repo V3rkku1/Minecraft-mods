@@ -131,7 +131,7 @@ final class Fx {
 
     static void hurt(ServerPlayerEntity p, LivingEntity e, float dmg) {
         e.timeUntilRegen = 0; // bending hits stack with each other instead of being swallowed by hurt immunity
-        e.damage(p.getDamageSources().playerAttack(p), dmg);
+        e.damage(p.getDamageSources().playerAttack(p), dmg * Bending.strength(p));
     }
 
     static void push(Entity e, Vec3d v) {
@@ -149,6 +149,7 @@ final class Fx {
         ServerWorld w = p.getServerWorld();
         Vec3d[] pos = {start};
         Set<LivingEntity> done = new HashSet<>();
+        double reach = r * Bending.size(p);
         Bending.every(age -> {
             if (age >= life) return false;
             int steps = (int) Math.ceil(speed / 0.5);
@@ -158,7 +159,7 @@ final class Fx {
                 if (b.getType() != HitResult.Type.MISS) { hit.test(b.getPos(), null); return false; }
                 pos[0] = next;
                 trail.accept(next);
-                for (LivingEntity e : near(p, new Box(next, next).expand(r)))
+                for (LivingEntity e : near(p, new Box(next, next).expand(reach)))
                     if (done.add(e) && hit.test(next, e)) return false;
             }
             return true;
@@ -182,8 +183,8 @@ final class Fx {
 
     // ---- visuals beyond particles ----
 
-    // WATER and AIR have no model, so vanilla shows nothing; the client mod draws them as rippling water and wind (Visuals).
-    static final BlockState FIRE = Blocks.FIRE.getDefaultState(), WATER = Blocks.WATER.getDefaultState(),
+    // FIRE, WATER and AIR have no model, so vanilla shows nothing; the client mod draws them as flames, water and wind (Visuals).
+    static final BlockState FIRE = Blocks.CAVE_AIR.getDefaultState(), WATER = Blocks.WATER.getDefaultState(),
             ICE = Blocks.ICE.getDefaultState(), AIR = Blocks.STRUCTURE_VOID.getDefaultState();
 
     /** Block display lit at full brightness (flames and water glow at night too). */
@@ -211,7 +212,8 @@ final class Fx {
     static void carry(ServerPlayerEntity p, BlockDisplayEntity d, float scale, Vec3d start, Vec3d dir, double speed, int life, double r,
                       Consumer<Vec3d> trail, BiPredicate<Vec3d, LivingEntity> hit) {
         int[] spin = {0};
-        bolt(p, start, dir, speed, life, r, at -> { d.setPosition(at); turn(d, spin[0]++ * 0.6f, scale, 1); trail.accept(at); },
+        float big = scale * Bending.size(p);
+        bolt(p, start, dir, speed, life, r, at -> { d.setPosition(at); turn(d, spin[0]++ * 0.6f, big, 1); trail.accept(at); },
                 (at, e) -> { boolean stop = hit.test(at, e); if (stop || e == null) d.discard(); return stop; });
         Bending.later(life + 1, d::discard);
     }

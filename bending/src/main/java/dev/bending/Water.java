@@ -297,7 +297,8 @@ final class Water {
             if (age > 24 || !Bending.alive(p)) return false;
             Vec3d front = start.add(dir.multiply(age * 0.9));
             double height = Math.min(3.5, 1 + age * 0.4);
-            for (int s = -4; s <= 4; s++) {
+            int half = Math.round(4 * Bending.size(p)); // wider wave with mastery
+            for (int s = -half; s <= half; s++) {
                 Vec3d base = front.add(side.multiply(s));
                 double gy = Fx.ground(w, p, base.add(0, 3, 0), 8);
                 for (double y = 0; y < height; y += 0.45) Fx.p(w, (s + (int) (y * 2)) % 3 == 0 ? LIGHT : WATER, new Vec3d(base.x, gy + y, base.z), 1, 0.12, 0);
@@ -310,7 +311,7 @@ final class Water {
                 BlockState bs = w.getBlockState(bp);
                 if (bs.isOf(Blocks.FIRE) || bs.isOf(Blocks.SOUL_FIRE)) { w.removeBlock(bp, false); Fx.snd(w, Vec3d.ofCenter(bp), SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.6f, 1); }
             }
-            for (LivingEntity e : Fx.near(p, new Box(front, front).expand(4.5, height + 1, 1.5).stretch(dir.multiply(-1)))) {
+            for (LivingEntity e : Fx.near(p, new Box(front, front).expand(half + 0.5, height + 1, 1.5).stretch(dir.multiply(-1)))) {
                 e.extinguish();
                 Fx.push(e, dir.multiply(1.1).add(0, 0.35, 0));
                 if (hit.add(e)) Fx.hurt(p, e, 4 * power(p));
