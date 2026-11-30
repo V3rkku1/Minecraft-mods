@@ -22,5 +22,13 @@
   },
   "mixins": [
     "luckytoken.mixins.json"
-  ]
+  ],
+  "icon": "assets/luckytoken/icon.png",
+  "authors": [
+    "V3rkku1"
+  ],
+  "contact": {
+    "sources": "https://github.com/V3rkku1/Minecraft-mods",
+    "homepage": "https://github.com/V3rkku1/Minecraft-mods"
+  }
 }

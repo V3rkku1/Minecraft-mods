@@ -6,11 +6,26 @@
   "description": "Adds the Wave Orb: hold right click to charge, release to fire a blue energy beam that blows up everything in its path.",
   "license": "MIT",
   "environment": "*",
-  "entrypoints": { "main": ["dev.energywave.EnergyWave"], "client": ["dev.energywave.EnergyWaveClient"] },
+  "entrypoints": {
+    "main": [
+      "dev.energywave.EnergyWave"
+    ],
+    "client": [
+      "dev.energywave.EnergyWaveClient"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.14.21",
     "minecraft": "~1.20.1",
     "java": ">=17",
     "fabric-api": "*"
+  },
+  "icon": "assets/energywave/icon.png",
+  "authors": [
+    "V3rkku1"
+  ],
+  "contact": {
+    "sources": "https://github.com/V3rkku1/Minecraft-mods",
+    "homepage": "https://github.com/V3rkku1/Minecraft-mods"
   }
 }

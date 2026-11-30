@@ -9,19 +9,60 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+        with: { fetch-depth: 0 } # full history, to diff against the previous push
+      - id: changes
+        name: Pick mods changed since the previous push
+        run: |
+          before='${{ github.event.before }}'
+          # Manual run, new branch or force push (old commit unknown): build everything.
+          if [ '${{ github.event_name }}' = push ] && git cat-file -e "$before^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$before" HEAD)
+          else
+            changed=ALL
+          fi
+          # Shared build files affect every mod.
+          echo "$changed" | grep -qE '^(ALL$|settings\.gradle|build\.gradle|gradle|\.github/)' && changed=ALL
+          tasks=''; files=''
+          pick() { # $1 = path regex, $2 = gradle task, $3 = jar glob
+            if [ "$changed" = ALL ] || echo "$changed" | grep -qE "$1"; then tasks="$tasks $2"; files="$files$3"$'\n'; fi
+          }
+          pick '^src/' :build 'build/libs/*.jar' # ":build" = root mod (Lucky Token) only
+          for m in chest-randomizer upnp-lan energy-wave grapple-gear firearms originextension money; do
+            pick "^$m/" ":$m:build" "$m/build/libs/*.jar"
+          done
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+          { echo 'files<<EOF'; printf '%s' "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
+          echo "Building:${tasks:- nothing (no mod changed)}"
+      - if: steps.changes.outputs.tasks != ''
+        uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
-      - uses: gradle/actions/setup-gradle@v4
-      # Builds every mod. Version = 1.0.<run number>, so it goes up on every push.
-      - run: ./gradlew build
-      - uses: softprops/action-gh-release@v2
+      - if: steps.changes.outputs.tasks != ''
+        uses: gradle/actions/setup-gradle@v4
+      # Version = 1.0.<run number>, so a mod's number goes up every time it changes.
+      - if: steps.changes.outputs.tasks != ''
+        run: ./gradlew ${{ steps.changes.outputs.tasks }}
+      # Only the rebuilt jars go in the release. The mod manager (V3rkku1/mod-manager) takes the newest jar of each mod
+      # across all releases, so unchanged mods are not shown as updates.
+      - if: steps.changes.outputs.tasks != ''
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Mods build ${{ github.run_number }} (${{ github.ref_name }})
           target_commitish: ${{ github.sha }}
-          files: |
-            build/libs/*.jar
-            */build/libs/*.jar
-      # Keep only the release this run just made: delete every other release and its tag.
-      - env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release list --limit 1000 --json tagName -q '.[].tagName' | grep -vx "build-${{ github.run_number }}" | xargs -r -n1 gh release delete --cleanup-tag -y
+          files: ${{ steps.changes.outputs.files }}
+      # Delete a release only when every jar in it has a newer build in a newer release,
+      # so each mod's newest jar is always kept. Mod id = jar name without "-<version>.jar" (same rule as the mod manager).
+      - if: steps.changes.outputs.tasks != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          seen=' '
+          gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '.[] | "\(.tag_name) \([.assets[].name | select(endswith(".jar"))] | join(" "))"' |
+          while read -r tag jars; do
+            keep=no
+            for j in $jars; do
+              id=$(echo "$j" | sed -E 's/(-[0-9][A-Za-z0-9.+]*)?\.jar$//')
+              case "$seen" in *" $id "*) ;; *) seen="$seen$id "; keep=yes ;; esac
+            done
+            if [ "$keep" = no ]; then echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag -y; fi
+          done

@@ -2,7 +2,7 @@
 
 Turn token finding off with `/gamerule luckyTokens false` (or in Create World → More → Game Rules → Drops).
 
-**Download:** jars on the [Releases page](../../releases) (every push builds all mods with a higher version number; only the newest build is kept). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
+**Download:** jars on the [Releases page](../../releases) (each push rebuilds only the mods that changed, and their version number goes up; older builds are deleted once every jar in them has a newer one). Also installable from [Mod Manager](https://github.com/V3rkku1/mod-manager) (Minecraft Fabric profile, marketplace). Needs Fabric API. Install on the server and on clients (clients without it still get the shop, just without the search box).
 
 All items from these mods (Lucky Tokens, cash, Wave Orb, Grapple Gear, Gas Canister, Grapple Blade, guns and knife) are in the **My Mods** tab of the creative inventory.
 
@@ -49,7 +49,7 @@ All items from these mods (Lucky Tokens, cash, Wave Orb, Grapple Gear, Gas Canis
 Restart the server after editing.
 
 ## Build
-`./gradlew build` builds every mod; each jar lands in `<mod>/build/libs/` (`build/libs/` for Lucky Token). Version is `1.0.<build number>`, so it goes up on every push.
+`./gradlew build` builds every mod; each jar lands in `<mod>/build/libs/` (`build/libs/` for Lucky Token). Version is `1.0.<build number>`, so a mod's number goes up every time it changes.
 
 # Chest Randomizer (Fabric 1.20.1)
 

@@ -6,12 +6,26 @@
   "description": "When you Open to LAN, asks your router (UPnP) to open the port and shows the address your friends can join with.",
   "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["dev.upnplan.UpnpLan"] },
+  "entrypoints": {
+    "client": [
+      "dev.upnplan.UpnpLan"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.14.21",
     "minecraft": "~1.20.1",
     "java": ">=17",
     "fabric-api": "*"
   },
-  "mixins": ["upnplan.mixins.json"]
+  "mixins": [
+    "upnplan.mixins.json"
+  ],
+  "icon": "assets/upnplan/icon.png",
+  "authors": [
+    "V3rkku1"
+  ],
+  "contact": {
+    "sources": "https://github.com/V3rkku1/Minecraft-mods",
+    "homepage": "https://github.com/V3rkku1/Minecraft-mods"
+  }
 }

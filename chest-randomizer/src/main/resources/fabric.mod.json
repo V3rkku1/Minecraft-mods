@@ -19,5 +19,13 @@
     "main": [
       "dev.chestrandomizer.ChestRandomizer"
     ]
+  },
+  "icon": "assets/chestrandomizer/icon.png",
+  "authors": [
+    "V3rkku1"
+  ],
+  "contact": {
+    "sources": "https://github.com/V3rkku1/Minecraft-mods",
+    "homepage": "https://github.com/V3rkku1/Minecraft-mods"
   }
 }
