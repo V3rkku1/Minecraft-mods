@@ -1,6 +1,171 @@
 {
-  "parent": "minecraft:block/crop",
-  "textures": {
-    "crop": "weedfarm:block/weed_stage0"
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "weedfarm:block/fan_leaf",
+  "stem": "weedfarm:block/stem",
+  "fan": "weedfarm:block/fan_leaf",
+  "fan5": "weedfarm:block/fan_leaf_small",
+  "young": "weedfarm:block/leaf_young",
+  "sugar": "weedfarm:block/sugar_leaf",
+  "coty": "weedfarm:block/cotyledon",
+  "bud": "weedfarm:block/bud"
+ },
+ "elements": [
+  {
+   "from": [
+    7.7,
+    0,
+    7.7
+   ],
+   "to": [
+    8.3,
+    4,
+    8.3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#stem"
+    },
+    "south": {
+     "texture": "#stem"
+    },
+    "east": {
+     "texture": "#stem"
+    },
+    "west": {
+     "texture": "#stem"
+    },
+    "up": {
+     "texture": "#stem"
+    },
+    "down": {
+     "texture": "#stem"
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    2.5,
+    6.5
+   ],
+   "to": [
+    11,
+    2.5,
+    9.5
+   ],
+   "faces": {
+    "up": {
+     "texture": "#coty",
+     "rotation": 90
+    },
+    "down": {
+     "texture": "#coty",
+     "rotation": 90
+    }
+   },
+   "rotation": {
+    "angle": 22.5,
+    "axis": "z",
+    "origin": [
+     8,
+     2.5,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    5,
+    2.5,
+    6.5
+   ],
+   "to": [
+    8,
+    2.5,
+    9.5
+   ],
+   "faces": {
+    "up": {
+     "texture": "#coty",
+     "rotation": 270
+    },
+    "down": {
+     "texture": "#coty",
+     "rotation": 270
+    }
+   },
+   "rotation": {
+    "angle": -22.5,
+    "axis": "z",
+    "origin": [
+     8,
+     2.5,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    5.5,
+    4,
+    3
+   ],
+   "to": [
+    10.5,
+    4,
+    8
+   ],
+   "faces": {
+    "up": {
+     "texture": "#young",
+     "rotation": 0
+    },
+    "down": {
+     "texture": "#young",
+     "rotation": 0
+    }
+   },
+   "rotation": {
+    "angle": -45,
+    "axis": "x",
+    "origin": [
+     8,
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    5.5,
+    4,
+    8
+   ],
+   "to": [
+    10.5,
+    4,
+    13
+   ],
+   "faces": {
+    "up": {
+     "texture": "#young",
+     "rotation": 180
+    },
+    "down": {
+     "texture": "#young",
+     "rotation": 180
+    }
+   },
+   "rotation": {
+    "angle": 45,
+    "axis": "x",
+    "origin": [
+     8,
+     4,
+     8
+    ]
+   }
   }
+ ]
 }
