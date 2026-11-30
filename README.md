@@ -154,11 +154,11 @@ Test: `/origin set @s origins:origin originextension:blind` (ids: `random_disabi
 
 # Money (Fabric 1.20.1)
 
-Separate mod in `money/`. Install it on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop.
+Separate mod in `money/`. Install it on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop. No commands: everything is done in the ATM screen.
 
+- **ATM** (craft: iron ingots around, glass pane in the middle, redstone bottom middle; new players get one): right click to open the bank screen. Amounts are set with -/+ buttons (shift click = x10).
 - **Cash:** $1 Coin, $5, $20 and $100 Bills (My Mods tab). Cash is physical: it can be traded, dropped, stolen and is lost on death like any item. Right click cash to put the stack in the bank.
-- **Bank:** every player starts with $100. The bank is safe and saved with the world. `/balance [player]`, `/baltop` (top 10), `/pay <player> <amount>` (bank transfer to an online player).
-- **ATM commands:** `/deposit` puts all cash in your inventory into the bank. `/withdraw <amount>` (max $10,000 at once) gives cash, biggest bills first.
-- **Market:** hold an item and `/sell <price>` to list the whole stack (max 27 listings each). `/market` opens a chest screen with every listing: click once to select, again to buy, paid from your bank. Sellers get the price minus 5% sales tax, even while offline (told on next login). Click your own listing to take it back.
-- **Pawn shop:** `/pawn` sells the ore/gem/ingot stack in your hand to the server, `/pawn prices` lists prices (coal $1 ... diamond $40, netherite ingot $700). This is where new money comes from; the sales tax removes money, so prices don't run away.
-- `/money` shows all commands in game.
+- **Bank:** every player starts with $100. The bank is safe and saved with the world. The ATM shows your balance and cash on you.
+- **ATM buttons:** Deposit all cash, Withdraw (pick a bill, shift = 10), Pay a player (pick an online player, set amount), Richest players (top 10).
+- **Market:** in the ATM pick *Sell on the market*, click an item in your inventory, set the price (max 27 listings each). *Market* shows every listing: click once to select, again to buy, paid from your bank. Sellers get the price minus 5% sales tax, even while offline (told on next login). Click your own listing to take it back.
+- **Pawn shop:** in the ATM pick *Pawn shop* to see prices (coal $1 ... diamond $40, netherite ingot $700) and click an ore/gem/ingot stack in your inventory to sell it to the server. This is where new money comes from; the sales tax removes money, so prices don't run away.

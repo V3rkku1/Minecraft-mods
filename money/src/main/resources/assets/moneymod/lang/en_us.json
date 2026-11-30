@@ -3,5 +3,6 @@
   "item.moneymod.bill_5": "$5 Bill",
   "item.moneymod.bill_20": "$20 Bill",
   "item.moneymod.bill_100": "$100 Bill",
-  "itemGroup.mymods.items": "My Mods"
+  "itemGroup.mymods.items": "My Mods",
+  "item.moneymod.atm": "ATM"
 }

@@ -19,7 +19,7 @@ import java.util.List;
 
 /** Player market in a vanilla 6-row chest screen. Click once to select, again to buy. */
 class Market extends GenericContainerScreenHandler {
-    static final int PER_PAGE = 45, PREV = 45, INFO = 49, NEXT = 53;
+    static final int PER_PAGE = 45, PREV = 45, ATM = 48, INFO = 49, NEXT = 53;
 
     final ServerPlayerEntity player;
     final long[] ids = new long[PER_PAGE]; // listing id shown in each slot, -1 = empty
@@ -52,10 +52,11 @@ class Market extends GenericContainerScreenHandler {
                             : l.id() == pending ? Formatting.RED + "Click again to buy" : Formatting.GREEN + "Click to buy"));
         }
         for (int i = PER_PAGE; i < 54; i++) inv.setStack(i, named(Items.BLACK_STAINED_GLASS_PANE.getDefaultStack(), " "));
+        inv.setStack(ATM, named(Money.ATM.getDefaultStack(), "< Back to ATM"));
         if (page > 0) inv.setStack(PREV, named(Items.ARROW.getDefaultStack(), "< Previous page"));
         if (page < pages() - 1) inv.setStack(NEXT, named(Items.ARROW.getDefaultStack(), "Next page >"));
         inv.setStack(INFO, lore(named(Items.GOLD_INGOT.getDefaultStack(), Formatting.GOLD + "Bank: " + Money.$(bank().balance(player.getUuid()))),
-                Formatting.GRAY + "Page " + (page + 1) + "/" + pages(), Formatting.GRAY + "Sell with /sell <price> (" + Bank.TAX_PERCENT + "% tax)"));
+                Formatting.GRAY + "Page " + (page + 1) + "/" + pages(), Formatting.GRAY + "Sell items from the ATM (" + Bank.TAX_PERCENT + "% tax)"));
         sendContentUpdates();
     }
 
@@ -73,6 +74,7 @@ class Market extends GenericContainerScreenHandler {
         // Every click is handled here and never passed to super, so nothing can be taken out or moved.
         long was = pending;
         pending = -1;
+        if (slot == ATM) { Money.openAtm(player); return; }
         if (slot == PREV && page > 0) page--;
         else if (slot == NEXT && page < pages() - 1) page++;
         else if (slot >= 0 && slot < PER_PAGE && ids[slot] >= 0) click(ids[slot], was);
@@ -90,7 +92,7 @@ class Market extends GenericContainerScreenHandler {
             return;
         }
         if (was != id) { pending = id; player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), SoundCategory.PLAYERS, 0.5f, 1.2f); return; }
-        if (!bank.take(player.getUuid(), l.price())) { Money.say(player, "Not enough money in the bank. Deposit cash with /deposit.", Formatting.RED); return; }
+        if (!bank.take(player.getUuid(), l.price())) { Money.say(player, "Not enough money in the bank. Deposit cash at the ATM.", Formatting.RED); return; }
         bank.unlist(l);
         long paid = Bank.afterTax(l.price());
         bank.add(l.seller(), paid);
