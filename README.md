@@ -181,7 +181,6 @@ Folder `money/`. Install on the server/host and every client (needs Fabric API).
   - *Top*: the 10 richest players.
   Every action is checked by the server; the app only asks. Players without the mod on their client get the older chest-screen ATM instead (amounts with -/+ buttons, shift click = x10).
 - **Cash:** $1 Coin, $5, $20 and $100 Bills (My Mods tab). Cash is physical: it can be traded, dropped, stolen and is lost on death like any item. Right click cash to put the stack in the bank.
-- **Bank:** every player starts with $100. The bank is safe and saved with the world. The ATM shows your balance and cash on you.
-- **ATM buttons:** Deposit all cash, Withdraw (pick a bill, shift = 10), Pay a player (pick an online player, set amount), Richest players (top 10).
-- **Market:** in the ATM pick *Sell on the market*, click an item in your inventory, set the price (max 27 listings each). *Market* shows every listing: click once to select, again to buy, paid from your bank. Sellers get the price minus 5% sales tax, even while offline (told on next login). Click your own listing to take it back.
-- **Pawn shop:** in the ATM pick *Pawn shop* to see prices (coal $1 ... diamond $40, netherite ingot $700) and click an ore/gem/ingot stack in your inventory to sell it to the server. This is where new money comes from; the sales tax removes money, so prices don't run away.
+- **Bank:** every player starts with $100. The bank is safe and saved with the world.
+- **Market:** max 27 listings each. Buying is paid from your bank. Sellers get the price minus 5% sales tax, even while offline (told on next login). Click your own listing to take it back.
+- **Pawn shop:** the server buys ores, gems and ingots (coal $1 ... diamond $40, netherite ingot $700). This is where new money comes from; the sales tax removes money, so prices don't run away.
