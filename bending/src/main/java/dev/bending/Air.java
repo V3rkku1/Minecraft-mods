@@ -49,8 +49,12 @@ final class Air {
         Vec3d look = p.getRotationVector();
         for (int i = -3; i <= 3; i++) {
             Vec3d dir = look.rotateY((float) Math.toRadians(i * 9));
+            boolean mid = i == 0;
             Fx.bolt(p, p.getEyePos().add(0, -0.3, 0).add(dir.multiply(0.8)), dir, 1.4, 9, 0.7,
-                    at -> Fx.p(w, Math.abs(Math.round(at.x * 3 + at.z * 3)) % 3 == 0 ? SKY : WIND, at, 1, 0.04, 0),
+                    at -> {
+                        Fx.p(w, Math.abs(Math.round(at.x * 3 + at.z * 3)) % 3 == 0 ? SKY : WIND, at, 1, 0.04, 0);
+                        if (mid) Fx.flare(w, at, Fx.AIR, 1.4f, dir.multiply(0.4), 5);
+                    },
                     (at, e) -> {
                         if (e == null) { Fx.p(w, ParticleTypes.POOF, at, 3, 0.1, 0.02); return true; }
                         if (hit.add(e)) {
@@ -218,8 +222,15 @@ final class Air {
         BlockState debrisState = under == null ? Blocks.DIRT.getDefaultState() : Fx.earth(w, under);
         BlockDisplayEntity[] debris = new BlockDisplayEntity[7];
         for (int i = 0; i < debris.length; i++) debris[i] = Fx.rock(w, pos[0], i % 3 == 2 ? Blocks.OAK_LEAVES.getDefaultState() : debrisState, 0.4f);
+        BlockDisplayEntity[] funnel = new BlockDisplayEntity[7];
+        for (int i = 0; i < funnel.length; i++) funnel[i] = Fx.rock(w, pos[0], Fx.AIR, 1);
         Bending.every(age -> {
             Vec3d c = pos[0];
+            for (int i = 0; i < funnel.length; i++) { // stacked wind rings, wider toward the top
+                float h = 0.4f + i * 1.15f, r = 1.2f + h * 0.55f;
+                funnel[i].setPosition(c);
+                Fx.shape(funnel[i], new Quaternionf().rotateY(age * 0.6f + i), new Vector3f(r, 1.3f, r), new Vector3f(0, h, 0), 1);
+            }
             for (int i = 0; i < debris.length; i++) { // debris whirls up the funnel (orbit drawn by the client between ticks)
                 double h = 0.5 + i, a = age * 0.5 + i * 1.7, r = 0.6 + h * 0.3;
                 debris[i].setPosition(c);
@@ -228,6 +239,7 @@ final class Air {
             }
             if (age > 120 || !Bending.alive(p)) {
                 for (BlockDisplayEntity d : debris) d.discard();
+                for (BlockDisplayEntity d : funnel) d.discard();
                 for (LivingEntity e : caught) if (e.isAlive()) Fx.push(e, Fx.flat(e.getPos().subtract(c)).multiply(1.4).add(0, 0.6, 0));
                 Fx.p(w, ParticleTypes.CLOUD, c.add(0, 3, 0), 40, 1.5, 0.1);
                 return false;

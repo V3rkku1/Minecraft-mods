@@ -76,6 +76,7 @@ public class BendingClient implements ClientModInitializer {
         });
 
         HudRenderCallback.EVENT.register(BendingClient::hud);
+        Visuals.register();
     }
 
     /** Air passive: press jump again in mid-air for a second jump. Movement is client-side, so it happens here. */

@@ -182,8 +182,9 @@ final class Fx {
 
     // ---- visuals beyond particles ----
 
-    static final BlockState FIRE = Blocks.FIRE.getDefaultState(), WATER = Blocks.LIGHT_BLUE_STAINED_GLASS.getDefaultState(),
-            ICE = Blocks.ICE.getDefaultState(), AIR = Blocks.WHITE_STAINED_GLASS.getDefaultState();
+    // WATER and AIR have no model, so vanilla shows nothing; the client mod draws them as rippling water and wind (Visuals).
+    static final BlockState FIRE = Blocks.FIRE.getDefaultState(), WATER = Blocks.WATER.getDefaultState(),
+            ICE = Blocks.ICE.getDefaultState(), AIR = Blocks.STRUCTURE_VOID.getDefaultState();
 
     /** Block display lit at full brightness (flames and water glow at night too). */
     static BlockDisplayEntity glow(ServerWorld w, Vec3d at, BlockState s, float scale) {
