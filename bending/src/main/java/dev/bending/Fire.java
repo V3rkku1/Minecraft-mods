@@ -47,9 +47,9 @@ final class Fire {
         Vec3d dir = p.getRotationVector();
         Fx.snd(w, p.getPos(), SoundEvents.ITEM_FIRECHARGE_USE, 0.6f, 1.6f);
         for (int i = 0; i < 6; i++) Fx.v(w, ParticleTypes.FLAME, Fx.hand(p), dir.multiply(0.5).add(w.random.nextGaussian() * 0.05, w.random.nextGaussian() * 0.05, w.random.nextGaussian() * 0.05));
-        Fx.bolt(p, Fx.hand(p), dir, 1.6, 12, 0.6, at -> {
+        Fx.carry(p, Fx.glow(w, Fx.hand(p), Fx.FIRE, 0.5f), 0.5f, Fx.hand(p), dir, 1.6, 12, 0.6, at -> {
             Fx.p(w, ParticleTypes.FLAME, at, 2, 0.06, 0.01);
-            Fx.p(w, EMBER, at, 1, 0.05, 0);
+            Fx.light(w, at, 2);
         }, (at, e) -> {
             Fx.p(w, ParticleTypes.FLAME, at, 10, 0.15, 0.08);
             if (e != null) { Fx.hurt(p, e, 4 * power(p)); e.setOnFireFor(3); Fx.push(e, e.getVelocity().add(dir.multiply(0.3))); }
@@ -69,12 +69,16 @@ final class Fire {
         Fx.snd(w, p.getPos(), SoundEvents.ENTITY_BLAZE_SHOOT, 1, 1.2f);
         for (int i = p.isSneaking() ? -1 : 0; i <= (p.isSneaking() ? 1 : 0); i++) {
             Vec3d dir = p.getRotationVector().rotateY((float) Math.toRadians(i * 10));
-            Fx.bolt(p, Fx.hand(p), dir, 1.8, 25, 0.9, at -> {
+            Fx.carry(p, Fx.glow(w, Fx.hand(p), Fx.FIRE, 0.9f), 0.9f, Fx.hand(p), dir, 1.8, 25, 0.9, at -> {
+                Fx.light(w, at, 3);
+                if (w.random.nextInt(3) == 0) Fx.flare(w, at, Fx.FIRE, 0.4f, dir.multiply(-0.1).add(0, 0.05, 0), 5);
                 Fx.p(w, ParticleTypes.FLAME, at, 3, 0.12, 0.01);
                 Fx.p(w, EMBER, at, 1, 0.1, 0);
                 Fx.p(w, CORE, at, 1, 0.03, 0);
             }, (at, e) -> {
                 burst(w, at, 30);
+                for (int k = 0; k < 6; k++) Fx.flare(w, at, Fx.FIRE, 0.6f, new Vec3d(w.random.nextGaussian(), w.random.nextDouble(), w.random.nextGaussian()).multiply(0.25), 8);
+                Fx.shake(w, at, 10, 1.5f, 0);
                 Fx.p(w, ParticleTypes.EXPLOSION, at, 1, 0, 0);
                 Fx.snd(w, at, SoundEvents.ENTITY_GENERIC_EXPLODE, 0.5f, 1.7f);
                 if (e != null) {
@@ -99,6 +103,9 @@ final class Fire {
                 Fx.v(w, i % 4 == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, from, look.add(spread).multiply(0.75));
             }
             Fx.v(w, ParticleTypes.LARGE_SMOKE, from.add(look.multiply(3)), look.multiply(0.3).add(0, 0.05, 0));
+            for (int i = 0; i < 3; i++)
+                Fx.flare(w, from.add(look.multiply(0.5)), Fx.FIRE, 0.7f + w.random.nextFloat() * 0.6f, look.multiply(1.4).add(w.random.nextGaussian() * 0.08, w.random.nextGaussian() * 0.08, w.random.nextGaussian() * 0.08), 9);
+            Fx.light(w, from.add(look.multiply(3)), 2);
             if (age % 5 == 0) Fx.snd(w, from, SoundEvents.ENTITY_BLAZE_BURN, 0.8f, 0.6f + w.random.nextFloat() * 0.3f);
             if (age % 4 == 0)
                 for (LivingEntity e : Fx.near(p, p.getBoundingBox().expand(8))) {
@@ -122,6 +129,8 @@ final class Fire {
             Vec3d feet = p.getPos().add(0, 0.2, 0);
             for (int i = 0; i < 6; i++) Fx.v(w, ParticleTypes.FLAME, feet, look.multiply(-0.4).add(w.random.nextGaussian() * 0.05, -0.1, w.random.nextGaussian() * 0.05));
             Fx.p(w, ParticleTypes.LARGE_SMOKE, feet, 1, 0.1, 0.02);
+            Fx.flare(w, feet, Fx.FIRE, 0.6f, look.multiply(-0.5).add(0, -0.15, 0), 6);
+            Fx.light(w, p.getPos().add(0, 1, 0), 2);
             Fx.p(w, EMBER, feet, 2, 0.2, 0);
             if (age % 4 == 0) Fx.snd(w, feet, SoundEvents.ENTITY_BLAZE_SHOOT, 0.5f, 0.6f);
             return true;
@@ -137,14 +146,17 @@ final class Fire {
         Fx.snd(w, c, SoundEvents.ENTITY_BLAZE_SHOOT, 1.2f, 0.5f);
         Fx.snd(w, c, SoundEvents.ITEM_FIRECHARGE_USE, 1.2f, 0.5f);
         for (int i = 0; i < 30; i++) Fx.v(w, ParticleTypes.FLAME, c.add(0, 0.1, 0), new Vec3d(0, 0.3 + w.random.nextDouble() * 0.4, 0).add(w.random.nextGaussian() * 0.05, 0, w.random.nextGaussian() * 0.05));
+        Fx.shake(w, c, 12, 2, 0);
         Bending.every(age -> {
             if (age > 12) return false;
+            Fx.light(w, c.add(0, 1, 0), 2);
             double r = 0.8 + age * 0.75;
             for (int i = 0; i < r * 10; i++) {
                 double a = Math.PI * 2 * i / (r * 10);
                 Vec3d at = c.add(Math.cos(a) * r, 0.2, Math.sin(a) * r);
                 Fx.v(w, ParticleTypes.FLAME, at, new Vec3d(Math.cos(a) * 0.08, 0.12 + w.random.nextDouble() * 0.15, Math.sin(a) * 0.08));
                 if (i % 3 == 0) Fx.p(w, EMBER, at.add(0, 0.4, 0), 1, 0.1, 0);
+                if (i % 4 == age % 4) Fx.flare(w, at.add(0, 0.3, 0), Fx.FIRE, 0.9f, new Vec3d(Math.cos(a) * 0.3, 0.05, Math.sin(a) * 0.3), 6);
             }
             for (LivingEntity e : Fx.near(p, new Box(c, c).expand(r + 0.5, 2, r + 0.5))) {
                 Vec3d out = e.getPos().subtract(c);
@@ -182,6 +194,7 @@ final class Fire {
                 }
                 Fx.jagged(w, BOLT, Fx.hand(p), Fx.hand(p).add(w.random.nextGaussian() * 0.6, w.random.nextGaussian() * 0.6, w.random.nextGaussian() * 0.6));
                 if (age % 6 == 0) Fx.snd(w, c, SoundEvents.BLOCK_BEACON_POWER_SELECT, 0.5f, 1.5f + age / 30f);
+                Fx.light(w, Fx.hand(p), 2);
                 return true;
             }
             Fx.Aim aim = Fx.aim(p, 60);
@@ -191,6 +204,8 @@ final class Fire {
             if (bolt != null) { bolt.refreshPositionAfterTeleport(aim.pos()); bolt.setCosmetic(true); w.spawnEntity(bolt); }
             Fx.snd(w, aim.pos(), SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 2, 1.2f);
             Fx.p(w, ParticleTypes.FLASH, aim.pos(), 1, 0, 0);
+            Fx.shake(w, aim.pos(), 40, 4, 6);
+            Fx.light(w, aim.pos(), 10);
             Set<LivingEntity> hit = new HashSet<>();
             for (LivingEntity e : Fx.near(p, new Box(aim.pos(), aim.pos()).expand(2.5))) { hit.add(e); Fx.hurt(p, e, 12 * power(p)); e.setOnFireFor(3); }
             Vec3d from = aim.pos();
@@ -230,6 +245,9 @@ final class Fire {
             w.createExplosion(p, null, null, at.x, at.y, at.z, 3.5f, false, World.ExplosionSourceType.NONE);
             burst(w, at, 120);
             Fx.p(w, ParticleTypes.EXPLOSION_EMITTER, at, 1, 0, 0);
+            for (int k = 0; k < 14; k++) Fx.flare(w, at, Fx.FIRE, 1.2f, new Vec3d(w.random.nextGaussian(), w.random.nextDouble() * 1.2, w.random.nextGaussian()).multiply(0.5), 12);
+            Fx.shake(w, at, 40, 6, 4);
+            Fx.light(w, at.add(0, 1, 0), 15);
             return false;
         });
         return true;

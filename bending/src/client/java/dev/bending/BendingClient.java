@@ -26,6 +26,8 @@ public class BendingClient implements ClientModInitializer {
     static long ticks;
     static final long[] cdEnd = new long[6], cdLen = new long[6];
     static boolean jumpWasDown, doubleJumped, attackWasDown;
+    static float shake, shakeYaw, shakePitch; // camera shake strength (degrees) and the offset applied last tick
+    static int flash, flashLen;
 
     @Override
     public void onInitializeClient() {
@@ -39,6 +41,11 @@ public class BendingClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Bending.COOL, (c, h, buf, r) -> {
             int slot = buf.readByte(), len = buf.readInt();
             c.execute(() -> { cdEnd[slot] = ticks + len; cdLen[slot] = len; });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Bending.FX, (c, h, buf, r) -> {
+            float s = buf.readFloat();
+            int f = buf.readByte();
+            c.execute(() -> { shake = Math.max(shake, s); if (f > 0) { flash = flashLen = f; } });
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { element = Bending.NONE; choose = false; });
 
@@ -55,6 +62,12 @@ public class BendingClient implements ClientModInitializer {
                         ClientPlayNetworking.send(Bending.CAST, buf);
                     }
             airJump(c);
+            // Shake: replace last tick's camera offset with a new random one, so aim doesn't drift.
+            float y = shake > 0.05f ? (c.player.getRandom().nextFloat() - 0.5f) * shake : 0, pt = shake > 0.05f ? (c.player.getRandom().nextFloat() - 0.5f) * shake : 0;
+            c.player.setYaw(c.player.getYaw() - shakeYaw + y);
+            c.player.setPitch(c.player.getPitch() - shakePitch + pt);
+            shakeYaw = y; shakePitch = pt; shake *= 0.8f;
+            if (flash > 0) flash--;
             // Punch bends: throws a held boulder / water, air swipe and fire punch with an empty hand.
             boolean attack = c.options.attackKey.isPressed();
             if (attack && !attackWasDown && c.currentScreen == null && element != Bending.NONE)
@@ -81,6 +94,7 @@ public class BendingClient implements ClientModInitializer {
 
     static void hud(DrawContext g, float delta) {
         MinecraftClient c = MinecraftClient.getInstance();
+        if (flash > 0) g.fill(0, 0, g.getScaledWindowWidth(), g.getScaledWindowHeight(), (int) (200f * flash / flashLen) << 24 | 0xFFFFFF);
         if (element == Bending.NONE || c.options.hudHidden || c.player == null) return;
         var tr = c.textRenderer;
         int color = Bending.COLORS[element], x = 4, y = g.getScaledWindowHeight() / 2 - 62;

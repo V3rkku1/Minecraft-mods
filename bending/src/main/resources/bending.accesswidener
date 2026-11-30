@@ -4,3 +4,4 @@ accessible method net/minecraft/entity/decoration/DisplayEntity setTransformatio
 accessible method net/minecraft/entity/decoration/DisplayEntity setInterpolationDuration (I)V
 accessible method net/minecraft/entity/decoration/DisplayEntity setStartInterpolation (I)V
 accessible method net/minecraft/entity/decoration/DisplayEntity$BlockDisplayEntity getBlockState ()Lnet/minecraft/block/BlockState;
+accessible method net/minecraft/entity/decoration/DisplayEntity setBrightness (Lnet/minecraft/entity/decoration/Brightness;)V

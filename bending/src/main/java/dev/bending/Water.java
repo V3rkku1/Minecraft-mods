@@ -3,6 +3,7 @@ package dev.bending;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.Items;
@@ -85,22 +86,25 @@ final class Water {
     }
 
     /** Water raised with slot 1, floating in front of its bender until punched. Value = which orb, so stale tasks stop. */
-    static final Map<UUID, Integer> held = new HashMap<>();
+    static final Map<UUID, BlockDisplayEntity> held = new HashMap<>();
 
     /**
      * Pulls a ball of water from the source to float in front of you. Punch (left click) to lash it out where you look;
      * sneak while punching to freeze it into an ice shard. Press the key again for the sweeping whip.
      */
     static boolean raise(ServerPlayerEntity p) {
-        if (held.remove(p.getUuid()) != null) return whip(p);
+        BlockDisplayEntity old = held.remove(p.getUuid());
+        if (old != null) { old.discard(); return whip(p); }
         ServerWorld w = p.getServerWorld();
-        int id = w.random.nextInt();
-        held.put(p.getUuid(), id);
+        BlockDisplayEntity blob = Fx.glow(w, orb(p, 0), Fx.WATER, 0.55f);
+        held.put(p.getUuid(), blob);
         Fx.snd(w, p.getPos(), SoundEvents.ITEM_BUCKET_FILL, 1, 1.2f);
         Bending.every(age -> {
-            if (!Integer.valueOf(id).equals(held.get(p.getUuid()))) return false;
-            if (!Bending.alive(p) || age > 300) { held.remove(p.getUuid()); splash(w, orb(p, age), 15); return false; }
+            if (held.get(p.getUuid()) != blob) return false; // punched away
+            if (!Bending.alive(p) || age > 300) { held.remove(p.getUuid()); blob.discard(); splash(w, orb(p, age), 15); return false; }
             Vec3d c = orb(p, age);
+            blob.setPosition(c);
+            Fx.turn(blob, age * 0.25f, 0.55f + (float) Math.sin(age * 0.4) * 0.06f, 1); // wobbling water
             for (int i = 0; i < 6; i++) {
                 double a = age * 0.4 + i * Math.PI / 3, b = Math.sin(age * 0.3 + i) * 0.5;
                 Fx.p(w, i % 2 == 0 ? WATER : LIGHT, c.add(Math.cos(a) * 0.35, b * 0.35, Math.sin(a) * 0.35), 1, 0.02, 0);
@@ -117,13 +121,15 @@ final class Water {
 
     /** Left click while holding water: lash it at what you look at. Sneaking freezes it into an ice shard. */
     static void punch(ServerPlayerEntity p) {
-        if (held.remove(p.getUuid()) == null) return;
+        BlockDisplayEntity blob = held.remove(p.getUuid());
+        if (blob == null) return;
         ServerWorld w = p.getServerWorld();
         boolean ice = p.isSneaking();
+        if (ice) blob.setBlockState(Fx.ICE); // freezes as it leaves
         Vec3d dir = p.getRotationVector(), from = orb(p, 0);
         Fx.snd(w, from, ice ? SoundEvents.ENTITY_PLAYER_HURT_FREEZE : SoundEvents.ENTITY_PLAYER_SPLASH, 1, 1.4f);
         int[] n = {0};
-        Fx.bolt(p, from, dir, ice ? 2 : 1.5, 16, 0.8, at -> {
+        Fx.carry(p, blob, ice ? 0.45f : 0.55f, blob.getPos(), dir, ice ? 2 : 1.5, 16, 0.8, at -> {
             Fx.p(w, ice ? ICE : WATER, at, 2, 0.08, 0);
             if (ice) Fx.p(w, ParticleTypes.SNOWFLAKE, at, 1, 0.05, 0);
             else if (++n[0] % 2 == 0) Fx.line(w, LIGHT, Fx.hand(p), at, 1.2); // stream stays tied to the hand, like a whip
@@ -168,6 +174,7 @@ final class Water {
                 tip = at;
             }
             Fx.p(w, ParticleTypes.FALLING_WATER, tip, 3, 0.2, 0);
+            Fx.flare(w, tip, Fx.WATER, 0.45f, dir.multiply(0.15), 5);
             return true;
         });
         return true;
@@ -211,8 +218,14 @@ final class Water {
     static boolean spout(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         Fx.snd(w, p.getPos(), SoundEvents.ENTITY_GENERIC_SPLASH, 1, 0.7f);
+        BlockDisplayEntity[] column = new BlockDisplayEntity[6];
+        for (int i = 0; i < column.length; i++) column[i] = Fx.glow(w, p.getPos(), Fx.WATER, 0.9f);
         Bending.every(age -> {
-            if (age > 100 || !Bending.alive(p) || (age > 5 && p.isSneaking())) { Bending.noFall(p, 80); return false; }
+            if (age > 100 || !Bending.alive(p) || (age > 5 && p.isSneaking())) {
+                Bending.noFall(p, 80);
+                for (BlockDisplayEntity d : column) { splash(w, d.getPos(), 8); d.discard(); }
+                return false;
+            }
             Vec3d pos = p.getPos();
             double ground = Fx.ground(w, p, pos.add(0, 0.5, 0), 12);
             double vy = Math.max(-0.4, Math.min(0.55, (ground + 5 - pos.y) * 0.25));
@@ -223,6 +236,12 @@ final class Water {
                     Fx.p(w, k % 2 == 0 ? WATER : LIGHT, new Vec3d(pos.x + Math.cos(a) * r, y, pos.z + Math.sin(a) * r), 1, 0.03, 0);
                 }
             Fx.p(w, ParticleTypes.SPLASH, new Vec3d(pos.x, ground + 0.1, pos.z), 6, 0.6, 0.1);
+            for (int i = 0; i < column.length; i++) { // wider at the base, twisting
+                double t = (i + 0.5) / column.length;
+                float size = (float) (1.1 - t * 0.5);
+                column[i].setPosition(new Vec3d(pos.x, ground + (pos.y - ground) * t - 0.1, pos.z));
+                Fx.turn(column[i], age * 0.35f + i, size, 1);
+            }
             Fx.p(w, ParticleTypes.FALLING_WATER, pos, 2, 0.3, 0);
             if (age % 10 == 0) Fx.snd(w, pos, SoundEvents.BLOCK_WATER_AMBIENT, 0.8f, 1);
             return true;
@@ -237,9 +256,16 @@ final class Water {
         for (var bad : new net.minecraft.entity.effect.StatusEffect[]{StatusEffects.POISON, StatusEffects.WITHER, StatusEffects.NAUSEA, StatusEffects.BLINDNESS, StatusEffects.HUNGER})
             p.removeStatusEffect(bad);
         p.extinguish();
+        BlockDisplayEntity[] orbs = new BlockDisplayEntity[3];
+        for (int i = 0; i < 3; i++) orbs[i] = Fx.glow(w, p.getPos(), Fx.WATER, 0.35f);
         Bending.every(age -> {
-            if (age > 40 || !Bending.alive(p)) return false;
+            if (age > 40 || !Bending.alive(p)) { for (BlockDisplayEntity o : orbs) o.discard(); return false; }
             Vec3d c = p.getPos();
+            for (int i = 0; i < 3; i++) {
+                double a = age * 0.3 + i * Math.PI * 2 / 3;
+                orbs[i].setPosition(c.add(Math.cos(a) * 1.1, 1 + Math.sin(age * 0.2 + i) * 0.5, Math.sin(a) * 1.1));
+                Fx.turn(orbs[i], age * 0.4f, 0.35f, 1);
+            }
             for (int k = 0; k < 3; k++) {
                 double a = age * 0.35 + k * Math.PI * 2 / 3, h = 0.2 + (age % 20) / 20.0 * 1.8;
                 Fx.p(w, WATER, c.add(Math.cos(a) * 0.9, h, Math.sin(a) * 0.9), 1, 0.02, 0);
@@ -278,6 +304,8 @@ final class Water {
                 Vec3d crest = new Vec3d(base.x, gy + height, base.z).add(dir.multiply(0.4));
                 Fx.p(w, FOAM, crest, 1, 0.15, 0);
                 Fx.v(w, ParticleTypes.SPLASH, crest, dir.multiply(0.3).add(0, 0.2, 0));
+                if ((s + age) % 2 == 0)
+                    for (double y = 0.5; y < height; y += 1.1) Fx.flare(w, new Vec3d(base.x, gy + y, base.z), Fx.WATER, 1.05f, dir.multiply(0.9), 4);
                 BlockPos bp = BlockPos.ofFloored(base.x, gy + 0.5, base.z);
                 BlockState bs = w.getBlockState(bp);
                 if (bs.isOf(Blocks.FIRE) || bs.isOf(Blocks.SOUL_FIRE)) { w.removeBlock(bp, false); Fx.snd(w, Vec3d.ofCenter(bp), SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.6f, 1); }

@@ -145,6 +145,7 @@ final class Earth {
         Vec3d center = p.getPos().add(dir.multiply(3));
         BlockState s = material(p);
         Fx.snd(w, center, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1, 0.5f);
+        Fx.shake(w, center, 12, 1.5f, 0);
         // Each column finds its own ground first (works on slopes); rows placed later must not change that.
         BlockPos[] ground = new BlockPos[5];
         for (int i = 0; i < 5; i++) ground[i] = Fx.surface(w, BlockPos.ofFloored(center.add(side.multiply(i - 2)).add(0, 0.5, 0)));
@@ -184,6 +185,7 @@ final class Earth {
         Fx.snd(w, top, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1.2f, 0.5f);
         Fx.snd(w, top, SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 1.2f, 0.5f);
         crumble(w, s, top, 40);
+        Fx.shake(w, top, 12, 2, 0);
         for (int h = 1; h <= 5; h++) {
             int y = h;
             Bending.later(h + 1, () -> { if (Bending.place(p, base.up(y), s, 80 - y * 4)) crumble(w, s, Vec3d.ofCenter(base.up(y)), 8); });
@@ -199,6 +201,7 @@ final class Earth {
         Set<LivingEntity> hit = new HashSet<>();
         Fx.snd(w, c, SoundEvents.ENTITY_GENERIC_EXPLODE, 1, 0.5f);
         Fx.snd(w, c, SoundEvents.BLOCK_ANVIL_LAND, 0.6f, 0.5f);
+        Fx.shake(w, c, 20, 5, 0);
         Bending.every(age -> {
             if (age > 13) return false;
             double r = 1 + age * 0.75;
@@ -303,6 +306,7 @@ final class Earth {
             }, (at, e) -> {
                 rock.discard();
                 w.createExplosion(p, null, null, at.x, at.y, at.z, 4, false, World.ExplosionSourceType.NONE);
+                Fx.shake(w, at, 40, 7, 0);
                 crumble(w, s, at, 200);
                 for (int i = 0; i < 8; i++) hop(w, at.add(w.random.nextGaussian() * 2, 0, w.random.nextGaussian() * 2), s);
                 return true;

@@ -45,12 +45,12 @@ public class Bending implements ModInitializer {
             {"Water Whip", "Ice Spikes", "Water Spout", "Healing Waters", "Tidal Wave", "Bloodbending"},
             {"Rock Throw", "Earth Wall", "Earth Pillar", "Earthquake", "Earth Armor", "Meteor"},
             {"Fire Blast", "Flamethrower", "Fire Jets", "Blazing Ring", "Lightning", "Combustion"},
-            {"Air Blast", "Air Scooter", "Updraft", "Air Shield", "Tornado", "Hurricane"}};
+            {"Air Blast", "Air Scooter", "Glider", "Air Shield", "Tornado", "Hurricane"}};
     public static final String[][] PASSIVES = {
             {"Needs water nearby, rain, or a water bottle", "Breathe and swim fast underwater", "Stronger at night, strongest at full moon"},
             {"Seismic sense: sneak to see what walks", "Resistance while on the ground", "Haste"},
             {"Punch to throw fire", "Immune to fire and lava", "Stronger by day, weaker at night"},
-            {"No fall damage", "Double jump", "Speed and Jump Boost"}};
+            {"Punch to air swipe", "No fall damage, double jump", "Speed and Jump Boost"}};
     static final int[][] COOLDOWN = {
             {20, 60, 200, 300, 160, 600},
             {20, 100, 80, 140, 600, 500},
@@ -58,7 +58,7 @@ public class Bending implements ModInitializer {
             {16, 160, 60, 240, 300, 600}};
 
     static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump"), PUNCH = new Identifier(ID, "punch");
-    public static final Identifier SYNC = new Identifier(ID, "sync"), COOL = new Identifier(ID, "cool");
+    public static final Identifier SYNC = new Identifier(ID, "sync"), COOL = new Identifier(ID, "cool"), FX = new Identifier(ID, "fx");
     static final String TEMP_TAG = "bending_temp"; // display entities we spawn; removed if a chunk saved them mid-animation
 
     static MinecraftServer server;
@@ -217,7 +217,8 @@ public class Bending implements ModInitializer {
 
     static void unplace(TempBlock t) {
         if (temps.remove(t) && t.w().getBlockState(t.pos()) == t.state()) {
-            Fx.p(t.w(), Fx.block(t.state().isAir() ? t.original() : t.state()), t.pos().toCenterPos(), 6, 0.3, 0.05);
+            BlockState shown = t.state().isAir() ? t.original() : t.state();
+            if (shown.getRenderType() == net.minecraft.block.BlockRenderType.MODEL) Fx.p(t.w(), Fx.block(shown), t.pos().toCenterPos(), 6, 0.3, 0.05);
             t.w().setBlockState(t.pos(), t.original());
         }
     }

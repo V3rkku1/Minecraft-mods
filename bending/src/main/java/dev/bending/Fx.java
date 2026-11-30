@@ -5,6 +5,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.Brightness;
 import net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.particle.BlockStateParticleEffect;
@@ -176,6 +177,81 @@ final class Fx {
         turn(d, 0, scale, 0);
         live.add(d);
         w.spawnEntity(d);
+        return d;
+    }
+
+    // ---- visuals beyond particles ----
+
+    static final BlockState FIRE = Blocks.FIRE.getDefaultState(), WATER = Blocks.LIGHT_BLUE_STAINED_GLASS.getDefaultState(),
+            ICE = Blocks.ICE.getDefaultState(), AIR = Blocks.WHITE_STAINED_GLASS.getDefaultState();
+
+    /** Block display lit at full brightness (flames and water glow at night too). */
+    static BlockDisplayEntity glow(ServerWorld w, Vec3d at, BlockState s, float scale) {
+        BlockDisplayEntity d = rock(w, at, s, scale);
+        d.setBrightness(Brightness.FULL);
+        return d;
+    }
+
+    /** A short-lived block (a lick of flame, a splash of water) that flies with `vel`, slowing down and shrinking away. */
+    static void flare(ServerWorld w, Vec3d at, BlockState s, float scale, Vec3d vel, int life) {
+        BlockDisplayEntity d = glow(w, at, s, scale);
+        float spin = w.random.nextFloat() * 6;
+        Vec3d[] pos = {at};
+        Bending.every(age -> {
+            if (age >= life || d.isRemoved()) { d.discard(); return false; }
+            if (age == life / 2) turn(d, spin, 0.05f, life - age); // full size first, then the client shrinks it smoothly
+            pos[0] = pos[0].add(vel.multiply(Math.pow(0.85, age)));
+            d.setPosition(pos[0]);
+            return true;
+        });
+    }
+
+    /** bolt() carrying a spinning block display along; it vanishes when the bolt ends. */
+    static void carry(ServerPlayerEntity p, BlockDisplayEntity d, float scale, Vec3d start, Vec3d dir, double speed, int life, double r,
+                      Consumer<Vec3d> trail, BiPredicate<Vec3d, LivingEntity> hit) {
+        int[] spin = {0};
+        bolt(p, start, dir, speed, life, r, at -> { d.setPosition(at); turn(d, spin[0]++ * 0.6f, scale, 1); trail.accept(at); },
+                (at, e) -> { boolean stop = hit.test(at, e); if (stop || e == null) d.discard(); return stop; });
+        Bending.later(life + 1, d::discard);
+    }
+
+    /** Real light for a few ticks (an invisible light block), so fire lights up the night and caves. */
+    static void light(ServerWorld w, Vec3d at, int ticks) {
+        BlockPos q = BlockPos.ofFloored(at);
+        if (!w.getBlockState(q).isAir()) return;
+        BlockState l = Blocks.LIGHT.getDefaultState();
+        w.setBlockState(q, l);
+        Bending.temp(new Bending.TempBlock(w, q, l, Blocks.AIR.getDefaultState()), ticks);
+    }
+
+    /** Camera shake (and optional white flash, in ticks) for players within `radius`, fading with distance. */
+    static void shake(ServerWorld w, Vec3d at, double radius, float strength, int flash) {
+        for (ServerPlayerEntity pl : w.getPlayers(pl -> pl.squaredDistanceTo(at) < radius * radius)) {
+            var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+            buf.writeFloat(strength * (float) (1 - pl.getPos().distanceTo(at) / radius));
+            buf.writeByte(flash);
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(pl, Bending.FX, buf);
+        }
+    }
+
+    /** Shows a display with any rotation and size, centered `offset` away from its position. */
+    static void shape(BlockDisplayEntity d, Quaternionf q, Vector3f size, Vector3f offset, int ticks) {
+        d.setTransformation(new AffineTransformation(q.transform(new Vector3f(size).mul(-0.5f)).add(offset), q, size, null));
+        d.setInterpolationDuration(ticks);
+        d.setStartInterpolation(0);
+    }
+
+    /**
+     * Makes the display ride `vehicle` (a player, or another display in a chain, since each entity takes one passenger).
+     * Riders move with their vehicle every frame on the client, so the shape stays glued on smoothly.
+     * The rider's origin is about 1.35 blocks above a standing player's feet.
+     */
+    static BlockDisplayEntity ride(BlockDisplayEntity d, net.minecraft.entity.Entity vehicle) {
+        d.setPosition(vehicle.getX(), vehicle.getY() + vehicle.getMountedHeightOffset(), vehicle.getZ()); // seat, before the client sees it
+        d.startRiding(vehicle, true);
+        // A player's own client never gets the passenger list of itself from the tracker; send it once the display exists there.
+        if (vehicle instanceof ServerPlayerEntity pl)
+            Bending.later(2, () -> { if (!pl.isRemoved()) pl.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.EntityPassengersSetS2CPacket(pl)); });
         return d;
     }
 
