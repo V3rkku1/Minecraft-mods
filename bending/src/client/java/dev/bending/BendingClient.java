@@ -25,7 +25,7 @@ public class BendingClient implements ClientModInitializer {
     static boolean choose; // server says we have no element yet: open the chooser when no other screen is up
     static long ticks;
     static final long[] cdEnd = new long[6], cdLen = new long[6];
-    static boolean jumpWasDown, doubleJumped;
+    static boolean jumpWasDown, doubleJumped, attackWasDown;
 
     @Override
     public void onInitializeClient() {
@@ -55,6 +55,11 @@ public class BendingClient implements ClientModInitializer {
                         ClientPlayNetworking.send(Bending.CAST, buf);
                     }
             airJump(c);
+            // Earth: punch throws the raised boulder. Air: empty-hand punch is an air swipe.
+            boolean attack = c.options.attackKey.isPressed();
+            if (attack && !attackWasDown && c.currentScreen == null && (element == Bending.EARTH || element == Bending.AIR))
+                ClientPlayNetworking.send(Bending.PUNCH, PacketByteBufs.empty());
+            attackWasDown = attack;
         });
 
         HudRenderCallback.EVENT.register(BendingClient::hud);

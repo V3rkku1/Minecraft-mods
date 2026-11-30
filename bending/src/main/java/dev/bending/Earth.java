@@ -9,12 +9,17 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.UUID;
 import java.util.Set;
 
 final class Earth {
@@ -36,15 +41,60 @@ final class Earth {
         Fx.p(w, ParticleTypes.CLOUD, at, n / 8, 0.3, 0.02);
     }
 
-    /** Tears a rock out of the ground, lifts it, then hurls it. Sneak: a barrage of five small stones. */
+    /** Boulders raised with Rock Throw, waiting in front of their bender to be punched away. */
+    static final Map<UUID, BlockDisplayEntity> held = new HashMap<>();
+
+    /**
+     * Rips the block you look at (or the ground in front of you) out of the earth and holds it as a boulder in front of you.
+     * Punch (left click) or press the key again to hurl it where you look. Sneak: a barrage of five small stones.
+     */
     static boolean rockThrow(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
-        BlockState s = material(p);
-        boolean barrage = p.isSneaking();
-        for (int i = 0; i < (barrage ? 5 : 1); i++) {
-            int delay = i * 3;
-            Bending.later(delay, () -> throwRock(p, s, barrage ? 0.45f : 0.9f, barrage ? 4 : 8, (barrage ? (w.random.nextFloat() - 0.5f) * 1.4f : 0)));
+        if (p.isSneaking()) {
+            BlockState s = material(p);
+            for (int i = 0; i < 5; i++) Bending.later(i * 3, () -> throwRock(p, s, 0.45f, 4, (w.random.nextFloat() - 0.5f) * 1.4f));
+            return true;
         }
+        if (punch(p)) return false; // already holding one: the key throws it too
+        BlockPos src = null;
+        if (p.raycast(12, 0, false) instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK && Bending.earthy(w, b.getBlockPos())) src = b.getBlockPos();
+        if (src == null) src = Fx.surface(w, BlockPos.ofFloored(p.getPos().add(Fx.flat(p.getRotationVector()).multiply(2))));
+        BlockState s = src == null ? null : Bending.dig(p, src, 300);
+        if (s == null) { Bending.say(p, "Look at earth or stone to raise a boulder."); return false; }
+        BlockPos from = src;
+        BlockDisplayEntity rock = Fx.rock(w, Vec3d.ofCenter(src), s, 1);
+        held.put(p.getUuid(), rock);
+        crumble(w, s, Vec3d.ofCenter(src).add(0, 0.5, 0), 30);
+        Fx.snd(w, Vec3d.ofCenter(src), SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 1.2f, 0.5f);
+        Fx.snd(w, Vec3d.ofCenter(src), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.8f, 0.6f);
+        Bending.every(age -> {
+            if (held.get(p.getUuid()) != rock) return false; // thrown
+            if (!Bending.alive(p) || age > 200 || rock.getPos().distanceTo(p.getEyePos()) > 16) {
+                held.remove(p.getUuid());
+                crumble(w, s, rock.getPos(), 25);
+                rock.discard();
+                return false;
+            }
+            Vec3d hover = p.getEyePos().add(p.getRotationVector().multiply(2.2)).add(0, -0.2, 0);
+            Vec3d now = rock.getPos();
+            // First rise straight up out of the hole, then float to the hover point.
+            Vec3d next = age < 5 ? now.add(0, 0.3, 0) : now.lerp(hover, 0.35).add(0, Math.sin(age * 0.2) * 0.02, 0);
+            rock.setPosition(next);
+            Fx.turn(rock, age * 0.05f, 1, 1);
+            if (age < 5) Fx.p(w, Fx.block(s), Vec3d.ofCenter(from), 3, 0.4, 0.1);
+            else if (age % 4 == 0) Fx.p(w, Fx.block(s), next.add(0, -0.5, 0), 1, 0.3, 0);
+            return true;
+        });
+        return true;
+    }
+
+    /** Left click: hurls the held boulder. True if there was one. */
+    static boolean punch(ServerPlayerEntity p) {
+        BlockDisplayEntity rock = held.remove(p.getUuid());
+        if (rock == null || rock.isRemoved()) return false;
+        BlockState s = rock.getBlockState();
+        Fx.snd(p.getServerWorld(), rock.getPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1.2f, 1.1f);
+        launch(p, rock, s, 1, 9, p.getRotationVector());
         return true;
     }
 
@@ -65,10 +115,16 @@ final class Earth {
                 Fx.p(w, Fx.block(s), rock.getPos(), 2, scale * 0.4, 0);
                 return true;
             }
-            Vec3d dir = p.getRotationVector();
             Fx.snd(w, rock.getPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1, 1.3f);
-            int[] spin = {7};
-            Fx.bolt(p, rock.getPos(), dir, 1.6, 30, 0.6 + scale * 0.4, at -> {
+            launch(p, rock, s, scale, dmg, p.getRotationVector());
+            return false;
+        });
+    }
+
+    static void launch(ServerPlayerEntity p, BlockDisplayEntity rock, BlockState s, float scale, float dmg, Vec3d dir) {
+        ServerWorld w = p.getServerWorld();
+        int[] spin = {7};
+        Fx.bolt(p, rock.getPos(), dir, 1.7, 30, 0.6 + scale * 0.4, at -> {
                 rock.setPosition(at);
                 Fx.turn(rock, spin[0]++ * 0.25f, scale, 1);
                 Fx.p(w, Fx.block(s), at, 1, 0.1, 0);
@@ -79,9 +135,7 @@ final class Earth {
                 if (e != null) { Fx.hurt(p, e, dmg); Fx.push(e, dir.multiply(0.9).add(0, 0.3, 0)); }
                 return true;
             });
-            Bending.later(32, rock::discard); // missed: crumbles in the air
-            return false;
-        });
+        Bending.later(32, rock::discard); // missed: crumbles in the air
     }
 
     /** A 5-wide, 3-high wall rises row by row in front of you and sinks back after 8 seconds. */
@@ -91,14 +145,17 @@ final class Earth {
         Vec3d center = p.getPos().add(dir.multiply(3));
         BlockState s = material(p);
         Fx.snd(w, center, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 1, 0.5f);
+        // Each column finds its own ground first (works on slopes); rows placed later must not change that.
+        BlockPos[] ground = new BlockPos[5];
+        for (int i = 0; i < 5; i++) ground[i] = Fx.surface(w, BlockPos.ofFloored(center.add(side.multiply(i - 2)).add(0, 0.5, 0)));
         for (int row = 0; row < 3; row++) {
             int r = row;
             Bending.later(row * 3, () -> {
-                for (int i = -2; i <= 2; i++) {
-                    BlockPos g = Fx.surface(w, BlockPos.ofFloored(center.add(side.multiply(i))));
-                    if (g == null) continue;
-                    BlockPos at = g.up(1 + r);
-                    if (Bending.place(p, at, s, 160 + i * 2 + r * 4)) crumble(w, s, Vec3d.ofCenter(at), 10);
+                for (int i = 0; i < 5; i++) {
+                    if (ground[i] == null) continue;
+                    BlockPos at = ground[i].up(1 + r);
+                    BlockState m = Fx.earth(w, ground[i]);
+                    if (Bending.place(p, at, Bending.earthy(w, ground[i]) ? m : s, 160 + i * 2 + r * 4)) crumble(w, m, Vec3d.ofCenter(at), 10);
                 }
                 Fx.snd(w, center, SoundEvents.BLOCK_STONE_PLACE, 1.2f, 0.6f + r * 0.1f);
             });

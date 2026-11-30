@@ -166,12 +166,15 @@ final class Fx {
 
     // ---- flying blocks (block display entities) ----
 
+    static final Set<Entity> live = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     static BlockDisplayEntity rock(ServerWorld w, Vec3d at, BlockState s, float scale) {
         BlockDisplayEntity d = new BlockDisplayEntity(EntityType.BLOCK_DISPLAY, w);
         d.setBlockState(s);
         d.addCommandTag(Bending.TEMP_TAG);
         d.setPosition(at);
         turn(d, 0, scale, 0);
+        live.add(d);
         w.spawnEntity(d);
         return d;
     }

@@ -226,9 +226,9 @@ Folder `weed-farm/`. Install on the server and on clients.
 
 Folder `bending/`. Install on the server and on clients.
 
-| Pick your element | Tidal Wave | Earth Wall |
+| Pick your element | Tidal Wave | Rock Throw |
 |---|---|---|
-| ![](screenshots/bending/chooser.png) | ![](screenshots/bending/0_4_Tidal_Wave.png) | ![](screenshots/bending/1_1_Earth_Wall.png) |
+| ![](screenshots/bending/chooser.png) | ![](screenshots/bending/0_4_Tidal_Wave.png) | ![](screenshots/bending/rock_throw.png) |
 | **Blazing Ring** | **Lightning** | **Tornado** |
 | ![](screenshots/bending/2_3_Blazing_Ring.png) | ![](screenshots/bending/2_4_Lightning.png) | ![](screenshots/bending/3_4_Tornado.png) |
 
@@ -236,8 +236,8 @@ On first join a screen asks you to pick **Water, Earth, Fire or Air**. The choic
 
 | Key | Water | Earth | Fire | Air |
 |---|---|---|---|---|
-| R | **Water Whip**: lashes across 11 blocks in front of you | **Rock Throw**: rips a rock from the ground and hurls it (sneak: 5-stone barrage) | **Fire Blast**: fireball, ignites (sneak: 3 in a spread) | **Air Blast**: spiral gust that hits everything in line and throws it back (sneak: launch yourself backwards) |
-| G | **Ice Spikes**: line of ice spikes, slows and freezes | **Earth Wall**: 5x3 wall rises, sinks after 8 s | **Flamethrower**: 2.5 s stream of fire | **Air Scooter**: ride an air ball for 6 s, steer by looking |
+| R | **Water Whip**: lashes across 11 blocks in front of you | **Rock Throw**: rips the block you look at out of the ground as a boulder that floats in front of you; **punch** (left click) to hurl it where you look. The hole fills back in after 15 s (sneak: 5-stone barrage) | **Fire Blast**: fireball, ignites (sneak: 3 in a spread) | **Air Blast**: spiral gust that hits everything in line and throws it back (sneak: launch yourself backwards) |
+| G | **Ice Spikes**: line of ice spikes, slows and freezes | **Earth Wall**: 5x3 wall rises, following uneven ground, sinks after 8 s | **Flamethrower**: 2.5 s stream of fire | **Air Scooter**: ride an air ball for 6 s, steer by looking |
 | Z | **Water Spout**: ride a water column 5 blocks up for 5 s, steer by looking | **Earth Pillar**: launches you up (sneak: under what you look at) | **Fire Jets**: fly where you look for 1 s | **Updraft**: wind spiral launches you high, then slow fall |
 | V | **Healing Waters**: heals you and nearby players, removes poison | **Earthquake**: shockwave of jumping rocks, 10 blocks | **Blazing Ring**: ring of fire bursts outward | **Air Shield**: 4 s; projectiles bounce off, mobs pushed away |
 | B | **Tidal Wave**: 9-wide wave sweeps 20 blocks, puts out fires | **Earth Armor**: rocks lock onto you: Resistance II + 4 hearts, 30 s | **Lightning**: charge 1.5 s, strikes and chains to 3 more targets | **Tornado**: follows where you look for 6 s, sucks mobs in |
@@ -247,7 +247,7 @@ On first join a screen asks you to pick **Water, Earth, Fire or Air**. The choic
 - Water: water breathing, Dolphin's Grace, night vision underwater; Regeneration in water or rain (water attacks also hit 1.5x harder there); Strength at night.
 - Earth: Haste; Resistance while on the ground; sneak on the ground to make creatures within 24 blocks glow (seismic sense).
 - Fire: immune to fire and lava; bare-hand hits set targets on fire; Strength in sunlight.
-- Air: no fall damage; double jump (press jump in mid-air); Speed and Jump Boost.
+- Air: no fall damage; double jump (press jump in mid-air); Speed and Jump Boost; **Air Swipe**: punch with an empty hand to send a crescent of air that knocks back what it hits.
 
 Notes: explosions (Combustion, Meteor) never break blocks. Ice spikes, walls and pillars only fill empty space, respect spawn protection, and disappear on their own (also when the server stops). In creative mode cooldowns are 0.5 s.
 

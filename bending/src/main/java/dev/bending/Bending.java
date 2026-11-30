@@ -57,7 +57,7 @@ public class Bending implements ModInitializer {
             {16, 120, 80, 140, 260, 500},
             {16, 160, 60, 240, 300, 600}};
 
-    static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump");
+    static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump"), PUNCH = new Identifier(ID, "punch");
     public static final Identifier SYNC = new Identifier(ID, "sync"), COOL = new Identifier(ID, "cool");
     static final String TEMP_TAG = "bending_temp"; // display entities we spawn; removed if a chunk saved them mid-animation
 
@@ -72,14 +72,20 @@ public class Bending implements ModInitializer {
     static void every(Step s) { tasks.add(new Task(s)); }
     static void later(int ticks, Runnable r) { every(a -> { if (a < ticks) return true; r.run(); return false; }); }
 
-    record TempBlock(ServerWorld w, BlockPos pos, BlockState state) {}
+    record TempBlock(ServerWorld w, BlockPos pos, BlockState state, BlockState original) {} // state = what we put there
     static final Set<TempBlock> temps = new HashSet<>();
 
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
-        ServerLifecycleEvents.SERVER_STOPPING.register(s -> { tasks.clear(); List.copyOf(temps).forEach(Bending::unplace); });
-        ServerEntityEvents.ENTITY_LOAD.register((e, w) -> { if (e.getCommandTags().contains(TEMP_TAG)) e.discard(); });
+        ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+            tasks.clear();
+            List.copyOf(temps).forEach(Bending::unplace);
+            // Cooldowns hold world times: another world (or a single-player reload) has a different clock.
+            ready.clear(); safeFall.clear(); Earth.held.clear(); Air.swipeReady.clear();
+        });
+        // ENTITY_LOAD also fires on spawn, so only discard tagged entities that aren't live animations (= loaded from a saved chunk).
+        ServerEntityEvents.ENTITY_LOAD.register((e, w) -> { if (e.getCommandTags().contains(TEMP_TAG) && !Fx.live.contains(e)) e.discard(); });
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             List<Task> now = tasks;
             tasks = new ArrayList<>();
@@ -107,6 +113,12 @@ public class Bending implements ModInitializer {
             int slot = buf.readByte();
             s.execute(() -> cast(p, slot));
         });
+        // Left click in the air (the server gets no packet for that on its own).
+        ServerPlayNetworking.registerGlobalReceiver(PUNCH, (s, p, h, buf, r) -> s.execute(() -> {
+            if (!alive(p) || p.isSpectator()) return;
+            if (element(p) == EARTH) Earth.punch(p);
+            else if (element(p) == AIR && p.getMainHandStack().isEmpty()) Air.swipe(p);
+        }));
         ServerPlayNetworking.registerGlobalReceiver(JUMP, (s, p, h, buf, r) -> s.execute(() -> { if (element(p) == AIR) Air.doubleJump(p); }));
 
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("bending").then(literal("choose").executes(c -> {
@@ -173,18 +185,38 @@ public class Bending implements ModInitializer {
         ServerWorld w = p.getServerWorld();
         BlockState old = w.getBlockState(pos);
         if (!old.isReplaceable() || !old.getFluidState().isEmpty() || !w.canPlayerModifyAt(p, pos)) return false;
-        if (!w.getOtherEntities(null, new Box(pos)).isEmpty() && s.isOpaque()) return false; // don't bury anyone
+        if (!w.getEntitiesByClass(LivingEntity.class, new Box(pos), e -> true).isEmpty()) return false; // don't bury anyone
         w.setBlockState(pos.toImmutable(), s);
-        TempBlock t = new TempBlock(w, pos.toImmutable(), s);
+        temp(new TempBlock(w, pos.toImmutable(), s, Blocks.AIR.getDefaultState()), ticks);
+        return true;
+    }
+
+    /** Takes a block out of the ground (earthbending source); it grows back after `ticks` if the hole is still empty. */
+    static BlockState dig(ServerPlayerEntity p, BlockPos pos, int ticks) {
+        ServerWorld w = p.getServerWorld();
+        BlockState s = w.getBlockState(pos);
+        if (!earthy(w, pos) || !w.canPlayerModifyAt(p, pos)) return null;
+        w.setBlockState(pos.toImmutable(), Blocks.AIR.getDefaultState());
+        temp(new TempBlock(w, pos.toImmutable(), Blocks.AIR.getDefaultState(), s), ticks);
+        return s;
+    }
+
+    /** Full solid block without contents that isn't too hard (no obsidian, bedrock, ores... are fine). */
+    static boolean earthy(ServerWorld w, BlockPos pos) {
+        BlockState s = w.getBlockState(pos);
+        float h = s.getHardness(w, pos);
+        return s.isSolidBlock(w, pos) && s.isFullCube(w, pos) && !s.hasBlockEntity() && h >= 0 && h < 10;
+    }
+
+    static void temp(TempBlock t, int ticks) {
         temps.add(t);
         later(ticks, () -> unplace(t));
-        return true;
     }
 
     static void unplace(TempBlock t) {
         if (temps.remove(t) && t.w().getBlockState(t.pos()) == t.state()) {
-            Fx.p(t.w(), Fx.block(t.state()), t.pos().toCenterPos(), 6, 0.3, 0.05);
-            t.w().setBlockState(t.pos(), Blocks.AIR.getDefaultState());
+            Fx.p(t.w(), Fx.block(t.state().isAir() ? t.original() : t.state()), t.pos().toCenterPos(), 6, 0.3, 0.05);
+            t.w().setBlockState(t.pos(), t.original());
         }
     }
 

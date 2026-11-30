@@ -30,6 +30,34 @@ final class Air {
         };
     }
 
+    static final java.util.Map<java.util.UUID, Long> swipeReady = new java.util.HashMap<>();
+
+    /** Punch with an empty hand: a crescent of compressed air sweeps forward, knocking back whatever it hits. */
+    static void swipe(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        long now = w.getTime();
+        if (swipeReady.getOrDefault(p.getUuid(), 0L) > now) return;
+        swipeReady.put(p.getUuid(), now + 12);
+        Fx.snd(w, p.getPos(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1, 1.5f);
+        Set<LivingEntity> hit = new HashSet<>();
+        Vec3d look = p.getRotationVector();
+        for (int i = -3; i <= 3; i++) {
+            Vec3d dir = look.rotateY((float) Math.toRadians(i * 9));
+            Fx.bolt(p, p.getEyePos().add(0, -0.3, 0).add(dir.multiply(0.8)), dir, 1.4, 9, 0.7,
+                    at -> Fx.p(w, Math.abs(Math.round(at.x * 3 + at.z * 3)) % 3 == 0 ? SKY : WIND, at, 1, 0.04, 0),
+                    (at, e) -> {
+                        if (e == null) { Fx.p(w, ParticleTypes.POOF, at, 3, 0.1, 0.02); return true; }
+                        if (hit.add(e)) {
+                            Fx.hurt(p, e, 3);
+                            e.extinguish();
+                            Fx.push(e, look.multiply(1.1).add(0, 0.35, 0));
+                            Fx.p(w, ParticleTypes.SWEEP_ATTACK, at, 1, 0, 0);
+                        }
+                        return false;
+                    });
+        }
+    }
+
     static void doubleJump(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         Fx.ring(w, WIND, p.getPos(), 0.8, 14);
