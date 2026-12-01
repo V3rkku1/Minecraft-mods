@@ -12,7 +12,8 @@ import org.joml.Vector3f;
 /** Alchemy lightning: jagged blue-white arcs made of particles. */
 final class Arcs {
 	static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.35f, 0.7f, 1f), 0.8f),
-			WHITE = new DustParticleOptions(new Vector3f(0.9f, 0.97f, 1f), 0.55f);
+			WHITE = new DustParticleOptions(new Vector3f(0.9f, 0.97f, 1f), 0.55f),
+			WARN = new DustParticleOptions(new Vector3f(1f, 0.15f, 0.1f), 1.2f);
 
 	static Vec3 jitter(RandomSource r, double size) {
 		return new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).scale(size);
@@ -38,6 +39,15 @@ final class Arcs {
 		for (int i = 0; i <= steps; i++) {
 			Vec3 q = a.lerp(b, (double) i / steps);
 			w.sendParticles(i % 3 == 0 ? WHITE : BLUE, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+		}
+	}
+
+	/** Red warning circle of radius r on the ground around c. */
+	static void ring(ServerLevel w, Vec3 c, double r) {
+		int n = Math.max(8, (int) (r * 10));
+		for (int i = 0; i < n; i++) {
+			double a = 2 * Math.PI * i / n;
+			w.sendParticles(WARN, c.x + Math.cos(a) * r, c.y + 0.1, c.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
 		}
 	}
 

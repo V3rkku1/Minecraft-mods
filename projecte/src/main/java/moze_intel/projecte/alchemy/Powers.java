@@ -9,6 +9,7 @@ import moze_intel.projecte.utils.PEKeybind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +37,7 @@ public final class Powers {
 	static final int[] COOLDOWN = {30, 60, 10, 80}; // ticks
 	static final float[] HUNGER = {2, 3, 0, 4}; // exhaustion per use; 4 = one hunger point
 	static final Map<UUID, long[]> ready = new HashMap<>();
+	static final int SPIKE_WARN = 8, SPARK_WARN = 15; // ticks of warning before a spike erupts / the blast goes off, time to dodge
 
 	record Timed(ServerLevel world, long at, Runnable run) {}
 	static final List<Timed> timers = new ArrayList<>();
@@ -192,7 +194,8 @@ public final class Powers {
 			if (pos == null || pos.equals(last)) continue;
 			last = pos;
 			BlockPos spike = pos;
-			later(w, i, () -> erupt(p, w, spike));
+			later(w, i, () -> crack(w, spike));
+			later(w, i + SPIKE_WARN, () -> erupt(p, w, spike));
 		}
 		w.playSound(null, p.blockPosition(), SoundEvents.POINTED_DRIPSTONE_PLACE, SoundSource.PLAYERS, 1.5f, 0.6f);
 		hands(p);
@@ -248,10 +251,26 @@ public final class Powers {
 		if (hit == null) { Alchemy.say(p, "Nothing in range for the spark.", ChatFormatting.YELLOW); return false; }
 		Vec3 from = p.getEyePosition().add(p.getLookAngle().scale(0.6)), to = hit.getLocation();
 		hands(p);
-		Arcs.bolt(w, from, to);
-		Arcs.bolt(w, from, to); // two bolts look more like lightning
-		// MOB explosions follow the mobGriefing game rule, like creepers.
-		w.explode(p, to.x, to.y, to.z, 1.5f, Level.ExplosionInteraction.MOB); // half a creeper (3)
+		// The spark runs visibly (1.5 blocks a tick), then a red ring the size of the blast pulses before it goes off.
+		int travel = Math.max(1, (int) Math.ceil(from.distanceTo(to) / 1.5));
+		for (int t = 1; t <= travel; t++) {
+			Vec3 a = from.lerp(to, (t - 1.0) / travel), b = from.lerp(to, (double) t / travel);
+			later(w, t, () -> Arcs.bolt(w, a, b));
+		}
+		for (int t = 0; t <= travel + SPARK_WARN; t += 2) later(w, t, () -> Arcs.ring(w, to, 3));
+		later(w, travel, () -> w.playSound(null, to.x, to.y, to.z, SoundEvents.CREEPER_PRIMED, SoundSource.PLAYERS, 1.2f, 1.6f));
+		later(w, travel + SPARK_WARN, () -> {
+			Arcs.burst(w, to, 1.5, 4);
+			// NONE: hurts and knocks back mobs but never breaks blocks.
+			w.explode(p, to.x, to.y, to.z, 1.5f, Level.ExplosionInteraction.NONE); // half a creeper (3), damage reaches ~3 blocks
+		});
 		return true;
+	}
+
+	/** Ground cracks where a spike is about to erupt. */
+	static void crack(ServerLevel w, BlockPos pos) {
+		w.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, w.getBlockState(pos.below())), pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 12, 0.3, 0.05, 0.3, 0.1);
+		Arcs.ring(w, Vec3.atBottomCenterOf(pos).add(0, 0.05, 0), 0.6);
+		w.playSound(null, pos, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.6f, 1.4f);
 	}
 }
