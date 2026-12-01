@@ -38,7 +38,7 @@ import static net.minecraft.server.command.CommandManager.literal;
 public class Bending implements ModInitializer {
     static final String ID = "bending";
     static final int NONE = -1, WATER = 0, EARTH = 1, FIRE = 2, AIR = 3, AVATAR = 4;
-    // Shared with the client (HUD, chooser). Row = element, column = ability slot.
+    // Shared with the client (HUD). Row = element, column = ability slot.
     public static final String[] ELEMENTS = {"Water", "Earth", "Fire", "Air"};
     public static final int[] COLORS = {0x3FA9FF, 0x6FCF4A, 0xFF5A1F, 0xE8F4FF};
     public static final String[][] NAMES = {
@@ -64,7 +64,7 @@ public class Bending implements ModInitializer {
     public static int need(int level) { return 5 * level * (level + 1); } // total XP for a level: 10, 30, 60, 100, 150...
     public static int levelFor(int xp) { int l = 0; while (l < MAX_LEVEL && xp >= need(l + 1)) l++; return l; }
 
-    static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump"), PUNCH = new Identifier(ID, "punch"), SWITCH = new Identifier(ID, "switch");
+    static final Identifier CAST = new Identifier(ID, "cast"), JUMP = new Identifier(ID, "jump"), PUNCH = new Identifier(ID, "punch"), SWITCH = new Identifier(ID, "switch");
     public static final Identifier SYNC = new Identifier(ID, "sync"), COOL = new Identifier(ID, "cool"), FX = new Identifier(ID, "fx");
     static final String TEMP_TAG = "bending_temp"; // display entities we spawn; removed if a chunk saved them mid-animation
 
@@ -85,6 +85,8 @@ public class Bending implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Boss.register();
+        Scroll.register();
         ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             tasks.clear();
@@ -102,20 +104,13 @@ public class Bending implements ModInitializer {
                 catch (RuntimeException ex) { org.slf4j.LoggerFactory.getLogger(ID).error("Bending ability failed", ex); } // drop it, keep the server up
             }
             if (s.getTicks() % 10 == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) passives(p);
+            if (s.getTicks() % Boss.CHECK_TICKS == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) Boss.spawnCheck(p);
         });
 
-        ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> sync(h.player));
-        ServerPlayNetworking.registerGlobalReceiver(CHOOSE, (s, p, h, buf, r) -> {
-            int e = buf.readByte();
-            s.execute(() -> {
-                if (e < 0 || e > AVATAR || chosen(p) != NONE) return;
-                Chosen c = Chosen.get(); c.map.put(p.getUuid(), e); c.markDirty();
-                sync(p);
-                ServerWorld w = p.getServerWorld();
-                Fx.snd(w, p.getPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
-                Fx.p(w, ParticleTypes.TOTEM_OF_UNDYING, p.getPos().add(0, 1, 0), 60, 0.6, 0.5);
-                p.sendMessage(Text.literal(e == AVATAR ? "You are the Avatar. Switch elements with the Switch Element key." : "You are " + (e == EARTH || e == AIR ? "an " : "a ") + ELEMENTS[e] + "bender.").styled(st -> st.withColor(COLORS[e]).withBold(true)), false);
-            });
+        ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> {
+            sync(h.player);
+            if (chosen(h.player) == NONE) h.player.sendMessage(Text.literal("To learn bending, defeat the Water Queen (oceans, beaches, rivers), Earth Lord (forests, taiga, jungle), "
+                    + "Fire Lord (desert, badlands, savanna) or Air Monk (mountains). Craft its essence into a scroll.").formatted(Formatting.GOLD), false);
         });
         ServerPlayNetworking.registerGlobalReceiver(CAST, (s, p, h, buf, r) -> {
             int slot = buf.readByte();
@@ -139,10 +134,11 @@ public class Bending implements ModInitializer {
             p.sendMessage(Text.literal(ELEMENTS[e]).styled(st -> st.withColor(COLORS[e]).withBold(true)), true);
         }));
 
-        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("bending").then(literal("choose").executes(c -> {
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("bending").then(literal("forget").executes(c -> {
             ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
             Chosen.get().map.remove(p.getUuid()); Chosen.get().markDirty(); active.remove(p.getUuid());
             sync(p);
+            say(p, "You forgot your bending. Read a scroll to learn again.");
             return 1;
         }))));
 
@@ -161,13 +157,26 @@ public class Bending implements ModInitializer {
         });
     }
 
+    /** Learns an element from a scroll (AVATAR = all four), replacing the old one. */
+    static void learn(ServerPlayerEntity p, int e) {
+        Chosen c = Chosen.get(); c.map.put(p.getUuid(), e); c.markDirty();
+        active.remove(p.getUuid());
+        sync(p);
+        ServerWorld w = p.getServerWorld();
+        Fx.snd(w, p.getPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
+        Fx.p(w, ParticleTypes.TOTEM_OF_UNDYING, p.getPos().add(0, 1, 0), 60, 0.6, 0.5);
+        int color = e == AVATAR ? 0xFFE070 : COLORS[e];
+        p.sendMessage(Text.literal(e == AVATAR ? "You are the Avatar. Switch elements with the Switch Element key." : "You are " + (e == EARTH || e == AIR ? "an " : "a ") + ELEMENTS[e] + "bender.")
+                .styled(st -> st.withColor(color).withBold(true)), false);
+    }
+
     static int chosen(ServerPlayerEntity p) { return Chosen.get().map.getOrDefault(p.getUuid(), NONE); }
     /** The element being bent: an Avatar's current one, otherwise the chosen one. */
     static int element(ServerPlayerEntity p) { int c = chosen(p); return c == AVATAR ? active.getOrDefault(p.getUuid(), WATER) : c; }
     /** Has this element's passives: its own bender, or the Avatar. */
     static boolean has(ServerPlayerEntity p, int el) { int c = chosen(p); return c == el || c == AVATAR; }
 
-    /** Mastery XP is kept per element, so switching with /bending choose starts that element from scratch. */
+    /** Mastery XP is kept per element, so learning a new element from a scroll starts that element from scratch. */
     static UUID xpKey(ServerPlayerEntity p) { return UUID.nameUUIDFromBytes((p.getUuid() + ":" + element(p)).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
     static int xp(ServerPlayerEntity p) { return Chosen.xp().map.getOrDefault(xpKey(p), 0); }
     static int level(ServerPlayerEntity p) { return levelFor(xp(p)); }

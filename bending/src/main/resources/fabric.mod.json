@@ -3,7 +3,7 @@
   "id": "bending",
   "version": "${version}",
   "name": "Elemental Bending",
-  "description": "Choose water, earth, fire or air. Six bending abilities per element with particle and block animations, plus passives.",
+  "description": "Defeat the element masters and learn water, earth, fire or air from scrolls (or all four as the Avatar). Six bending abilities per element with particle and block animations, plus passives.",
   "authors": ["V3rkku1"],
   "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
   "license": "MIT",

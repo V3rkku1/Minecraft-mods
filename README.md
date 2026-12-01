@@ -227,15 +227,21 @@ Folder `weed-farm/`. Install on the server and on clients.
 
 Folder `bending/`. Install on the server and on clients.
 
-| Pick your element | Tidal Wave | Rock Throw |
+| The element masters | Tidal Wave | Rock Throw |
 |---|---|---|
-| ![](screenshots/bending/chooser.png) | ![](screenshots/bending/0_4_Tidal_Wave.png) | ![](screenshots/bending/rock_throw.png) |
+| ![](screenshots/bending/bosses.png) | ![](screenshots/bending/0_4_Tidal_Wave.png) | ![](screenshots/bending/rock_throw.png) |
 | **Blazing Ring** | **Lightning** | **Tornado** |
 | ![](screenshots/bending/2_3_Blazing_Ring.png) | ![](screenshots/bending/2_4_Lightning.png) | ![](screenshots/bending/3_4_Tornado.png) |
 | **Glider** | **Air Shield** | **Flamethrower at night** |
 | ![](screenshots/bending/glider.png) | ![](screenshots/bending/air_shield.png) | ![](screenshots/bending/flamethrower_night.png) |
 
-On first join a screen asks you to pick **Water, Earth, Fire or Air**, or the **Avatar**: all four elements and all their passives, switching the element you bend with **Y** (each element keeps its own cooldowns and mastery). The choice is saved with the world; `/bending choose` lets you pick again. The left side of the screen shows your six abilities, their keys and cooldowns. Keys (change them in Controls → Bending): **R, G, Z, V, B, H**.
+Nobody starts with bending. You have to beat an element master and craft its essence into a scroll:
+
+- **Masters:** **Water Queen** (oceans, beaches, rivers; walks on water, heals in water and rain), **Earth Lord** (forests, taiga, jungle), **Fire Lord** (desert, badlands, savanna; fire-proof) and **Air Monk** (mountains, windswept hills; dodges half of all arrows). While you are in one of these biomes, a master has a 1 in 20 chance each minute to appear about 28 blocks away (overworld, not in peaceful, not if another master is within 256 blocks). Each has 300 health, armor, a boss bar and three bending attacks that get faster below half health. They leave when no player is within 128 blocks.
+- **Essence:** a beaten master always drops its **Essence** (plus 100 XP), and the server announces who beat it.
+- **Scrolls:** craft paper (top, left, right) around the essence, with a water bucket / emerald / blaze rod / feather under it, into a **Waterbending / Earthbending / Firebending / Airbending Scroll**. The **Avatar Scroll** takes all four essences, a totem of undying and 4 paper (`WPE` / `PTP` / `FPA`). Right click a scroll to learn it. This replaces the element you have now.
+- **Avatar:** all four elements and all their passives. Press **Y** to switch which element you bend. Each element keeps its own cooldowns and mastery.
+- `/bending forget` removes your bending. Spawn eggs for the four masters are in the My Mods creative tab, for testing. The left side of the screen shows your six abilities, their keys and cooldowns. Keys (change them in Controls → Bending): **R, G, Z, V, B, H**.
 
 | Key | Water | Earth | Fire | Air |
 |---|---|---|---|---|
@@ -246,7 +252,7 @@ On first join a screen asks you to pick **Water, Earth, Fire or Air**, or the **
 | B | **Tidal Wave**: 9-wide wave sweeps 20 blocks, puts out fires | **Earth Armor**: rocks lock onto you: Resistance II + 4 hearts, 30 s | **Lightning**: charge 1.5 s, strikes and chains to 3 more targets; getting hit while charging makes it backfire on you | **Tornado**: follows where you look for 6 s, sucks mobs in and whirls torn-up ground and leaves |
 | H (ultimate) | **Bloodbending**: only at night (full moon: held twice as long); hold a creature in the air, fling it (sneak: throw early) | **Meteor**: giant boulder rises over you and explodes on impact | **Combustion**: third-eye beam that explodes | **Hurricane**: fly in a storm with mobs circling you, then a huge blast |
 
-**Mastery (progression):** every move you use gives mastery XP (ultimates 3). Your level (0 to 10, shown above your abilities with a progress bar) makes all your moves stronger: +8% damage, +6% size, reach and area (bigger fireballs, blast rings, quakes, waves, explosions, tornadoes, longer flamethrower; lightning chains to more targets) and up to 30% shorter cooldowns per level. New benders start with three moves; the rest unlock with mastery: 4th move at level 1, 5th at level 2, the ultimate at level 4 (10, 30 and 100 uses). Mastery is saved per element, so `/bending choose` starts the new element from level 0. In creative mode everything is unlocked.
+**Mastery (progression):** every move you use gives mastery XP (ultimates 3). Your level (0 to 10, shown above your abilities with a progress bar) makes all your moves stronger: +8% damage, +6% size, reach and area (bigger fireballs, blast rings, quakes, waves, explosions, tornadoes, longer flamethrower; lightning chains to more targets) and up to 30% shorter cooldowns per level. New benders start with three moves; the rest unlock with mastery: 4th move at level 1, 5th at level 2, the ultimate at level 4 (10, 30 and 100 uses). Mastery is saved per element, so a new element from a scroll starts from level 0. In creative mode everything is unlocked.
 
 ![](screenshots/bending/mastery.png)
 

@@ -9,8 +9,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.render.entity.BipedEntityRenderer;
+import net.minecraft.client.render.entity.model.EntityModelLayers;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -24,7 +28,6 @@ public class BendingClient implements ClientModInitializer {
     static KeyBinding switchKey;
     static int element = Bending.NONE, xp;
     static boolean avatar;
-    static boolean choose; // server says we have no element yet: open the chooser when no other screen is up
     static long ticks;
     static final long[] cdEnd = new long[24], cdLen = new long[24]; // [element * 6 + slot]
     static boolean jumpWasDown, doubleJumped, attackWasDown;
@@ -40,7 +43,7 @@ public class BendingClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Bending.SYNC, (c, h, buf, r) -> {
             int e = buf.readByte(), x = buf.readInt();
             boolean av = buf.readBoolean();
-            c.execute(() -> { if (av != avatar || !av && e != element) java.util.Arrays.fill(cdEnd, 0); element = e; xp = x; avatar = av; choose = e == Bending.NONE; });
+            c.execute(() -> { if (av != avatar || !av && e != element) java.util.Arrays.fill(cdEnd, 0); element = e; xp = x; avatar = av; });
         });
         ClientPlayNetworking.registerGlobalReceiver(Bending.COOL, (c, h, buf, r) -> {
             int slot = buf.readByte(), len = buf.readInt();
@@ -51,12 +54,11 @@ public class BendingClient implements ClientModInitializer {
             int f = buf.readByte();
             c.execute(() -> { shake = Math.max(shake, s); if (f > 0) { flash = flashLen = f; } });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { element = Bending.NONE; avatar = choose = false; });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { element = Bending.NONE; avatar = false; });
 
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
             ticks++;
             if (c.player == null) return;
-            if (choose && c.currentScreen == null) c.setScreen(new Chooser());
             for (int i = 0; i < 6; i++)
                 while (KEYS[i].wasPressed())
                     if (element != Bending.NONE) {
@@ -82,6 +84,13 @@ public class BendingClient implements ClientModInitializer {
 
         HudRenderCallback.EVENT.register(BendingClient::hud);
         Visuals.register();
+        for (int i = 0; i < 4; i++) {
+            Identifier tex = new Identifier(Bending.ID, "textures/entity/" + Boss.IDS[i] + ".png");
+            EntityRendererRegistry.register(Boss.TYPES[i], ctx -> new BipedEntityRenderer<Boss, PlayerEntityModel<Boss>>(ctx, new PlayerEntityModel<>(ctx.getPart(EntityModelLayers.PLAYER), false), 0.6f) {
+                @Override public Identifier getTexture(Boss b) { return tex; }
+                @Override protected void scale(Boss b, MatrixStack m, float d) { m.scale(1.15f, 1.15f, 1.15f); } // a bit taller than a player
+            });
+        }
     }
 
     /** Air passive: press jump again in mid-air for a second jump. Movement is client-side, so it happens here. */
@@ -129,54 +138,6 @@ public class BendingClient implements ClientModInitializer {
             String key = KEYS[i].getBoundKeyLocalizedText().getString();
             g.drawTextWithShadow(tr, "[" + key + "] " + Bending.NAMES[element][i], x + 5, top + 4, left > 0 ? 0x777777 : 0xFFFFFF);
             if (left > 0) g.drawTextWithShadow(tr, String.format("%.1f", left / 20f), x + 112 - 4 - tr.getWidth(String.format("%.1f", left / 20f)), top + 4, 0xFFCC55);
-        }
-    }
-
-    static void pick(int e) {
-        var buf = PacketByteBufs.create();
-        buf.writeByte(e);
-        ClientPlayNetworking.send(Bending.CHOOSE, buf);
-        choose = false;
-    }
-
-    /** First-join element picker. Can't be closed without choosing; reopen later with /bending choose. */
-    static class Chooser extends Screen {
-        Chooser() { super(Text.literal("Choose your element")); }
-
-        @Override
-        protected void init() {
-            int w = 96, gap = 8, x0 = (width - (4 * w + 3 * gap)) / 2;
-            for (int i = 0; i < 4; i++) {
-                int e = i;
-                addDrawableChild(ButtonWidget.builder(Text.literal(Bending.ELEMENTS[i]).styled(s -> s.withColor(Bending.COLORS[e]).withBold(true)), b -> { pick(e); close(); })
-                        .dimensions(x0 + i * (w + gap), height / 2 - 80, w, 20).build());
-            }
-            addDrawableChild(ButtonWidget.builder(Text.literal("Avatar: all four elements, switch with [" + switchKey.getBoundKeyLocalizedText().getString() + "]").styled(s -> s.withColor(0xFFE070).withBold(true)),
-                    b -> { pick(Bending.AVATAR); close(); }).dimensions(x0, height / 2 + 100, 4 * w + 3 * gap, 20).build());
-        }
-
-        @Override public boolean shouldCloseOnEsc() { return false; }
-
-        @Override public boolean shouldPause() { return false; }
-
-        @Override
-        public void render(DrawContext g, int mx, int my, float delta) {
-            renderBackground(g);
-            g.drawCenteredTextWithShadow(textRenderer, Text.literal("Choose your element").styled(s -> s.withBold(true)), width / 2, height / 2 - 110, 0xFFFFFF);
-            g.drawCenteredTextWithShadow(textRenderer, "This is permanent unless you run /bending choose", width / 2, height / 2 - 98, 0xAAAAAA);
-            int w = 96, gap = 8, x0 = (width - (4 * w + 3 * gap)) / 2;
-            for (int i = 0; i < 4; i++) {
-                int x = x0 + i * (w + gap), y = height / 2 - 54;
-                g.fill(x, y, x + w, y + 150, 0x80000000);
-                g.fill(x, y, x + w, y + 2, 0xFF000000 | Bending.COLORS[i]);
-                int ty = y + 6;
-                for (String a : Bending.NAMES[i]) { g.drawTextWithShadow(textRenderer, a, x + 4, ty, 0xFFFFFF); ty += 10; }
-                ty += 4;
-                for (String pa : Bending.PASSIVES[i]) {
-                    for (var line : textRenderer.wrapLines(Text.literal("+ " + pa), w - 8)) { g.drawTextWithShadow(textRenderer, line, x + 4, ty, Bending.COLORS[i]); ty += 9; }
-                }
-            }
-            super.render(g, mx, my, delta);
         }
     }
 }

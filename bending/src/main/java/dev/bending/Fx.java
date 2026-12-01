@@ -125,13 +125,17 @@ final class Fx {
         return s.isSolidBlock(w, under) && !s.hasBlockEntity() && s.isFullCube(w, under) ? s : Blocks.STONE.getDefaultState();
     }
 
-    static List<LivingEntity> near(ServerPlayerEntity p, Box box) {
-        return p.getServerWorld().getEntitiesByClass(LivingEntity.class, box, e -> e != p && e.isAlive() && !e.isSpectator());
+    // Bosses (any LivingEntity) share these with players; only players scale with mastery.
+    static float size(LivingEntity e) { return e instanceof ServerPlayerEntity p ? Bending.size(p) : 1; }
+
+    static List<LivingEntity> near(LivingEntity p, Box box) {
+        return ((ServerWorld) p.getWorld()).getEntitiesByClass(LivingEntity.class, box, e -> e != p && e.isAlive() && !e.isSpectator());
     }
 
-    static void hurt(ServerPlayerEntity p, LivingEntity e, float dmg) {
+    static void hurt(LivingEntity p, LivingEntity e, float dmg) {
         e.timeUntilRegen = 0; // bending hits stack with each other instead of being swallowed by hurt immunity
-        e.damage(p.getDamageSources().playerAttack(p), dmg * Bending.strength(p));
+        if (p instanceof ServerPlayerEntity sp) e.damage(p.getDamageSources().playerAttack(sp), dmg * Bending.strength(sp));
+        else e.damage(p.getDamageSources().mobAttack(p), dmg);
     }
 
     static void push(Entity e, Vec3d v) {
@@ -144,12 +148,12 @@ final class Fx {
      * Moves a point from `start` along `dir`, `speed` blocks per tick for `life` ticks. `trail` draws it every half block.
      * `hit` is called once per living entity touched (radius `r`) and once with null when it hits a block; true stops it.
      */
-    static void bolt(ServerPlayerEntity p, Vec3d start, Vec3d dir, double speed, int life, double r,
+    static void bolt(LivingEntity p, Vec3d start, Vec3d dir, double speed, int life, double r,
                      Consumer<Vec3d> trail, BiPredicate<Vec3d, LivingEntity> hit) {
-        ServerWorld w = p.getServerWorld();
+        ServerWorld w = (ServerWorld) p.getWorld();
         Vec3d[] pos = {start};
         Set<LivingEntity> done = new HashSet<>();
-        double reach = r * Bending.size(p);
+        double reach = r * size(p);
         Bending.every(age -> {
             if (age >= life) return false;
             int steps = (int) Math.ceil(speed / 0.5);
@@ -209,10 +213,10 @@ final class Fx {
     }
 
     /** bolt() carrying a spinning block display along; it vanishes when the bolt ends. */
-    static void carry(ServerPlayerEntity p, BlockDisplayEntity d, float scale, Vec3d start, Vec3d dir, double speed, int life, double r,
+    static void carry(LivingEntity p, BlockDisplayEntity d, float scale, Vec3d start, Vec3d dir, double speed, int life, double r,
                       Consumer<Vec3d> trail, BiPredicate<Vec3d, LivingEntity> hit) {
         int[] spin = {0};
-        float big = scale * Bending.size(p);
+        float big = scale * size(p);
         bolt(p, start, dir, speed, life, r, at -> { d.setPosition(at); turn(d, spin[0]++ * 0.6f, big, 1); trail.accept(at); },
                 (at, e) -> { boolean stop = hit.test(at, e); if (stop || e == null) d.discard(); return stop; });
         Bending.later(life + 1, d::discard);

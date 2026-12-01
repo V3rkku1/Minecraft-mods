@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WPE",
+    "PTP",
+    "FPA"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "T": {
+      "item": "minecraft:totem_of_undying"
+    },
+    "W": {
+      "item": "bending:water_essence"
+    },
+    "E": {
+      "item": "bending:earth_essence"
+    },
+    "F": {
+      "item": "bending:fire_essence"
+    },
+    "A": {
+      "item": "bending:air_essence"
+    }
+  },
+  "result": {
+    "item": "bending:avatar_scroll"
+  }
+}
