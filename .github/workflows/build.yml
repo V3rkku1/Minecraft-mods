@@ -13,7 +13,7 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
-      - run: ./gradlew build && rm -f build/libs/*-sources.jar
+      - run: ./gradlew build && rm -f build/libs/*-sources.jar build/libs/*-api.jar
         working-directory: projecte
       # Every push publishes a downloadable release with the jar attached.
       - uses: softprops/action-gh-release@v2
