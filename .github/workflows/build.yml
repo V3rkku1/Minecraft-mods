@@ -13,10 +13,14 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
+      - run: ./gradlew build && rm -f build/libs/*-sources.jar
+        working-directory: projecte
       # Every push publishes a downloadable release with the jar attached.
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Lucky Token build ${{ github.run_number }} (${{ github.ref_name }})
+          name: Mods build ${{ github.run_number }} (${{ github.ref_name }})
           target_commitish: ${{ github.sha }}
-          files: build/libs/*.jar
+          files: |
+            build/libs/*.jar
+            projecte/build/libs/*.jar

@@ -31,8 +31,8 @@ public abstract class EntityNovaPrimed extends PrimedTnt {
 
 	protected abstract BlockRegistryObject<ProjectETNT, ?> getBlock();
 
-	@NotNull
 	@Override
+	@NotNull
 	public abstract EntityType<?> getType();
 
 	protected float getExplosionPower() {
@@ -41,11 +41,12 @@ public abstract class EntityNovaPrimed extends PrimedTnt {
 
 	@Override
 	protected void explode() {
+		//Run the Nova explosion instead of vanilla's 4.0F one. PrimedTnt#tick has already discarded
+		//us and checked for the logical server by the time this runs.
 		WorldHelper.createNovaExplosion(level(), this, getX(), getY(), getZ(), getExplosionPower());
 	}
 
-	@Override
-	public ItemStack getPickedResult(@NotNull HitResult target) {
+	public ItemStack asItemStack() {
 		return new ItemStack(getBlock());
 	}
 }

@@ -1,6 +1,5 @@
 package moze_intel.projecte.client.lang;
 
-import moze_intel.projecte.alchemy.Alchemy;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.config.PEConfigTranslations;
 import moze_intel.projecte.config.ProjectEConfig;
@@ -31,6 +30,7 @@ public class PELangProvider extends BaseLanguageProvider {
 		addCommands();
 		addConfigs();
 		addEMC();
+		addEMCManager();
 		addEntityTypes();
 		addTags();
 		addItems();
@@ -66,7 +66,6 @@ public class PELangProvider extends BaseLanguageProvider {
 		add(PEKeybind.EXTRA_FUNCTION, "Extra Function");
 		add(PEKeybind.FIRE_PROJECTILE, "Fire Projectile");
 		add(PEKeybind.MODE, "Change Mode");
-		add(PEKeybind.TRANSMUTATION_TABLET, "Transmutation Tablet");
 		add(PEKeybind.ALCHEMY_CLAP, "Clap Alchemy (reshape ground)");
 		add(PEKeybind.ALCHEMY_SPIKES, "Stone Spikes");
 		add(PEKeybind.ALCHEMY_BLADE, "Arm Blade");
@@ -77,7 +76,6 @@ public class PELangProvider extends BaseLanguageProvider {
 		add(PELang.WORLD_TRANSMUTE_DESCRIPTION, "Use item (%1$s) in world, hold %2$s while interacting for alternate output");
 		//Curios
 		add(PELang.CURIOS_KLEIN_STAR, "Klein Star");
-		add(PELang.CURIOS_TRANSMUTATION_TABLET, "Transmutation Tablet");
 		//Gem Armor
 		add(PELang.GEM_ENABLED, "ENABLED");
 		add(PELang.GEM_DISABLED, "DISABLED");
@@ -176,6 +174,48 @@ public class PELangProvider extends BaseLanguageProvider {
 		add(PEBlocks.DARK_MATTER_PEDESTAL, "Dark Matter Pedestal");
 	}
 
+	private void addEMCManager() {
+		add("key.projecte.emc_manager", "Open EMC Manager");
+		add("gui.projecte.emc_manager.title", "EMC Manager");
+		add("gui.projecte.emc_manager.held", "Held item");
+		add("gui.projecte.emc_manager.search", "Search name / item ID");
+		add("gui.projecte.emc_manager.value", "New EMC (positive integer)");
+		add("gui.projecte.emc_manager.save", "Save EMC");
+		add("gui.projecte.emc_manager.remove", "Remove");
+		add("gui.projecte.emc_manager.reset", "Reset");
+		add("gui.projecte.emc_manager.apply", "Apply");
+		add("gui.projecte.emc_manager.base_only", "Edits base items, not tags, enchantments or other component variants.");
+		add("gui.projecte.emc_manager.current", "Current EMC: %s");
+		add("gui.projecte.emc_manager.override", "Custom value: %s");
+		add("gui.projecte.emc_manager.default", "Default (no override)");
+		add("gui.projecte.emc_manager.remove_help", "Save a zero override to disable EMC for this base item after applying.");
+		add("gui.projecte.emc_manager.reset_help", "Remove this base item's override and let the mappers recalculate it. Tag and component overrides are unchanged.");
+		add("gui.projecte.emc_manager.apply_help", "Apply all saved changes, recalculate and synchronize EMC server-wide (may briefly pause the server). Requires set, remove and reset permissions.");
+		add("gui.projecte.emc_manager.confirm_remove", "Set the base EMC of %s to zero? Applying disables its EMC and may affect related recipes and learned knowledge.");
+		add("gui.projecte.emc_manager.confirm_reset", "Remove the base item override for %s? Applying will recalculate it from the remaining configuration and recipes.");
+		add("gui.projecte.emc_manager.confirm_close", "Close the manager? Unsaved input will be lost. Saved changes are retained, but pending changes still need Apply to take effect.");
+		add("gui.projecte.emc_manager.waiting", "Waiting for the server...");
+		add("gui.projecte.emc_manager.applying", "Recalculating server EMC, please wait...");
+		add("gui.projecte.emc_manager.pending", "Changes saved, not yet applied. Click Apply when editing is complete.");
+		add("gui.projecte.emc_manager.timeout", "Server response timed out. Select the item again to check its state before retrying an edit.");
+		add("gui.projecte.emc_manager.too_small", "Reduce GUI scale or enlarge the game window.");
+		add("gui.projecte.emc_manager.page", "%1$s / %2$s");
+		add("gui.projecte.emc_manager.no_results", "No matching items");
+		add("gui.projecte.emc_manager.unsupported", "This server does not support the EMC Manager. Update ProjectEF on the server.");
+		add("gui.projecte.emc_manager.status.ready", "Select an item to edit. Save, then click Apply.");
+		add("gui.projecte.emc_manager.status.saved", "Custom EMC saved.");
+		add("gui.projecte.emc_manager.status.applied", "EMC recalculated and synchronized to all players.");
+		add("gui.projecte.emc_manager.status.no_permission", "Missing ProjectE EMC management permission (OP level 2 by default).");
+		add("gui.projecte.emc_manager.status.invalid_item", "Invalid item: air and unregistered items cannot be edited.");
+		add("gui.projecte.emc_manager.status.invalid_value", "Enter an integer from 1 to 9223372036854775807. Use Remove to disable EMC.");
+		add("gui.projecte.emc_manager.status.conflict", "Another administrator changed this item. Its latest value is now shown; review it before saving again.");
+		add("gui.projecte.emc_manager.status.save_failed", "Save failed; the change was not written. Check server file permissions and logs.");
+		add("gui.projecte.emc_manager.status.remap_failed", "Recalculation failed; the previous EMC map was restored. Check server logs before retrying.");
+		add("gui.projecte.emc_manager.status.cooldown", "Too many requests. Wait before retrying; server-wide recalculations are at least 5 seconds apart.");
+		add("gui.projecte.emc_manager.status.not_ready", "Server EMC data is not ready. Try again shortly.");
+		add("gui.projecte.emc_manager.status.mapper_disabled", "The server has disabled the custom EMC mapper; changes cannot be applied.");
+	}
+
 	private void addCommands() {
 		add(PELang.CLEAR_KNOWLEDGE_NOTIFY, "Your transmutation knowledge was cleared by %1$s!");
 		add(PELang.CLEAR_KNOWLEDGE_SUCCESS, "Cleared knowledge for: %1$s");
@@ -267,7 +307,6 @@ public class PELangProvider extends BaseLanguageProvider {
 
 	private void addTags() {
 		add(PETags.Items.CURIOS_KLEIN_STAR, "Klein Stars");
-		add(PETags.Items.CURIOS_TRANSMUTATION_TABLET, "Transmutation Tablets");
 		add(PETags.Items.ALCHEMICAL_BAGS, "Alchemical Bags");
 		add(PETags.Items.COLLECTOR_FUEL, "Collector Fuels");
 		add(PETags.Items.DATA_COMPONENT_WHITELIST, "Data Component Whitelist");
@@ -346,10 +385,10 @@ public class PELangProvider extends BaseLanguageProvider {
 		add(PEItems.HARVEST_GODDESS_BAND, "Harvest Goddess Band");
 		add(PEItems.ARCHANGEL_SMITE, "Archangel's Smite");
 		add(PEItems.IGNITION_RING, "Ignition Ring");
-		add(Alchemy.CHALK.get(), "Chalk");
-		add(Alchemy.CRIMSON_STONE.get(), "Crimson Stone");
-		add(Alchemy.ARM_BLADE.get(), "Arm Blade");
-		add(Alchemy.CIRCLE.get(), "Transmutation Circle");
+		add("item.projecte.chalk", "Chalk");
+		add("item.projecte.crimson_stone", "Crimson Stone");
+		add("item.projecte.arm_blade", "Arm Blade");
+		add("block.projecte.transmutation_circle", "Transmutation Circle");
 		add(PEItems.BODY_STONE, "Body Stone");
 		add(PEItems.SOUL_STONE, "Soul Stone");
 		add(PEItems.MIND_STONE, "Mind Stone");

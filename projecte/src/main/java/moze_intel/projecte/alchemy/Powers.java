@@ -15,6 +15,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -39,8 +42,13 @@ public final class Powers {
 
 	static void tick(ServerLevel w) {
 		long now = w.getGameTime();
+		// A dropped arm blade turns back to nothing, so it can't be kept as a free sword.
+		if (now % 10 == 0) w.getEntities(EntityType.ITEM, e -> e.getItem().is(Alchemy.ARM_BLADE)).forEach(Entity::discard);
 		for (Timed t : new ArrayList<>(timers)) if (t.world() == w && now >= t.at()) { timers.remove(t); t.run().run(); }
 	}
+
+	/** Server stopped: drop timers (they hold worlds) and cooldowns. */
+	static void reset() { timers.clear(); ready.clear(); }
 
 	static void later(ServerLevel w, int ticks, Runnable r) { timers.add(new Timed(w, w.getGameTime() + ticks, r)); }
 
@@ -156,6 +164,8 @@ public final class Powers {
 		BlockPos feet = p.blockPosition();
 		BlockState ground = w.getBlockState(feet.below());
 		if (!canChange(p, feet.below())) return false;
+		// The pillar is new material: only plain stone and dirt are copied, anything else (ores, etc.) would be duplicated.
+		if (!ground.is(BlockTags.BASE_STONE_OVERWORLD) && !ground.is(BlockTags.DIRT) && !ground.is(BlockTags.SAND)) ground = Blocks.COBBLESTONE.defaultBlockState();
 		int h = 0;
 		while (h < 5 && w.getBlockState(feet.above(h + 2)).isAir() && w.mayInteract(p, feet.above(h))) h++;
 		if (h == 0) return false;
@@ -215,7 +225,7 @@ public final class Powers {
 	static boolean blade(ServerPlayer p) {
 		ItemStack hand = p.getMainHandItem();
 		if (hand.is(Alchemy.ARM_BLADE)) p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-		else if (hand.isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Alchemy.ARM_BLADE.get()));
+		else if (hand.isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Alchemy.ARM_BLADE));
 		else { Alchemy.say(p, "Empty your hand to transmute it into a blade.", ChatFormatting.YELLOW); return false; }
 		p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6f, 1.8f);
 		hands(p);

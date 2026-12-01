@@ -15,6 +15,7 @@ public enum PELang implements ILangEntry {
 	HIGH_ALCHEMIST("misc", "high_alchemist_joined"),
 	UPDATE_AVAILABLE("misc", "update.available"),
 	UPDATE_GET_IT("misc", "update.get_it"),
+	NOT_ENOUGH_EMC("misc", "not_enough_emc"),
 	BLACKLIST("misc", "blacklist"),
 	WHITELIST("misc", "whitelist"),
 	DENSITY_MODE_TARGET("misc", "mode_switch"),
@@ -77,7 +78,6 @@ public enum PELang implements ILangEntry {
 	WORLD_TRANSMUTE_DESCRIPTION("jei", "world_transmute.description"),
 	//Curios
 	CURIOS_KLEIN_STAR("curios.identifier.klein_star"),
-    CURIOS_TRANSMUTATION_TABLET("curios.identifier.transmutation_tablet"),
 	//Gem armor
 	GEM_ENABLED("gem", "enabled"),
 	GEM_DISABLED("gem", "disabled"),

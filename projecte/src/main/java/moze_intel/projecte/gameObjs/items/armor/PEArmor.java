@@ -1,15 +1,12 @@
 package moze_intel.projecte.gameObjs.items.armor;
 
-import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class PEArmor extends ArmorItem {
@@ -19,28 +16,13 @@ public abstract class PEArmor extends ArmorItem {
 	}
 
 	@Override
+	public int getEnchantmentValue() {
+		return 0;
+	}
+
+	@Override
 	public boolean isEnchantable(@NotNull ItemStack stack) {
 		return false;
-	}
-
-	@Override
-	public boolean isBookEnchantable(@NotNull ItemStack stack, @NotNull ItemStack book) {
-		return false;
-	}
-
-	@Override
-	public boolean isPrimaryItemFor(@NotNull ItemStack stack, @NotNull Holder<Enchantment> enchantment) {
-		return false;
-	}
-
-	@Override
-	public boolean supportsEnchantment(@NotNull ItemStack stack, @NotNull Holder<Enchantment> enchantment) {
-		return false;
-	}
-
-	@Override
-	public <T extends LivingEntity> int damageItem(@NotNull ItemStack stack, int amount, T entity, @NotNull Consumer<Item> onBroken) {
-		return 0;
 	}
 
 	/**
@@ -78,8 +60,8 @@ public abstract class PEArmor extends ArmorItem {
 		return 0;
 	}
 
-	protected static boolean isArmorSlot(int slot) {
-		return slot >= Inventory.INVENTORY_SIZE && slot < Inventory.INVENTORY_SIZE + 4;
+	protected boolean isEquipped(ItemStack stack, Player player) {
+		return player.getItemBySlot(type.getSlot()) == stack;
 	}
 
 	public record ReductionInfo(float percentReduced, float maxDamagedAbsorbed) {

@@ -1,52 +1,62 @@
 package moze_intel.projecte.utils;
 
-import com.google.common.collect.ImmutableBiMap;
+import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.platform.InputConstants;
+import moze_intel.projecte.network.PENetwork;
 import moze_intel.projecte.network.packets.to_server.KeyPressPKT;
 import moze_intel.projecte.utils.text.PELang;
 import moze_intel.projecte.utils.text.TextComponentUtil;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyModifier;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 public class ClientKeyHelper {
 
-	private static ImmutableBiMap<PEKeybind, KeyMapping> peToMc = ImmutableBiMap.of();
+	private static ImmutableMap<PEKeybind, KeyMapping> peToMc = ImmutableMap.of();
 
-	public static void registerKeyBindings(RegisterKeyMappingsEvent event) {
-		ImmutableBiMap.Builder<PEKeybind, KeyMapping> builder = ImmutableBiMap.builder();
-		addKeyBinding(event, builder, PEKeybind.HELMET_TOGGLE, KeyModifier.SHIFT, GLFW.GLFW_KEY_X);
-		addKeyBinding(event, builder, PEKeybind.BOOTS_TOGGLE, KeyModifier.NONE, GLFW.GLFW_KEY_X);
-		addKeyBinding(event, builder, PEKeybind.CHARGE, KeyModifier.NONE, GLFW.GLFW_KEY_V);
-		addKeyBinding(event, builder, PEKeybind.EXTRA_FUNCTION, KeyModifier.NONE, GLFW.GLFW_KEY_C);
-		addKeyBinding(event, builder, PEKeybind.FIRE_PROJECTILE, KeyModifier.NONE, GLFW.GLFW_KEY_R);
-		addKeyBinding(event, builder, PEKeybind.MODE, KeyModifier.NONE, GLFW.GLFW_KEY_G);
-		addKeyBinding(event, builder, PEKeybind.TRANSMUTATION_TABLET, KeyModifier.NONE, GLFW.GLFW_KEY_K);
-		// C and V are taken by ProjectE, so alchemy uses Z, B, N, J
-		addKeyBinding(event, builder, PEKeybind.ALCHEMY_CLAP, KeyModifier.NONE, GLFW.GLFW_KEY_Z);
-		addKeyBinding(event, builder, PEKeybind.ALCHEMY_SPIKES, KeyModifier.NONE, GLFW.GLFW_KEY_B);
-		addKeyBinding(event, builder, PEKeybind.ALCHEMY_BLADE, KeyModifier.NONE, GLFW.GLFW_KEY_N);
-		addKeyBinding(event, builder, PEKeybind.ALCHEMY_SPARKS, KeyModifier.NONE, GLFW.GLFW_KEY_J);
+	/**
+	 * Called by client mod initializer (stage 4) to register all ProjectEF key bindings.
+	 * Uses Fabric KeyBindingHelper instead of NeoForge RegisterKeyMappingsEvent.
+	 * KeyConflictContext and KeyModifier have been dropped — now uses pure vanilla KeyMapping.
+	 */
+	public static void registerKeyBindings() {
+		ImmutableMap.Builder<PEKeybind, KeyMapping> builder = ImmutableMap.builder();
+		//Fabric's vanilla KeyMapping has no modifier support and duplicate physical keys mask one another.
+		//Register one armor key and dispatch X/Shift+X as boots/helmet below, matching the NeoForge behavior.
+		KeyMapping armorToggle = registerKeyBinding(PEKeybind.BOOTS_TOGGLE, GLFW.GLFW_KEY_X);
+		builder.put(PEKeybind.HELMET_TOGGLE, armorToggle);
+		builder.put(PEKeybind.BOOTS_TOGGLE, armorToggle);
+		addKeyBinding(builder, PEKeybind.CHARGE, GLFW.GLFW_KEY_V);
+		addKeyBinding(builder, PEKeybind.EXTRA_FUNCTION, GLFW.GLFW_KEY_C);
+		addKeyBinding(builder, PEKeybind.FIRE_PROJECTILE, GLFW.GLFW_KEY_R);
+		addKeyBinding(builder, PEKeybind.MODE, GLFW.GLFW_KEY_G);
+		// X, V, C, R and G are taken by ProjectE, so alchemy uses Z, B, N, J
+		addKeyBinding(builder, PEKeybind.ALCHEMY_CLAP, GLFW.GLFW_KEY_Z);
+		addKeyBinding(builder, PEKeybind.ALCHEMY_SPIKES, GLFW.GLFW_KEY_B);
+		addKeyBinding(builder, PEKeybind.ALCHEMY_BLADE, GLFW.GLFW_KEY_N);
+		addKeyBinding(builder, PEKeybind.ALCHEMY_SPARKS, GLFW.GLFW_KEY_J);
 		peToMc = builder.build();
 	}
 
-	private static void addKeyBinding(RegisterKeyMappingsEvent event, ImmutableBiMap.Builder<PEKeybind, KeyMapping> builder, PEKeybind keyBind, KeyModifier modifier, int keyCode) {
-		KeyMapping keyMapping = new PEKeyMapping(keyBind, modifier, keyCode);
-		builder.put(keyBind, keyMapping);
-		event.register(keyMapping);
+	private static void addKeyBinding(ImmutableMap.Builder<PEKeybind, KeyMapping> builder, PEKeybind keyBind, int keyCode) {
+		builder.put(keyBind, registerKeyBinding(keyBind, keyCode));
+	}
+
+	private static KeyMapping registerKeyBinding(PEKeybind keyBind, int keyCode) {
+		KeyMapping keyMapping = new PEKeyMapping(keyBind, keyCode);
+		KeyBindingHelper.registerKeyBinding(keyMapping);
+		return keyMapping;
 	}
 
 	public static Component getKeyName(PEKeybind k) {
 		KeyMapping keyMapping = peToMc.get(k);
-		if (keyMapping == null) {
-			//Fallback to the translation key of the key's function
-			return TextComponentUtil.build(k);
+		Component keyName = keyMapping == null ? TextComponentUtil.build(k) : keyMapping.getTranslatedKeyMessage();
+		if (k == PEKeybind.HELMET_TOGGLE) {
+			return Component.translatable("key.keyboard.left.shift").append(" + ").append(keyName);
 		}
-		return keyMapping.getTranslatedKeyMessage();
+		return keyName;
 	}
 
 	private static class PEKeyMapping extends KeyMapping {
@@ -54,19 +64,19 @@ public class ClientKeyHelper {
 		private final PEKeybind keybind;
 		private boolean lastState;
 
-		PEKeyMapping(PEKeybind keybind, KeyModifier keyModifier, int keyCode) {
-			super(keybind.getTranslationKey(), KeyConflictContext.IN_GAME, keyModifier, InputConstants.Type.KEYSYM, keyCode, PELang.PROJECTE.getTranslationKey());
+		PEKeyMapping(PEKeybind keybind, int keyCode) {
+			super(keybind.getTranslationKey(), InputConstants.Type.KEYSYM, keyCode, PELang.PROJECTE.getTranslationKey());
 			this.keybind = keybind;
 		}
 
 		@Override
 		public void setDown(boolean value) {
 			super.setDown(value);
-			//Note: We check the state based on isDown instead of value, as the value may be wrong depending on the conflict context
 			boolean state = isDown();
 			if (state != lastState) {
 				if (state) {
-					PacketDistributor.sendToServer(new KeyPressPKT(keybind));
+					PEKeybind pressed = keybind == PEKeybind.BOOTS_TOGGLE && Screen.hasShiftDown() ? PEKeybind.HELMET_TOGGLE : keybind;
+					PENetwork.sendToServer(new KeyPressPKT(pressed));
 				}
 				lastState = state;
 			}

@@ -17,7 +17,6 @@ public enum PEKeybind implements IHasEnumNameTranslationKey {
 	EXTRA_FUNCTION,
 	FIRE_PROJECTILE,
 	MODE,
-    TRANSMUTATION_TABLET,
 	ALCHEMY_CLAP,
 	ALCHEMY_SPIKES,
 	ALCHEMY_BLADE,

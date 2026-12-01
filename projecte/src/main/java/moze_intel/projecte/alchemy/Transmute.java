@@ -1,6 +1,9 @@
 package moze_intel.projecte.alchemy;
 
+import java.math.BigInteger;
 import java.util.List;
+import moze_intel.projecte.api.capabilities.IKnowledgeProvider;
+import moze_intel.projecte.api.proxy.ITransmutationProxy;
 import moze_intel.projecte.api.proxy.IEMCProxy;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -33,15 +36,18 @@ final class Transmute {
 		long[] unit = new long[inputs.size()];
 		int[] count = new int[inputs.size()];
 		for (int i = 0; i < unit.length; i++) { unit[i] = IEMCProxy.INSTANCE.getValue(inputs.get(i).getItem()); count[i] = inputs.get(i).getItem().getCount(); }
-		boolean stone = Alchemy.useStone(p);
-		Exchange.Plan plan = Exchange.plan(unit, count, target, stone);
+		boolean stone = Alchemy.hasStone(p);
+		Exchange.Plan plan = Exchange.plan(unit, count, target, stone, sample.getMaxStackSize());
 		if (plan.made() == 0) {
 			long have = 0;
 			for (int i = 0; i < unit.length; i++) have += unit[i] * count[i] * (stone ? 2 : 1);
 			Alchemy.say(p, "Equal exchange: need " + target + " EMC, the circle holds " + have + ".", ChatFormatting.RED);
 			return;
 		}
+		if (stone) Alchemy.useStone(p); // only spend a charge when something is made
+		long spent = 0;
 		for (int i = 0; i < inputs.size(); i++) {
+			spent += unit[i] * plan.used()[i];
 			ItemStack s = inputs.get(i).getItem().copy();
 			s.shrink(plan.used()[i]);
 			if (s.isEmpty()) inputs.get(i).discard(); else inputs.get(i).setItem(s);
@@ -50,6 +56,14 @@ final class Transmute {
 		out.setDeltaMovement(0, 0.25, 0);
 		w.addFreshEntity(out);
 		flash(w, pos);
+		// Equal exchange: value left over from the last input goes to your ProjectE EMC instead of vanishing.
+		long change = spent - plan.made() * target;
+		if (!stone && change > 0) {
+			IKnowledgeProvider k = ITransmutationProxy.INSTANCE.getKnowledgeProviderFor(p.getUUID());
+			k.setEmc(k.getEmc().add(BigInteger.valueOf(change)));
+			k.syncEmc(p);
+			Alchemy.say(p, "Equal exchange: " + change + " EMC returned to you.", ChatFormatting.AQUA);
+		}
 		Alchemy.transmuted(p);
 	}
 
@@ -80,7 +94,7 @@ final class Transmute {
 		ItemStack d = diamond.getItem().copy();
 		d.shrink(1);
 		if (d.isEmpty()) diamond.discard(); else diamond.setItem(d);
-		w.addFreshEntity(new ItemEntity(w, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, new ItemStack(Alchemy.CRIMSON_STONE.get())));
+		w.addFreshEntity(new ItemEntity(w, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, new ItemStack(Alchemy.CRIMSON_STONE)));
 		w.sendParticles(ParticleTypes.CRIMSON_SPORE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 200, 2, 1, 2, 0.1);
 		flash(w, pos);
 		w.playSound(null, pos, SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.8f, 1.4f);

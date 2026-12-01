@@ -4,6 +4,7 @@ import com.google.common.base.Predicates;
 import java.util.function.Predicate;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.gameObjs.items.ItemPE;
+import moze_intel.projecte.gameObjs.registries.PEAttachmentTypes;
 import moze_intel.projecte.gameObjs.registries.PEItems;
 import moze_intel.projecte.utils.PlayerHelper;
 import net.minecraft.core.Holder;
@@ -14,14 +15,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.common.NeoForgeMod;
 
 public class InternalAbilities {
 
-	private static final AttributeModifier FLIGHT = new AttributeModifier(PECore.rl("flight"), 1, Operation.ADD_VALUE);
 	private static final AttributeModifier WATER_SPEED_BOOST = new AttributeModifier(PECore.rl("water_speed_boost"), 0.15, Operation.ADD_VALUE);
 	private static final AttributeModifier LAVA_SPEED_BOOST = new AttributeModifier(PECore.rl("lava_speed_boost"), 0.15, Operation.ADD_VALUE);
 
@@ -56,7 +56,7 @@ public class InternalAbilities {
 		if (!player.level().isClientSide) {
 			updateAttribute(player, Attributes.MOVEMENT_SPEED, WATER_SPEED_BOOST, applyWaterSpeed);
 			updateAttribute(player, Attributes.MOVEMENT_SPEED, LAVA_SPEED_BOOST, applyLavaSpeed);
-			updateAttribute(player, NeoForgeMod.CREATIVE_FLIGHT, FLIGHT, InternalAbilities::shouldPlayerFly);
+			updateFlight(player);
 		}
 	}
 
@@ -78,26 +78,51 @@ public class InternalAbilities {
 	}
 
 	private static boolean shouldPlayerFly(Player player) {
-		return PlayerHelper.checkHotbarCurios(player, (p, stack) -> stack.is(PEItems.SWIFTWOLF_RENDING_GALE) && ItemPE.hasEmc(p, stack, 64, true))
-			   //Note: Curios, and the offhand are handled by the attribute on the arcana ring. We want it to provide flight in other slots on the hotbar as well
-			   // so we have to do it here. We do this rather than only doing a hotbar curios check with no attribute, so that the tooltip shows it provides flight
-			   || PlayerHelper.checkHotbar(player, (p, stack) -> stack.is(PEItems.ARCANA_RING));
+		return PlayerHelper.checkHotbarCurios(player, (p, stack) ->
+				stack.is(PEItems.ARCANA_RING.get()) || (stack.is(PEItems.SWIFTWOLF_RENDING_GALE.get()) && ItemPE.hasEmc(p, stack, 64, true)));
+	}
+
+	/**
+	 * Replaces NeoForge CREATIVE_FLIGHT attribute management with direct mayfly control. As other mods (for example Avaritia's infinity armor) also directly grant
+	 * mayfly, we keep track of whether we are the ones that granted it, and only ever revoke flight that we granted.
+	 * Only sends an update packet when the ability actually changes.
+	 */
+	private static void updateFlight(Player player) {
+		// Never interfere with vanilla creative/spectator flight
+		if (player.isCreative() || player.isSpectator()) {
+			return;
+		}
+		Abilities abilities = player.getAbilities();
+		if (shouldPlayerFly(player)) {
+			if (!abilities.mayfly) {
+				abilities.mayfly = true;
+				player.setAttached(PEAttachmentTypes.GRANTED_FLIGHT, true);
+				player.onUpdateAbilities();
+			}
+		} else if (player.hasAttached(PEAttachmentTypes.GRANTED_FLIGHT)) {
+			player.removeAttached(PEAttachmentTypes.GRANTED_FLIGHT);
+			if (abilities.mayfly) {
+				abilities.mayfly = false;
+				abilities.flying = false;
+				player.onUpdateAbilities();
+			}
+		}
 	}
 
 	private static WalkOnType canWalkOnWater(Player player) {
-		if (PlayerHelper.checkHotbarCurios(player, (p, stack) -> stack.is(PEItems.EVERTIDE_AMULET))) {
+		if (PlayerHelper.checkHotbarCurios(player, (p, stack) -> stack.is(PEItems.EVERTIDE_AMULET.get()))) {
 			return WalkOnType.ABLE_WITH_SPEED;
 		}
 		ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
-		return !helmet.isEmpty() && helmet.is(PEItems.GEM_HELMET) ? WalkOnType.ABLE : WalkOnType.UNABLE;
+		return !helmet.isEmpty() && helmet.is(PEItems.GEM_HELMET.get()) ? WalkOnType.ABLE : WalkOnType.UNABLE;
 	}
 
 	private static WalkOnType canWalkOnLava(Player player) {
-		if (PlayerHelper.checkHotbarCurios(player, (p, stack) -> stack.is(PEItems.VOLCANITE_AMULET))) {
+		if (PlayerHelper.checkHotbarCurios(player, (p, stack) -> stack.is(PEItems.VOLCANITE_AMULET.get()))) {
 			return WalkOnType.ABLE_WITH_SPEED;
 		}
 		ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-		return !chestplate.isEmpty() && chestplate.is(PEItems.GEM_CHESTPLATE) ? WalkOnType.ABLE : WalkOnType.UNABLE;
+		return !chestplate.isEmpty() && chestplate.is(PEItems.GEM_CHESTPLATE.get()) ? WalkOnType.ABLE : WalkOnType.UNABLE;
 	}
 
 	private enum WalkOnType {

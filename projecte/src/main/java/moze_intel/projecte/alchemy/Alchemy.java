@@ -38,40 +38,32 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
 
 /** Circle Alchemy (Fullmetal Alchemist style): chalk circles, clap and combat alchemy, the Crimson Stone. Values come from ProjectE EMC. */
 public class Alchemy {
 	static final int UNLOCK = 25; // transmutations needed before alchemy works without a circle
 
-	static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(PECore.MODID);
-	static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PECore.MODID);
-	static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, PECore.MODID);
-
-	public static final DeferredBlock<CircleBlock> CIRCLE = BLOCKS.register("transmutation_circle", CircleBlock::new);
-	public static final DeferredItem<Chalk> CHALK = ITEMS.register("chalk", Chalk::new);
-	public static final DeferredItem<Item> CRIMSON_STONE = ITEMS.register("crimson_stone", () -> new Item(new Item.Properties().durability(100).rarity(Rarity.EPIC).fireResistant()));
-	public static final DeferredItem<ArmBlade> ARM_BLADE = ITEMS.register("arm_blade", ArmBlade::new);
+	public static final CircleBlock CIRCLE = Registry.register(BuiltInRegistries.BLOCK, PECore.rl("transmutation_circle"), new CircleBlock());
+	public static final Chalk CHALK = item("chalk", new Chalk());
+	public static final Item CRIMSON_STONE = item("crimson_stone", new Item(new Item.Properties().durability(100).rarity(Rarity.EPIC).fireResistant()));
+	public static final ArmBlade ARM_BLADE = item("arm_blade", new ArmBlade());
 	/** How many transmutations a player has done, kept through death. */
-	static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> LEARNED = ATTACHMENTS.register("alchemy_learned",
-			() -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
+	static final AttachmentType<Integer> LEARNED = AttachmentRegistry.<Integer>builder()
+			.initializer(() -> 0).persistent(Codec.INT).copyOnDeath().buildAndRegister(PECore.rl("alchemy_learned"));
 
-	public static void register(IEventBus modBus) {
-		BLOCKS.register(modBus);
-		ITEMS.register(modBus);
-		ATTACHMENTS.register(modBus);
-		NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, e -> {
-			if (e.getLevel() instanceof ServerLevel w) Powers.tick(w);
-		});
+	static <T extends Item> T item(String id, T item) { return Registry.register(BuiltInRegistries.ITEM, PECore.rl(id), item); }
+
+	/** Called from PECore.onInitialize; touching the class registers everything above. */
+	public static void register() {
+		ServerTickEvents.END_WORLD_TICK.register(Powers::tick);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> Powers.reset());
 	}
 
 	static void say(Player p, String msg, ChatFormatting c) { p.displayClientMessage(Component.literal(msg).withStyle(c), true); }
@@ -89,15 +81,17 @@ public class Alchemy {
 		return false;
 	}
 
+	static boolean hasStone(ServerPlayer p) { return p.getInventory().contains(s -> s.is(CRIMSON_STONE)); }
+
 	static boolean unlocked(ServerPlayer p) {
-		return count(p) >= UNLOCK || p.isCreative() || p.getInventory().contains(s -> s.is(CRIMSON_STONE));
+		return count(p) >= UNLOCK || p.isCreative() || hasStone(p);
 	}
 
-	static int count(ServerPlayer p) { return p.getData(LEARNED); }
+	static int count(ServerPlayer p) { return p.getAttachedOrCreate(LEARNED); }
 
 	static void transmuted(ServerPlayer p) {
 		int n = count(p) + 1;
-		p.setData(LEARNED, n);
+		p.setAttached(LEARNED, n);
 		if (n == UNLOCK) {
 			p.sendSystemMessage(Component.literal("You understand the flow now. Clap alchemy and combat alchemy unlocked: see Controls for the keys.")
 					.withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
@@ -169,13 +163,13 @@ public class Alchemy {
 			if (ctx.getClickedFace() != Direction.UP) return InteractionResult.PASS;
 			for (int i = 0; i < 9; i++) {
 				BlockPos q = c.offset(CircleBlock.offset(i));
-				if (!w.getBlockState(q).canBeReplaced() || !CIRCLE.get().defaultBlockState().canSurvive(w, q)) {
+				if (!w.getBlockState(q).canBeReplaced() || !CIRCLE.defaultBlockState().canSurvive(w, q)) {
 					if (ctx.getPlayer() != null && !w.isClientSide) say(ctx.getPlayer(), "A circle needs a flat, empty 3x3 area.", ChatFormatting.YELLOW);
 					return InteractionResult.FAIL;
 				}
 			}
 			if (w instanceof ServerLevel sw) {
-				for (int i = 0; i < 9; i++) w.setBlockAndUpdate(c.offset(CircleBlock.offset(i)), CIRCLE.get().defaultBlockState().setValue(CircleBlock.PART, i));
+				for (int i = 0; i < 9; i++) w.setBlockAndUpdate(c.offset(CircleBlock.offset(i)), CIRCLE.defaultBlockState().setValue(CircleBlock.PART, i));
 				w.playSound(null, c, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 1, 1.4f);
 				Arcs.burst(sw, Vec3.atBottomCenterOf(c).add(0, 0.2, 0), 2, 3);
 				if (ctx.getPlayer() != null) ctx.getItemInHand().hurtAndBreak(1, ctx.getPlayer(), LivingEntity.getSlotForHand(ctx.getHand()));

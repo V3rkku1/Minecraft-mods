@@ -8,6 +8,7 @@ out/
 
 # Gradle
 .gradle
+.gradle-home/
 build/
 run/
 logs/
@@ -34,6 +35,29 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+*.stackdump
 
 # Mac crap
 .DS_Store
+
+# Local notes and tooling (shared docs/ and scripts/ are tracked)
+/docs/local/
+/docs/plans/
+/docs/superpowers/
+/scripts/local/
+# Legacy local check script; review before adding it to the supported checks
+/scripts/verify-fabric-runtime-regressions.sh
+CLAUDE.md
+FABRIC_PORTING_CONTRACT.md
+AGENTS.md
+.claude/
+
+# Local logs, experiments, and extracted dependencies
+*.log
+/log/
+/dev/
+trinkets-refmap.json
+trinkets.accesswidener
+trinkets.mixins.json
+LICENSE_trinkets
+/trinkets/

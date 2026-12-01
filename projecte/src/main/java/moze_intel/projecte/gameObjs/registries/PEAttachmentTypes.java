@@ -3,46 +3,50 @@ package moze_intel.projecte.gameObjs.registries;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.ints.Int2ObjectFunction;
 import moze_intel.projecte.PECore;
-import moze_intel.projecte.gameObjs.registration.PEDeferredHolder;
-import moze_intel.projecte.gameObjs.registration.PEDeferredRegister;
+import moze_intel.projecte.api.item_handlers.IItemHandler;
+import moze_intel.projecte.api.item_handlers.IItemHandlerModifiable;
 import moze_intel.projecte.impl.capability.AlchBagImpl.AlchemicalBagAttachment;
 import moze_intel.projecte.impl.capability.KnowledgeImpl.KnowledgeAttachment;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public class PEAttachmentTypes {
 
 	private PEAttachmentTypes() {
 	}
 
-	public static final PEDeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = new PEDeferredRegister<>(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, PECore.MODID);
+	public static final AttachmentType<AlchemicalBagAttachment> ALCHEMICAL_BAGS = AttachmentRegistry.<AlchemicalBagAttachment>builder()
+			.initializer(AlchemicalBagAttachment::new)
+			.persistent(AlchemicalBagAttachment.CODEC)
+			.copyOnDeath()
+			.buildAndRegister(PECore.rl("alchemical_bags"));
 
-	public static final PEDeferredHolder<AttachmentType<?>, AttachmentType<AlchemicalBagAttachment>> ALCHEMICAL_BAGS = ATTACHMENT_TYPES.register("alchemical_bags",
-			() -> AttachmentType.builder(AlchemicalBagAttachment::new)
-					.serialize(AlchemicalBagAttachment.CODEC)
-					.copyHandler(AlchemicalBagAttachment::copy)
-					.copyOnDeath()
-					.build()
-	);
+	public static final AttachmentType<KnowledgeAttachment> KNOWLEDGE = AttachmentRegistry.<KnowledgeAttachment>builder()
+			.initializer(KnowledgeAttachment::new)
+			.persistent(KnowledgeAttachment.CODEC)
+			.copyOnDeath()
+			.buildAndRegister(PECore.rl("knowledge"));
 
-	public static final PEDeferredHolder<AttachmentType<?>, AttachmentType<KnowledgeAttachment>> KNOWLEDGE = ATTACHMENT_TYPES.register("knowledge",
-			() -> AttachmentType.builder(KnowledgeAttachment::new)
-					.serialize(KnowledgeAttachment.CODEC)
-					.copyHandler(KnowledgeAttachment::copy)
-					.copyOnDeath()
-					.build()
-	);
+	public static final AttachmentType<Boolean> GEM_ARMOR_STATE = AttachmentRegistry.<Boolean>builder()
+			.initializer(() -> false)
+			.persistent(Codec.BOOL)
+			.copyOnDeath()
+			.buildAndRegister(PECore.rl("gem_armor_state"));
 
-	public static final PEDeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> GEM_ARMOR_STATE = ATTACHMENT_TYPES.register("gem_armor_state",
-			() -> AttachmentType.builder(holder -> false)
-					.serialize(Codec.BOOL, val -> val)
-					.copyHandler((attachment, holder, provider) -> attachment ? true : null)
-					.copyOnDeath()
-					.build()
-	);
+	/**
+	 * Only attached while ProjectEF is the one that granted the player flight. Persistent as vanilla also persists {@link net.minecraft.world.entity.player.Abilities#mayfly}.
+	 */
+	public static final AttachmentType<Boolean> GRANTED_FLIGHT = AttachmentRegistry.<Boolean>builder()
+			.persistent(Codec.BOOL)
+			.buildAndRegister(PECore.rl("granted_flight"));
+
+	/**
+	 * Ensures the attachment types are registered. Attachment registration happens in the static initializers above, this method just provides an explicit trigger
+	 * point during mod construction.
+	 */
+	public static void init() {
+	}
 
 	public static <HANDLER extends IItemHandlerModifiable> HANDLER copyHandler(IItemHandler handler, Int2ObjectFunction<HANDLER> handlerCreator) {
 		int slots = handler.getSlots();

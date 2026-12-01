@@ -2,10 +2,11 @@ package moze_intel.projecte.events;
 
 import java.util.EnumSet;
 import java.util.Set;
-import moze_intel.projecte.PECore;
 import moze_intel.projecte.api.capabilities.IAlchBagProvider;
 import moze_intel.projecte.api.capabilities.PECapabilities;
 import moze_intel.projecte.api.capabilities.item.IAlchBagItem;
+import moze_intel.projecte.api.item_handlers.ContainerItemHandler;
+import moze_intel.projecte.api.item_handlers.IItemHandler;
 import moze_intel.projecte.gameObjs.container.AlchBagContainer;
 import moze_intel.projecte.gameObjs.items.AlchemicalBag;
 import moze_intel.projecte.gameObjs.items.IFireProtector;
@@ -15,26 +16,21 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.items.IItemHandler;
 
-@EventBusSubscriber(modid = PECore.MODID)
 public class TickEvents {
 
-	@SubscribeEvent
-	public static void playerTick(PlayerTickEvent.Post event) {
-		Player player = event.getEntity();
-		IAlchBagProvider provider = player.getCapability(PECapabilities.ALCH_BAG_CAPABILITY);
+	/**
+	 * Runs at the end of every player tick (both sides), called from the player tick mixin.
+	 */
+	public static void playerTick(Player player) {
+		IAlchBagProvider provider = PECapabilities.ALCH_BAG_CAPABILITY.find(player);
 		if (provider != null) {
 			Set<DyeColor> colorsChanged = EnumSet.noneOf(DyeColor.class);
 			for (DyeColor color : getBagColorsPresent(player)) {
 				IItemHandler inv = provider.getBag(color);
 				for (int i = 0, slots = inv.getSlots(); i < slots; i++) {
 					ItemStack current = inv.getStackInSlot(i);
-					IAlchBagItem alchBagItem = current.getCapability(PECapabilities.ALCH_BAG_ITEM_CAPABILITY);
+					IAlchBagItem alchBagItem = PECapabilities.ALCH_BAG_ITEM_CAPABILITY.find(current);
 					if (alchBagItem != null && alchBagItem.updateInAlchBag(inv, player, current)) {
 						colorsChanged.add(color);
 					}
@@ -70,13 +66,11 @@ public class TickEvents {
 
 	private static Set<DyeColor> getBagColorsPresent(Player player) {
 		Set<DyeColor> bagsPresent = EnumSet.noneOf(DyeColor.class);
-		IItemHandler inv = player.getCapability(ItemHandler.ENTITY);
-		if (inv != null) {
-			for (int i = 0, slots = inv.getSlots(); i < slots; i++) {
-				ItemStack stack = inv.getStackInSlot(i);
-				if (!stack.isEmpty() && stack.getItem() instanceof AlchemicalBag bag) {
-					bagsPresent.add(bag.color);
-				}
+		IItemHandler inv = new ContainerItemHandler(player.getInventory());
+		for (int i = 0, slots = inv.getSlots(); i < slots; i++) {
+			ItemStack stack = inv.getStackInSlot(i);
+			if (!stack.isEmpty() && stack.getItem() instanceof AlchemicalBag bag) {
+				bagsPresent.add(bag.color);
 			}
 		}
 		return bagsPresent;
