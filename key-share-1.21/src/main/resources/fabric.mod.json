@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "keyshare",
+  "version": "${version}",
+  "name": "Key Share",
+  "description": "When several controls are bound to the same key, all of them work instead of only one.",
+  "authors": ["V3rkku1"],
+  "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
+  "license": "MIT",
+  "icon": "assets/keyshare/icon.png",
+  "environment": "client",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.21.1",
+    "java": ">=21"
+  },
+  "mixins": ["keyshare.mixins.json"]
+}

@@ -18,7 +18,7 @@ Thirteen separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; ins
 | [Origin Extension](#origin-extension) | `origin-extension-*.jar` | server + clients | Origins, Pehkui |
 | [Money](#money) | `money-*.jar` | server + clients | |
 | [Circle Alchemy](#circle-alchemy) | `circle-alchemy-*.jar` | server + clients | |
-| [Key Share](#key-share) | `key-share-*.jar` | client | |
+| [Key Share](#key-share) | `key-share-*.jar` (1.20.1), `key-share-1.21-*.jar` (1.21.1) | client | |
 | [Weed Farm](#weed-farm) | `weed-farm-*.jar` | server + clients | |
 | [Elemental Bending](#elemental-bending) | `bending-*.jar` (1.20.1), `bending-1.21-*.jar` (1.21.1) | server + clients | |
 | [Casino](#casino) | `casino-*.jar` | server + clients | [Money](#money) |
@@ -211,7 +211,7 @@ Folder `circle-alchemy/`. Install on the server/host and every client (needs Fab
 
 # Key Share
 
-Folder `key-share/`. Client only, needs nothing else. In vanilla Minecraft, when two controls are bound to the same key only one of them works (the Controls screen shows them in red). With Key Share every control on that key works: pressing it triggers all of them, so mods that picked the same default key no longer break each other. Rebind keys in Controls as usual if you don't want two actions on one key.
+Folder `key-share/` (Minecraft 1.20.1) and `key-share-1.21/` (Minecraft 1.21.1). Client only, needs nothing else. In vanilla Minecraft, when two controls are bound to the same key only one of them works (the Controls screen shows them in red). With Key Share every control on that key works: pressing it triggers all of them, so mods that picked the same default key no longer break each other. Rebind keys in Controls as usual if you don't want two actions on one key.
 
 # Weed Farm
 
