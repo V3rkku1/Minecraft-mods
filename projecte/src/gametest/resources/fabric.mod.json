@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "projecte_gametest",
+  "version": "1.0.0",
+  "name": "ProjectE Alchemy tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["moze_intel.projecte.alchemy.AlchemyGameTests"],
+    "client": ["moze_intel.projecte.alchemy.Showcase"]
+  },
+  "depends": { "projecte": "*", "fabric-api": "*" }
+}

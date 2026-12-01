@@ -41,7 +41,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.NotNull;
@@ -63,6 +66,12 @@ public class Alchemy {
 	/** Called from PECore.onInitialize; touching the class registers everything above. */
 	public static void register() {
 		ServerTickEvents.END_WORLD_TICK.register(Powers::tick);
+		// A dropped arm blade turns back to nothing the moment it hits the world (before a hopper can grab it).
+		ServerEntityEvents.ENTITY_LOAD.register((e, w) -> {
+			if (e instanceof ItemEntity i && i.getItem().is(ARM_BLADE)) Powers.later(w, 1, i::discard); // not during the load itself
+		});
+		// The blade can't be handed to item frames, armor stands, allays and the like.
+		UseEntityCallback.EVENT.register((p, w, hand, e, hit) -> p.getItemInHand(hand).is(ARM_BLADE) ? InteractionResult.FAIL : InteractionResult.PASS);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> Powers.reset());
 	}
 

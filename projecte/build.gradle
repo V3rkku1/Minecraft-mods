@@ -17,8 +17,6 @@ plugins {
 
 tasks.named('wrapper', Wrapper) {
     //Define wrapper values here so as to not have to always do so when updating gradlew.properties
-    //Note: Gradle distribution is downloaded from the Tencent mirror for better speeds in China;
-    // setting distributionUrl directly (instead of gradleVersion) keeps the mirror after './gradlew wrapper' regenerations
     distributionUrl = 'https://services.gradle.org/distributions/gradle-8.12.1-all.zip'
 }
 
@@ -59,9 +57,16 @@ sourceSets {
     //Note: The datagen source set is not compiled during the Fabric port; its generated output above is
     // shipped as-is. Porting datagen to Fabric Data Generation API is tracked in FABRIC_PORT_PLAN.md
     test {
-        //The test source set is disabled during the Fabric port (depended on the NeoForge test framework)
-        java.srcDirs = []
+        //The old tests depend on the NeoForge test framework; only the plain alchemy unit tests run here
+        java {
+            include 'moze_intel/projecte/alchemy/**'
+        }
         resources.srcDirs = []
+    }
+    //In-game tests (GameTest server + a client screenshot run). Dev only, never in the released jar.
+    gametest {
+        compileClasspath += main.compileClasspath + main.output + api.output
+        runtimeClasspath += main.runtimeClasspath + main.output + api.output
     }
 }
 
@@ -95,6 +100,9 @@ loom {
             sourceSet(sourceSets.main)
             sourceSet(sourceSets.api)
         }
+        projecte_gametest {
+            sourceSet(sourceSets.gametest)
+        }
     }
 
     runs {
@@ -125,6 +133,24 @@ loom {
             server()
             configName = 'Fabric Server'
             programArg('--nogui')
+        }
+        //./gradlew runGametest: runs every @GameTest in src/gametest on a headless server, exits non-zero on failure
+        gametest {
+            server()
+            configName = 'Alchemy GameTest'
+            source(sourceSets.gametest)
+            property('fabric-api.gametest')
+            property('fabric-api.gametest.report-file', "${project.layout.buildDirectory.get()}/gametest/junit.xml")
+            runDir('build/gametest')
+        }
+        //xvfb-run ./gradlew runShowcase: opens a world, sets up an alchemy scene and saves screenshots, then quits
+        showcase {
+            client()
+            configName = 'Alchemy Showcase'
+            source(sourceSets.gametest)
+            property('projecte.showcase')
+            programArgs('--quickPlaySingleplayer', 'showcase')
+            runDir('build/showcase')
         }
     }
 }
@@ -171,7 +197,14 @@ repositories { RepositoryHandler handler ->
     exclusiveRepo(handler, 'https://jitpack.io', 'com.github.Towdium')//PinIn
 }
 
+test {
+    useJUnitPlatform()
+}
+
 dependencies {
+    testImplementation(platform("org.junit:junit-bom:${junit_version}"))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
     minecraft("com.mojang:minecraft:${minecraft_version}")
     mappings(loom.layered {
         officialMojangMappings()

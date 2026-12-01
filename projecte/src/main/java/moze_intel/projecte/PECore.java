@@ -37,7 +37,6 @@ import moze_intel.projecte.impl.capability.KnowledgeImpl;
 import moze_intel.projecte.integration.IntegrationHelper;
 import moze_intel.projecte.network.PENetwork;
 import moze_intel.projecte.network.PacketHandler;
-import moze_intel.projecte.network.ThreadCheckUpdate;
 import moze_intel.projecte.network.commands.EMCCMD;
 import moze_intel.projecte.network.commands.KnowledgeCMD;
 import moze_intel.projecte.network.commands.RemoveEmcCMD;
@@ -49,7 +48,6 @@ import moze_intel.projecte.network.packets.to_client.SyncFuelMapperPKT;
 import moze_intel.projecte.network.packets.to_client.SyncWorldTransmutations;
 import moze_intel.projecte.utils.WorldHelper;
 import moze_intel.projecte.world_transmutation.WorldTransmutationManager;
-import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -226,9 +224,7 @@ public class PECore implements ModInitializer {
 
 	private void commonSetup() {
 		registerFurnaceFuels();
-		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
-			new ThreadCheckUpdate().start();
-		}
+		// Update check skipped: this fork is not released upstream, so upstream versions would always look newer.
 		EMCMappingHandler.loadMappers();
 
 		//Match the NeoForge version, which only overrides getFlammability (= vanilla burnOdds) with 100

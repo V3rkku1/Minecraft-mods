@@ -16,9 +16,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -42,8 +41,12 @@ public final class Powers {
 
 	static void tick(ServerLevel w) {
 		long now = w.getGameTime();
-		// A dropped arm blade turns back to nothing, so it can't be kept as a free sword.
-		if (now % 10 == 0) w.getEntities(EntityType.ITEM, e -> e.getItem().is(Alchemy.ARM_BLADE)).forEach(Entity::discard);
+		// The arm blade only exists in your own inventory: blades put into an open container (chest, anvil...) vanish.
+		for (ServerPlayer p : w.players()) {
+			if (p.containerMenu == p.inventoryMenu) continue;
+			for (Slot s : p.containerMenu.slots)
+				if (s.container != p.getInventory() && s.getItem().is(Alchemy.ARM_BLADE)) s.set(ItemStack.EMPTY);
+		}
 		for (Timed t : new ArrayList<>(timers)) if (t.world() == w && now >= t.at()) { timers.remove(t); t.run().run(); }
 	}
 
