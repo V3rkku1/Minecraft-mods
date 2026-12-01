@@ -1,0 +1,353 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import moze_intel.projecte.UpdateJson
+
+import java.util.function.Consumer
+
+plugins {
+    id('java')
+    id('eclipse')
+    id('idea')
+    id('maven-publish')
+    // https://fabricmc.net/develop/
+    // Note: Loom 1.10.x is published under the legacy 'fabric-loom' plugin id
+    // (the 'net.fabricmc.fabric-loom' id only exists for newer Loom versions that require Gradle 8.13+)
+    id('fabric-loom') version("${loom_version}")
+}
+
+tasks.named('wrapper', Wrapper) {
+    //Define wrapper values here so as to not have to always do so when updating gradlew.properties
+    distributionUrl = 'https://services.gradle.org/distributions/gradle-8.12.1-all.zip'
+}
+
+defaultTasks 'build'
+
+idea {
+    module {
+        //Exclude directories from being managed
+        for (String excludeDirName in ["run", "out", "logs", "gradle"]) {
+            excludeDirs.add(new File(projectDir, excludeDirName))
+        }
+    }
+}
+
+version = "${projecte_version}"
+group = "moze_intel.projecte"
+project.base.archivesName = "ProjectEF-${minecraft_version}-PE${projecte_version}"
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    archiveVersion.set("")
+}
+
+sourceSets {
+    api {
+        //The API has no resources
+        resources.srcDirs = []
+    }
+    main {
+        resources {
+            //Add the generated main module resources
+            srcDirs += 'src/datagen/generated'
+            //But exclude the cache of the generated data from what gets built
+            exclude '.cache'
+        }
+        compileClasspath += api.output
+        runtimeClasspath += api.output
+    }
+    //Note: The datagen source set is not compiled during the Fabric port; its generated output above is
+    // shipped as-is. Porting datagen to Fabric Data Generation API is tracked in FABRIC_PORT_PLAN.md
+    test {
+        //The old tests depend on the NeoForge test framework; only the plain alchemy unit tests run here
+        java {
+            include 'moze_intel/projecte/alchemy/**'
+        }
+        resources.srcDirs = []
+    }
+    //In-game tests (GameTest server + a client screenshot run). Dev only, never in the released jar.
+    gametest {
+        compileClasspath += main.compileClasspath + main.output + api.output
+        runtimeClasspath += main.runtimeClasspath + main.output + api.output
+    }
+}
+
+configurations { configContainer ->
+    //Make sure all our sub source set stuff extends the proper base configurations so that
+    // they can see all the dependencies we have in dependencies, including Minecraft
+    extendConfigurations(implementation, apiImplementation)
+    extendConfigurations(compileOnly, apiCompileOnly)
+    extendConfigurations(runtimeOnly, apiRuntimeOnly)
+}
+
+static void extendConfigurations(Configuration base, Configuration... configurations) {
+    for (def configuration : configurations) {
+        configuration.extendsFrom(base)
+    }
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
+        vendor.set(JvmVendorSpec.JETBRAINS)
+    }
+    withSourcesJar()
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/projecte.accesswidener')
+
+    mods {
+        projecte {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.api)
+        }
+        projecte_gametest {
+            sourceSet(sourceSets.gametest)
+        }
+    }
+
+    runs {
+        configureEach {
+            if (project.hasProperty('forge_force_ansi')) {
+                //Force ansi if declared as a gradle variable, as the auto detection doesn't detect IntelliJ properly
+                // or eclipse's plugin that adds support for ansi escape in console
+                property('terminal.ansi', (String) project.property('forge_force_ansi'))
+            }
+            property('projecte.skip_top', 'true')
+
+            //if the selected toolchain is a JBR, enable DCEVM
+            if (javaToolchains.launcherFor(java.toolchain).map { it.metadata.vendor }.getOrElse('').contains('JetBrains')) {
+                vmArgs('-XX:+IgnoreUnrecognizedVMOptions', '-XX:+AllowEnhancedClassRedefinition')
+            }
+        }
+        client {
+            client()
+            configName = 'Fabric Client'
+        }
+        clientAlt {
+            client()
+            configName = 'Fabric Client Alt'
+            // Force a different username for testing multiplayer interactions
+            programArgs('--username', 'AltDev')
+        }
+        server {
+            server()
+            configName = 'Fabric Server'
+            programArg('--nogui')
+        }
+        //./gradlew runGametest: runs every @GameTest in src/gametest on a headless server, exits non-zero on failure
+        gametest {
+            server()
+            configName = 'Alchemy GameTest'
+            source(sourceSets.gametest)
+            property('fabric-api.gametest')
+            property('fabric-api.gametest.report-file', "${project.layout.buildDirectory.get()}/gametest/junit.xml")
+            runDir('build/gametest')
+        }
+        //xvfb-run ./gradlew runShowcase: opens a world, sets up an alchemy scene and saves screenshots, then quits
+        showcase {
+            client()
+            configName = 'Alchemy Showcase'
+            source(sourceSets.gametest)
+            property('projecte.showcase')
+            runDir('build/showcase')
+        }
+    }
+}
+
+//Give the api source set access to the Minecraft/Fabric/mod dependencies of the main compile classpath.
+//Note: We use the configuration (dependencies only) instead of sourceSets.main.compileClasspath, as the latter
+// also contains api.output (added above), which would create a circular task dependency compileApiJava -> apiClasses
+sourceSets.api.compileClasspath += configurations.compileClasspath
+
+static void exclusiveRepo(RepositoryHandler handler, String url, String... groups) {
+    exclusiveRepo(handler, url, filter -> {
+        for (def group : groups) {
+            filter.includeGroup(group)
+        }
+    })
+}
+
+static void exclusiveRepo(RepositoryHandler handler, String url, Consumer<InclusiveRepositoryContentDescriptor> filterSetup) {
+    handler.exclusiveContent {
+        it.forRepositories(handler.maven {
+            setUrl(url)
+        })
+        it.filter { f -> filterSetup.accept(f) }
+    }
+}
+
+repositories { RepositoryHandler handler ->
+    mavenCentral()
+    exclusiveRepo(handler, 'https://maven.parchmentmc.org', filter -> {
+        filter.includeGroupAndSubgroups('org.parchmentmc')
+    })
+    exclusiveRepo(handler, 'https://maven.blamejared.com', 'mezz.jei')
+    exclusiveRepo(handler, 'https://maven.terraformersmc.com/', 'dev.emi')
+    exclusiveRepo(handler, 'https://maven.shedaniel.me/', 'me.shedaniel', 'me.shedaniel.cloth')
+    exclusiveRepo(handler, 'https://maven.architectury.dev/', 'dev.architectury')
+    exclusiveRepo(handler, 'https://maven.ladysnake.org/releases', filter -> {
+        filter.includeGroupAndSubgroups('org.ladysnake')
+    })
+    exclusiveRepo(handler, 'https://maven2.bai.lol', 'lol.bai', 'mcp.mobius.waila')//WTHIT
+    exclusiveRepo(handler, 'https://api.modrinth.com/maven', 'maven.modrinth')//Jade, Trinkets
+    exclusiveRepo(handler, 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/', filter -> {
+        filter.includeGroupAndSubgroups('fuzs.forgeconfigapiport')
+    })
+    exclusiveRepo(handler, 'https://jitpack.io', 'com.github.Towdium')//PinIn
+}
+
+test {
+    useJUnitPlatform()
+}
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:${junit_version}"))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+    minecraft("com.mojang:minecraft:${minecraft_version}")
+    mappings(loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft_version}:${parchment_version}@zip")
+    })
+    modImplementation("net.fabricmc:fabric-loader:${loader_version}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+
+    //Java 21 no longer bundles JSR305 annotations
+    compileOnly("com.google.code.findbugs:jsr305:3.0.2")
+
+    //Forge Config API Port keeps the NeoForge ModConfigSpec API available on Fabric; shipped via jar-in-jar
+    include(modImplementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcap_version}"))
+    //Permission node support (falls back to vanilla op levels when no permission mod is present); shipped via jar-in-jar
+    include(modImplementation("me.lucko:fabric-permissions-api:${permissions_api_version}"))
+    //Math library used by the EMC solver; nested jar instead of shading (Fabric loads nested libraries fine)
+    include(implementation("org.apache.commons:commons-math3:3.6.1"))
+    //Pinyin matching for the transmutation table search; nested jar (same artifact JECh nests, so Fabric Loader dedupes the two copies)
+    include(implementation("com.github.Towdium:PinIn:${pinin_version}"))
+
+    modCompileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}")
+    if (recipe_viewer == 'jei' || recipe_viewer == 'hybrid') {
+        modLocalRuntime("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}")
+    }
+
+    modCompileOnly("dev.emi:emi-fabric:${emi_version}+${minecraft_version}:api")
+    if (recipe_viewer == 'emi' || recipe_viewer == 'hybrid') {
+        modLocalRuntime("dev.emi:emi-fabric:${emi_version}+${minecraft_version}")
+    }
+
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}")
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}")
+    if (recipe_viewer == 'rei') {
+        modLocalRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}")
+    }
+
+    modCompileOnly("maven.modrinth:jade:${jade_version}")
+    modCompileOnly("mcp.mobius.waila:wthit-api:fabric-${wthit_version}")
+
+    modCompileOnly("maven.modrinth:trinkets:${trinkets_version}")
+    modCompileOnly("org.ladysnake.cardinal-components-api:cardinal-components-base:${cca_version}")
+    modCompileOnly("org.ladysnake.cardinal-components-api:cardinal-components-entity:${cca_version}")
+    //Trinkets is not loaded in dev runs: it needs Cardinal Components, whose sync packet disconnects GameTest players
+}
+
+//Set the various variables/settings for the different process resources tasks
+tasks.named('processResources', ProcessResources) {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    def versionProperties = ["version"             : projecte_version,
+                             "minecraft_version"   : minecraft_version_range,
+                             "loader_version_range": loader_version_range,
+                             "fcap_version_range"  : fcap_version_range]
+    inputs.properties(versionProperties)
+    filesMatching('fabric.mod.json') {
+        expand versionProperties
+    }
+    //Reference file kept from the NeoForge branch until the access widener conversion is fully validated
+    exclude('META-INF/accesstransformer.cfg')
+    def files = fileTree(dir: outputs.files.asPath, includes: ['**/*.json', '**/*.mcmeta'])
+    doLast {
+        for (def file : files) {
+            file.text = JsonOutput.toJson(new JsonSlurper().parse(file))
+        }
+    }
+}
+
+def getManifestAttributes() {
+    return [
+            "Specification-Title"     : "ProjectEF",
+            "Specification-Vendor"    : "ProjectEF",
+            "Specification-Version"   : "${project.projecte_version}",
+            "Implementation-Title"    : "ProjectEF",
+            "Implementation-Version"  : "${project.projecte_version}",
+            "Implementation-Vendor"   : "ProjectEF",
+            "Automatic-Module-Name"   : "projecte"
+    ]
+}
+
+tasks.named('jar', Jar) {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from(sourceSets.api.output)
+    manifest.attributes(getManifestAttributes())
+}
+
+tasks.named('sourcesJar', Jar) {
+    dependsOn(classes, apiClasses)
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    //Note: Already contains main source set's sources by default
+    from(sourceSets.api.allJava)
+    manifest.attributes(getManifestAttributes())
+}
+
+def apiJar = tasks.register('apiJar', Jar) {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    archiveClassifier.set("api")
+    from(sourceSets.api.output)
+    manifest.attributes(getManifestAttributes())
+}
+
+tasks.register('updateJSON', UpdateJson)
+
+tasks.withType(JavaCompile).configureEach({
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '100000'])
+})
+
+tasks.withType(Javadoc).configureEach({
+    options.encoding = 'UTF-8'
+    options.tags = [
+            'apiNote:a:<em>API Note:</em>',
+            'implSpec:a:<em>Implementation Requirements:</em>',
+            'implNote:a:<em>Implementation Note:</em>'
+    ]
+})
+
+artifacts {
+    archives(apiJar)
+}
+
+publishing {
+    publications { PublicationContainer publicationContainer ->
+        mavenJava(MavenPublication) { MavenPublication publication ->
+            publication.from((SoftwareComponent) components.java)
+            publication.groupId = project.group
+            publication.version = project.version
+            publication.artifactId = 'ProjectEF'
+            publication.artifact(apiJar)
+            publication.pom {
+                name.set('ProjectEF')
+                packaging = 'jar'
+                scm {
+                    url.set('https://github.com/wchiway/ProjectEF.git')
+                }
+                issueManagement {
+                    system.set('github')
+                    url.set('https://github.com/wchiway/ProjectEF/issues')
+                }
+                licenses {
+                    license {
+                        name.set('MIT')
+                        distribution.set('repo')
+                    }
+                }
+            }
+        }
+    }
+}

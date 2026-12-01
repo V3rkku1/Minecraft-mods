@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "projecte",
+  "version": "${version}",
+  "name": "ProjectEF Neo + Circle Alchemy",
+  "description": "ProjectEF Neo (Fabric ProjectE) with Circle Alchemy: Fullmetal Alchemist style chalk circles, clap and combat alchemy, and the Crimson Stone.",
+  "authors": [
+    "Chiway Wang"
+  ],
+  "contributors": [
+    "SinKillerJ",
+    "MaPePeR",
+    "williewillus",
+    "Lilylicious",
+    "pupnewfster"
+  ],
+  "contact": {
+    "homepage": "https://github.com/wchiway/ProjectEF",
+    "issues": "https://github.com/wchiway/ProjectEF/issues",
+    "sources": "https://github.com/wchiway/ProjectEF"
+  },
+  "license": "MIT",
+  "icon": "assets/projecte/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "moze_intel.projecte.PECore"
+    ],
+    "client": [
+      "moze_intel.projecte.client.PECoreClient"
+    ],
+    "jade": [
+      "moze_intel.projecte.integration.jade.PEJadePlugin"
+    ],
+    "rei_client": [
+      "moze_intel.projecte.integration.recipe_viewer.rei.PEReiPlugin"
+    ]
+  },
+  "accessWidener": "projecte.accesswidener",
+  "mixins": [
+    "projecte.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": "${loader_version_range}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "forgeconfigapiport": "${fcap_version_range}"
+  },
+  "breaks": {
+    "mekanism": "<=10.7.8"
+  },
+  "custom": {
+    "projecte:credits": "EE2 creator - x3n0ph0b3, EE2 GUI Textures - MidnightLightning, Former Texture Artist - Magic Banana",
+    "projecte:emc_mappers": [
+      "moze_intel.projecte.emc.mappers.BrewingMapper",
+      "moze_intel.projecte.emc.mappers.CustomEMCMapper",
+      "moze_intel.projecte.emc.mappers.OreBlacklistMapper",
+      "moze_intel.projecte.emc.mappers.OxidizationMapper",
+      "moze_intel.projecte.emc.mappers.RawMaterialsBlacklistMapper",
+      "moze_intel.projecte.emc.mappers.WaxableMapper",
+      "moze_intel.projecte.emc.mappers.customConversions.CustomConversionMapper",
+      "moze_intel.projecte.emc.mappers.recipe.CraftingMapper"
+    ],
+    "projecte:recipe_type_mappers": [
+      "moze_intel.projecte.emc.mappers.recipe.FallbackRecipeTypeMapper",
+      "moze_intel.projecte.emc.mappers.recipe.SmithingRecipeMapper",
+      "moze_intel.projecte.emc.mappers.recipe.VanillaRecipeTypeMapper",
+      "moze_intel.projecte.emc.mappers.recipe.special.ShulkerRecoloringMapper",
+      "moze_intel.projecte.emc.mappers.recipe.special.SpecialRecipeMarkHandledMapper",
+      "moze_intel.projecte.emc.mappers.recipe.special.SuspiciousStewMapper",
+      "moze_intel.projecte.emc.mappers.recipe.special.TippedArrowMapper"
+    ],
+    "projecte:data_component_processors": [
+      "moze_intel.projecte.emc.components.processor.ArmorTrimProcessor",
+      "moze_intel.projecte.emc.components.processor.BannerProcessor",
+      "moze_intel.projecte.emc.components.processor.BundleProcessor",
+      "moze_intel.projecte.emc.components.processor.ContainerProcessor",
+      "moze_intel.projecte.emc.components.processor.DamageProcessor",
+      "moze_intel.projecte.emc.components.processor.DecoratedPotProcessor",
+      "moze_intel.projecte.emc.components.processor.DecoratedShieldProcessor",
+      "moze_intel.projecte.emc.components.processor.EnchantmentProcessor",
+      "moze_intel.projecte.emc.components.processor.FireworkProcessor",
+      "moze_intel.projecte.emc.components.processor.FireworkStarProcessor",
+      "moze_intel.projecte.emc.components.processor.MapScaleProcessor",
+      "moze_intel.projecte.emc.components.processor.MercurialEyeProcessor",
+      "moze_intel.projecte.emc.components.processor.StoredEMCProcessor",
+      "moze_intel.projecte.emc.components.processor.WritableBookProcessor",
+      "moze_intel.projecte.emc.components.processor.WrittenBookProcessor"
+    ]
+  }
+}

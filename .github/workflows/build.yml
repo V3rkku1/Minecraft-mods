@@ -30,6 +30,10 @@ jobs:
           for m in chest-randomizer upnp-lan energy-wave grapple-gear firearms originextension money circle-alchemy key-share weed-farm bending casino money-1.21 casino-1.21; do
             pick "^$m/" ":$m:build" "$m/build/libs/*.jar"
           done
+          # projecte/ is its own Gradle build (1.21.1, newer Loom), built in a separate step below.
+          if [ "$changed" = ALL ] || echo "$changed" | grep -q '^projecte/'; then tasks="$tasks projecte"; files="${files}projecte/build/libs/*.jar"$'\n'; echo projecte=yes >> "$GITHUB_OUTPUT"; fi
+          tasks_root=$(echo "$tasks" | sed 's/ projecte//')
+          echo "root=$tasks_root" >> "$GITHUB_OUTPUT"
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
           { echo 'files<<EOF'; printf '%s' "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
           echo "Building:${tasks:- nothing (no mod changed)}"
@@ -39,8 +43,12 @@ jobs:
       - if: steps.changes.outputs.tasks != ''
         uses: gradle/actions/setup-gradle@v4
       # Version = 1.0.<run number>, so a mod's number goes up every time it changes.
-      - if: steps.changes.outputs.tasks != ''
-        run: ./gradlew ${{ steps.changes.outputs.tasks }}
+      - if: steps.changes.outputs.root != ''
+        run: ./gradlew ${{ steps.changes.outputs.root }}
+      # In-game tests on a headless server; a failing test stops the release.
+      - if: steps.changes.outputs.projecte == 'yes'
+        run: ./gradlew build runGametest && rm -f build/libs/*-sources.jar build/libs/*-api.jar
+        working-directory: projecte
       # Only the rebuilt jars go in the release. The mod manager (V3rkku1/mod-manager) takes the newest jar of each mod
       # across all releases, so unchanged mods are not shown as updates.
       - if: steps.changes.outputs.tasks != ''

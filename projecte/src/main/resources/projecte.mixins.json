@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "moze_intel.projecte.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+    "client.AbstractClientPlayerMixin"
+  ],
+  "mixins": [
+    "compat.AvaritiaCompatsMixin",
+    "EntityMixin",
+    "FireBlockMixin",
+    "ItemEntityMixin",
+    "ItemStackMixin",
+    "LivingEntityMixin",
+    "PlayerMixin",
+    "TntBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
