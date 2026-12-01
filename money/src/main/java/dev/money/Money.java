@@ -82,8 +82,7 @@ public class Money implements ModInitializer {
             if (!bank.balances.containsKey(p.getUuid())) {
                 bank.add(p.getUuid(), START_MONEY);
                 bank.log(p.getUuid(), START_MONEY, "Welcome bonus");
-                give(p, new ItemStack(ATM));
-                say(p, "Welcome! Your bank account starts with " + $(START_MONEY) + ". Right click the ATM to use it.", Formatting.GOLD);
+                say(p, "Welcome! Your bank account starts with " + $(START_MONEY) + ". Open your inventory and press the Bank button.", Formatting.GOLD);
             }
             Long earned = bank.earnedOffline.remove(p.getUuid());
             if (earned != null) { bank.markDirty(); say(p, "While you were away your market sales earned " + $(earned) + ".", Formatting.GREEN); }
@@ -101,11 +100,10 @@ public class Money implements ModInitializer {
 
     /** One bank app action, validated here: the client only asks. */
     static void act(ServerPlayerEntity p, String type, long amount, String arg) {
-        if (!p.getInventory().containsAny(s -> s.isOf(ATM))) { say(p, "You need an ATM.", Formatting.RED); return; }
         quiet = p;
         quietMsg = null;
         try {
-            // The app sends which inventory slot to sell (you hold the ATM while using it); old clients send nothing: held slot.
+            // The app sends which inventory slot to sell; old clients send nothing: held slot.
             int hand = p.getInventory().selectedSlot;
             try { int pick = Integer.parseInt(arg); if (pick >= 0 && pick < 36) hand = pick; } catch (NumberFormatException ignored) { }
             switch (type) {

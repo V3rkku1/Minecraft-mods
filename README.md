@@ -176,9 +176,9 @@ Items: **Headphones** (iron + wool, wear on head), **Cane** (sticks, right click
 
 # Money
 
-Folder `money/`. Install on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop. No commands: everything is done in the ATM screen.
+Folder `money/`. Install on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop. No commands: everything is done in the bank app.
 
-- **ATM** (craft: iron ingots around, glass pane in the middle, redstone bottom middle; new players get one): right click to open **CraftBank**, a bank app with tabs:
+- **Bank button** (phone): top right of your inventory screen. Opens **CraftBank**, a bank app, without any item taking inventory space. The **ATM** item (craft: iron ingots around, glass pane in the middle, redstone bottom middle) opens it too. Tabs:
   - *Account*: gold bank card with your animated balance, cash on you, Deposit all cash, Withdraw (type the amount, paid out in the biggest bills), and your last 30 transactions with dates.
   - *Transfer*: online players with their faces; pick one, type an amount, Send.
   - *Market*: every listing with item icon, seller and price, a search box; select one and Buy (or take back your own). Sell an item by clicking it in your inventory (shown at the bottom of the app) and typing a price (shows what you get after tax).

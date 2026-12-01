@@ -2,6 +2,11 @@ package dev.money;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.Text;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 public class MoneyClient implements ClientModInitializer {
@@ -13,6 +18,12 @@ public class MoneyClient implements ClientModInitializer {
                 if (client.currentScreen instanceof BankScreen b) b.update(s);
                 else client.setScreen(new BankScreen(s));
             });
+        });
+        // Phone button above the survival inventory: opens the bank app, no item needed. Server answers "refresh" with the app state.
+        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen instanceof InventoryScreen)
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Bank"), b -> send("refresh", 0, ""))
+                        .dimensions(w / 2 + 88 - 50, (h - 166) / 2 - 22, 50, 20).build());
         });
     }
 
