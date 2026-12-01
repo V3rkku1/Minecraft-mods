@@ -2,7 +2,13 @@ package moze_intel.projecte.alchemy;
 
 import java.util.List;
 import moze_intel.projecte.api.proxy.IEMCProxy;
-import moze_intel.projecte.api.proxy.ITransmutationProxy;
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
+import moze_intel.projecte.api.capabilities.PECapabilities;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,9 +34,16 @@ import net.minecraft.world.phys.Vec3;
 /** In-game tests for Circle Alchemy. Run with ./gradlew runGametest. */
 public class AlchemyGameTests implements FabricGameTest {
 
+	/** A survival player in the test level (the helper's mock player always counts as creative). */
 	static ServerPlayer player(GameTestHelper h, boolean learned) {
-		ServerPlayer p = h.makeMockServerPlayerInLevel();
+		var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "alchemist"), false);
+		ServerPlayer p = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, p, cookie);
 		p.setGameMode(GameType.SURVIVAL);
+		BlockPos spawn = h.absolutePos(new BlockPos(0, 2, 0));
+		p.teleportTo(h.getLevel(), spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0, 0);
 		p.setAttached(Alchemy.LEARNED, learned ? Alchemy.UNLOCK : 0);
 		return p;
 	}
@@ -66,7 +79,7 @@ public class AlchemyGameTests implements FabricGameTest {
 		return l.stream().mapToInt(e -> e.getItem().getCount()).sum();
 	}
 
-	static long emc(ServerPlayer p) { return ITransmutationProxy.INSTANCE.getKnowledgeProviderFor(p.getUUID()).getEmc().longValueExact(); }
+	static long emc(ServerPlayer p) { return PECapabilities.KNOWLEDGE_CAPABILITY.find(p).getEmc().longValueExact(); }
 
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void chalkDrawsFullCircle(GameTestHelper h) {
@@ -133,8 +146,8 @@ public class AlchemyGameTests implements FabricGameTest {
 	public void crimsonStoneChargeOnlyOnSuccess(GameTestHelper h) {
 		ServerPlayer p = player(h, false);
 		BlockPos c = circle(h, p);
-		ItemStack stone = new ItemStack(Alchemy.CRIMSON_STONE);
-		p.getInventory().add(stone);
+		p.getInventory().setItem(9, new ItemStack(Alchemy.CRIMSON_STONE));
+		ItemStack stone = p.getInventory().getItem(9);
 		p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE));
 		useCircle(h, p, c); // empty circle: fails
 		h.assertTrue(stone.getDamageValue() == 0, "failed transmutation used a charge");
@@ -182,9 +195,10 @@ public class AlchemyGameTests implements FabricGameTest {
 		h.setBlock(new BlockPos(1, 2, 1), Blocks.CHEST);
 		ChestBlockEntity chest = (ChestBlockEntity) h.getBlockEntity(new BlockPos(1, 2, 1));
 		p.openMenu(chest);
+		h.assertTrue(p.containerMenu != p.inventoryMenu, "chest menu should be open");
 		p.containerMenu.getSlot(0).set(new ItemStack(Alchemy.ARM_BLADE));
 		h.runAfterDelay(2, () -> {
-			h.assertTrue(chest.getItem(0).isEmpty(), "blade put in a chest should vanish");
+			h.assertTrue(chest.getItem(0).isEmpty(), "blade put in a chest should vanish (menu open: " + (p.containerMenu != p.inventoryMenu) + ", in level players: " + h.getLevel().players().contains(p) + ")");
 			h.succeed();
 		});
 	}
@@ -207,15 +221,37 @@ public class AlchemyGameTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void clapRaisesWall(GameTestHelper h) {
 		ServerPlayer p = player(h, true);
-		for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) for (int y = 0; y <= 1; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) for (int y = -1; y <= 1; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
 		BlockPos at = h.absolutePos(new BlockPos(1, 2, 4));
 		p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		p.setYRot(-90); // facing +X
+		p.setYHeadRot(-90); // aiming follows the head, as for a real player
 		p.setXRot(45);
 		Powers.use(p, Powers.CLAP);
-		int raised = 0;
-		for (BlockPos q : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(7, 4, 7))) if (h.getBlockState(q).is(Blocks.STONE)) raised++;
-		h.assertTrue(raised == 9, "a 3x3 wall should rise, got " + raised + " blocks");
+		List<BlockPos> raised = new java.util.ArrayList<>();
+		for (BlockPos q : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(7, 4, 7))) if (h.getBlockState(q).is(Blocks.STONE)) raised.add(q.immutable());
+		h.assertTrue(raised.size() == 9, "a 3x3 wall should rise, got " + raised);
+		h.succeed();
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void wallKeepsLayerOrder(GameTestHelper h) {
+		ServerPlayer p = player(h, true);
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) {
+			h.setBlock(new BlockPos(x, -1, z), Blocks.STONE);
+			h.setBlock(new BlockPos(x, 0, z), Blocks.DIRT);
+			h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+		}
+		BlockPos at = h.absolutePos(new BlockPos(1, 2, 4));
+		p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		p.setYRot(-90);
+		p.setYHeadRot(-90);
+		p.setXRot(45);
+		Powers.use(p, Powers.CLAP);
+		// the hit column is x=3: grass on top of the wall, stone at its foot, a trench where it came from
+		h.assertBlockPresent(Blocks.DIRT, new BlockPos(3, 3, 4));
+		h.assertBlockPresent(Blocks.STONE, new BlockPos(3, 2, 4));
+		h.assertBlockPresent(Blocks.AIR, new BlockPos(3, 1, 4));
 		h.succeed();
 	}
 
@@ -226,6 +262,7 @@ public class AlchemyGameTests implements FabricGameTest {
 		BlockPos at = h.absolutePos(new BlockPos(0, 2, 4));
 		p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		p.setYRot(-90);
+		p.setYHeadRot(-90);
 		Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 2, 4));
 		Powers.use(p, Powers.SPIKES);
 		h.runAfterDelay(10, () -> h.assertTrue(pig.getHealth() < pig.getMaxHealth(), "spike should hurt the pig"));

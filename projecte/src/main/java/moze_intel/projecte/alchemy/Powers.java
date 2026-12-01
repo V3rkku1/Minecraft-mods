@@ -19,6 +19,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
@@ -98,7 +99,9 @@ public final class Powers {
 	}
 
 	static BlockHitResult look(ServerPlayer p, double range) {
-		HitResult h = p.pick(range, 0, false);
+		// Aim with the body rotation (same as getDirection, used for the wall's sides), not the lagging head rotation.
+		Vec3 eye = p.getEyePosition();
+		HitResult h = p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(range)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
 		return h instanceof BlockHitResult b && h.getType() == HitResult.Type.BLOCK ? b : null;
 	}
 
@@ -148,7 +151,7 @@ public final class Powers {
 			if (base == null) continue;
 			// Shift this column up by 3: the ground becomes the wall, a trench is left where it came from.
 			for (int h = 3; h >= 1; h--) {
-				BlockPos to = base.above(h), from = base.below(h - 1);
+				BlockPos to = base.above(h), from = base.below(3 - h); // keeps the layers in order: grass stays on top
 				if (!w.getBlockState(to).canBeReplaced() || !canChange(p, from) || !w.mayInteract(p, to)) continue;
 				w.setBlockAndUpdate(to, w.getBlockState(from));
 				w.setBlockAndUpdate(from, Blocks.AIR.defaultBlockState());

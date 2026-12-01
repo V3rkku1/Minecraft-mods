@@ -35,6 +35,7 @@ public class Showcase implements ClientModInitializer {
 	public void onInitializeClient() {
 		if (System.getProperty("projecte.showcase") == null) return;
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			System.out.println("[showcase] screen " + screen.getClass().getName());
 			if (started || !(screen instanceof TitleScreen || screen instanceof AccessibilityOnboardingScreen)) return;
 			started = true;
 			mc.execute(() -> mc.createWorldOpenFlows().createFreshLevel("showcase" + System.currentTimeMillis(),
@@ -93,7 +94,9 @@ public class Showcase implements ClientModInitializer {
 				p.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0, 30); // look south
 				Powers.use(p, Powers.CLAP);
 			});
-			case 150 -> shot(mc, "4_clap_wall");
+			case 170 -> server(mc, (p, w) -> // step back to see the wall and the trench it left
+					p.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() - 4.5, 0, 10));
+			case 185 -> shot(mc, "4_clap_wall");
 			case 200 -> server(mc, (p, w) -> {
 				p.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 180, 15); // look north
 				EntityType.PIG.spawn(w, origin.offset(0, 0, -6), net.minecraft.world.entity.MobSpawnType.COMMAND);
@@ -101,6 +104,7 @@ public class Showcase implements ClientModInitializer {
 			});
 			case 210 -> shot(mc, "5_spikes");
 			case 260 -> server(mc, (p, w) -> {
+				mc.execute(() -> mc.options.hideGui = false); // F1 mode would hide the held blade
 				p.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 90, 0); // look west
 				Powers.use(p, Powers.BLADE);
 			});
