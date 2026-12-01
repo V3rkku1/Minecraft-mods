@@ -1,12 +1,16 @@
 package moze_intel.projecte.alchemy;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -22,27 +26,45 @@ public final class FxRenderer {
 		ClientPlayNetworking.registerGlobalReceiver(Arcs.Fx.TYPE, (fx, ctx) -> ctx.client().execute(() -> {
 			if (ctx.client().level != null) ACTIVE.add(new Active(fx, ctx.client().level.getGameTime()));
 		}));
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(FxRenderer::render);
+		// LAST: after Fabulous graphics has merged its layers, so the glow lands on the final image in every graphics mode
+		WorldRenderEvents.LAST.register(FxRenderer::render);
 	}
 
 	static void render(WorldRenderContext ctx) {
 		long now = ctx.world().getGameTime();
 		ACTIVE.removeIf(a -> now < a.start() || now - a.start() > a.fx().ticks());
-		if (ACTIVE.isEmpty() || ctx.consumers() == null) return;
+		if (ACTIVE.isEmpty()) return;
 		float partial = ctx.tickCounter().getGameTimeDeltaPartialTick(false);
 		Vec3 cam = ctx.camera().getPosition();
 		PoseStack ps = ctx.matrixStack();
 		ps.pushPose();
 		ps.translate(-cam.x, -cam.y, -cam.z);
 		Matrix4f m = ps.last().pose();
-		VertexConsumer vc = ctx.consumers().getBuffer(RenderType.lightning());
+		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+		VertexConsumer vc = buffers.getBuffer(Glow.GLOW);
 		for (Active a : ACTIVE) {
 			Arcs.Fx fx = a.fx();
 			float age = (now - a.start() + partial) / Math.max(1, fx.ticks());
 			if (fx.kind() == Arcs.BOLT) bolt(vc, m, fx, now, 1 - age);
 			else ring(vc, m, fx, now + partial, age);
 		}
+		buffers.endBatch(Glow.GLOW);
 		ps.popPose();
+	}
+
+	/** Like vanilla lightning (additive, no depth write, both sides) but drawn to the main image instead of Fabulous's weather layer. */
+	static final class Glow extends RenderType {
+		static final RenderType GLOW = create("projecte_alchemy_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
+				CompositeState.builder()
+						.setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+						.setTransparencyState(LIGHTNING_TRANSPARENCY)
+						.setWriteMaskState(COLOR_WRITE)
+						.setCullState(NO_CULL)
+						.createCompositeState(false));
+
+		private Glow() {
+			super("", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
+		}
 	}
 
 	/** Jagged bolt: a wide faint glow around a thin bright core. Its shape re-rolls every 2 ticks so it flickers. */
