@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# One build at a time: two runs releasing at once (a branch and main pushed together) each deleted the other's release.
+concurrency: { group: release, cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -72,5 +74,5 @@ jobs:
               id=$(echo "$j" | sed -E 's/(-[0-9][A-Za-z0-9.+]*)?\.jar$//')
               case "$seen" in *" $id "*) ;; *) seen="$seen$id "; keep=yes ;; esac
             done
-            if [ "$keep" = no ]; then echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag -y; fi
+            if [ "$keep" = no ] && [ "$tag" != 'build-${{ github.run_number }}' ]; then echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag -y; fi
           done
