@@ -32,7 +32,7 @@ jobs:
           done
           # projecte/ is its own Gradle build (1.21.1, newer Loom), built in a separate step below.
           if [ "$changed" = ALL ] || echo "$changed" | grep -q '^projecte/'; then tasks="$tasks projecte"; files="${files}projecte/build/libs/*.jar"$'\n'; echo projecte=yes >> "$GITHUB_OUTPUT"; fi
-          tasks_root=$(echo "$tasks" | sed 's/ projecte//')
+          tasks_root=$(echo $tasks | sed 's/projecte//') # unquoted: trims spaces, so empty when only projecte changed
           echo "root=$tasks_root" >> "$GITHUB_OUTPUT"
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
           { echo 'files<<EOF'; printf '%s' "$files"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
