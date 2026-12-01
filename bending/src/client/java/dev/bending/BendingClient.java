@@ -21,10 +21,12 @@ import org.lwjgl.glfw.GLFW;
 public class BendingClient implements ClientModInitializer {
     static final int[] DEFAULT_KEYS = {GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_H};
     static final KeyBinding[] KEYS = new KeyBinding[6];
+    static KeyBinding switchKey;
     static int element = Bending.NONE, xp;
+    static boolean avatar;
     static boolean choose; // server says we have no element yet: open the chooser when no other screen is up
     static long ticks;
-    static final long[] cdEnd = new long[6], cdLen = new long[6];
+    static final long[] cdEnd = new long[24], cdLen = new long[24]; // [element * 6 + slot]
     static boolean jumpWasDown, doubleJumped, attackWasDown;
     static float shake, shakeYaw, shakePitch; // camera shake strength (degrees) and the offset applied last tick
     static int flash, flashLen;
@@ -33,21 +35,23 @@ public class BendingClient implements ClientModInitializer {
     public void onInitializeClient() {
         for (int i = 0; i < 6; i++)
             KEYS[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bending.slot" + i, InputUtil.Type.KEYSYM, DEFAULT_KEYS[i], "key.categories.bending"));
+        switchKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bending.switch", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, "key.categories.bending"));
 
         ClientPlayNetworking.registerGlobalReceiver(Bending.SYNC, (c, h, buf, r) -> {
             int e = buf.readByte(), x = buf.readInt();
-            c.execute(() -> { if (e != element) java.util.Arrays.fill(cdEnd, 0); element = e; xp = x; choose = e == Bending.NONE; });
+            boolean av = buf.readBoolean();
+            c.execute(() -> { if (av != avatar || !av && e != element) java.util.Arrays.fill(cdEnd, 0); element = e; xp = x; avatar = av; choose = e == Bending.NONE; });
         });
         ClientPlayNetworking.registerGlobalReceiver(Bending.COOL, (c, h, buf, r) -> {
             int slot = buf.readByte(), len = buf.readInt();
-            c.execute(() -> { cdEnd[slot] = ticks + len; cdLen[slot] = len; });
+            c.execute(() -> { cdEnd[element * 6 + slot] = ticks + len; cdLen[element * 6 + slot] = len; });
         });
         ClientPlayNetworking.registerGlobalReceiver(Bending.FX, (c, h, buf, r) -> {
             float s = buf.readFloat();
             int f = buf.readByte();
             c.execute(() -> { shake = Math.max(shake, s); if (f > 0) { flash = flashLen = f; } });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { element = Bending.NONE; choose = false; });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { element = Bending.NONE; avatar = choose = false; });
 
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
             ticks++;
@@ -56,11 +60,12 @@ public class BendingClient implements ClientModInitializer {
             for (int i = 0; i < 6; i++)
                 while (KEYS[i].wasPressed())
                     if (element != Bending.NONE) {
-                        if (ticks >= cdEnd[i]) c.player.swingHand(Hand.MAIN_HAND);
+                        if (ticks >= cdEnd[element * 6 + i]) c.player.swingHand(Hand.MAIN_HAND);
                         var buf = PacketByteBufs.create();
                         buf.writeByte(i);
                         ClientPlayNetworking.send(Bending.CAST, buf);
                     }
+            while (switchKey.wasPressed()) if (avatar) ClientPlayNetworking.send(Bending.SWITCH, PacketByteBufs.empty());
             airJump(c);
             // Shake: replace last tick's camera offset with a new random one, so aim doesn't drift.
             float y = shake > 0.05f ? (c.player.getRandom().nextFloat() - 0.5f) * shake : 0, pt = shake > 0.05f ? (c.player.getRandom().nextFloat() - 0.5f) * shake : 0;
@@ -84,7 +89,7 @@ public class BendingClient implements ClientModInitializer {
         var p = c.player;
         boolean down = c.options.jumpKey.isPressed();
         if (p.isOnGround() || p.isTouchingWater() || p.isClimbing()) doubleJumped = false;
-        else if (element == Bending.AIR && down && !jumpWasDown && !doubleJumped && !p.getAbilities().flying && c.currentScreen == null) {
+        else if ((element == Bending.AIR || avatar) && down && !jumpWasDown && !doubleJumped && !p.getAbilities().flying && c.currentScreen == null) {
             doubleJumped = true;
             Vec3d v = p.getVelocity();
             p.setVelocity(v.x * 1.4, 0.8, v.z * 1.4);
@@ -101,7 +106,7 @@ public class BendingClient implements ClientModInitializer {
         int color = Bending.COLORS[element], x = 4, y = g.getScaledWindowHeight() / 2 - 62;
         int level = Bending.levelFor(xp);
         boolean creative = c.player.isCreative();
-        g.drawTextWithShadow(tr, Text.literal(Bending.ELEMENTS[element].toUpperCase() + "BENDING").styled(s -> s.withBold(true)), x, y, color);
+        g.drawTextWithShadow(tr, Text.literal((avatar ? "AVATAR: " : "") + Bending.ELEMENTS[element].toUpperCase() + (avatar ? "" : "BENDING")).styled(s -> s.withBold(true)), x, y, color);
         String lv = level >= Bending.MAX_LEVEL ? "Lv " + level + " MASTER" : "Lv " + level;
         g.drawTextWithShadow(tr, lv, x + 112 - tr.getWidth(lv), y, 0xFFE070);
         // Mastery progress toward the next level.
@@ -117,14 +122,21 @@ public class BendingClient implements ClientModInitializer {
                 g.drawTextWithShadow(tr, need, x + 108 - tr.getWidth(need), top + 4, 0x886644);
                 continue;
             }
-            long left = cdEnd[i] - ticks;
+            long left = cdEnd[element * 6 + i] - ticks;
             g.fill(x, top, x + 112, top + 16, 0x90000000);
             g.fill(x, top, x + 2, top + 16, 0xFF000000 | color);
-            if (left > 0) g.fill(x + 2, top + 14, x + 2 + (int) (110 * left / Math.max(1, cdLen[i])), top + 16, 0xFF000000 | color);
+            if (left > 0) g.fill(x + 2, top + 14, x + 2 + (int) (110 * left / Math.max(1, cdLen[element * 6 + i])), top + 16, 0xFF000000 | color);
             String key = KEYS[i].getBoundKeyLocalizedText().getString();
             g.drawTextWithShadow(tr, "[" + key + "] " + Bending.NAMES[element][i], x + 5, top + 4, left > 0 ? 0x777777 : 0xFFFFFF);
             if (left > 0) g.drawTextWithShadow(tr, String.format("%.1f", left / 20f), x + 112 - 4 - tr.getWidth(String.format("%.1f", left / 20f)), top + 4, 0xFFCC55);
         }
+    }
+
+    static void pick(int e) {
+        var buf = PacketByteBufs.create();
+        buf.writeByte(e);
+        ClientPlayNetworking.send(Bending.CHOOSE, buf);
+        choose = false;
     }
 
     /** First-join element picker. Can't be closed without choosing; reopen later with /bending choose. */
@@ -136,14 +148,11 @@ public class BendingClient implements ClientModInitializer {
             int w = 96, gap = 8, x0 = (width - (4 * w + 3 * gap)) / 2;
             for (int i = 0; i < 4; i++) {
                 int e = i;
-                addDrawableChild(ButtonWidget.builder(Text.literal(Bending.ELEMENTS[i]).styled(s -> s.withColor(Bending.COLORS[e]).withBold(true)), b -> {
-                    var buf = PacketByteBufs.create();
-                    buf.writeByte(e);
-                    ClientPlayNetworking.send(Bending.CHOOSE, buf);
-                    choose = false;
-                    close();
-                }).dimensions(x0 + i * (w + gap), height / 2 - 70, w, 20).build());
+                addDrawableChild(ButtonWidget.builder(Text.literal(Bending.ELEMENTS[i]).styled(s -> s.withColor(Bending.COLORS[e]).withBold(true)), b -> { pick(e); close(); })
+                        .dimensions(x0 + i * (w + gap), height / 2 - 80, w, 20).build());
             }
+            addDrawableChild(ButtonWidget.builder(Text.literal("Avatar: all four elements, switch with [" + switchKey.getBoundKeyLocalizedText().getString() + "]").styled(s -> s.withColor(0xFFE070).withBold(true)),
+                    b -> { pick(Bending.AVATAR); close(); }).dimensions(x0, height / 2 + 100, 4 * w + 3 * gap, 20).build());
         }
 
         @Override public boolean shouldCloseOnEsc() { return false; }
@@ -153,11 +162,11 @@ public class BendingClient implements ClientModInitializer {
         @Override
         public void render(DrawContext g, int mx, int my, float delta) {
             renderBackground(g);
-            g.drawCenteredTextWithShadow(textRenderer, Text.literal("Choose your element").styled(s -> s.withBold(true)), width / 2, height / 2 - 100, 0xFFFFFF);
-            g.drawCenteredTextWithShadow(textRenderer, "This is permanent unless you run /bending choose", width / 2, height / 2 - 88, 0xAAAAAA);
+            g.drawCenteredTextWithShadow(textRenderer, Text.literal("Choose your element").styled(s -> s.withBold(true)), width / 2, height / 2 - 110, 0xFFFFFF);
+            g.drawCenteredTextWithShadow(textRenderer, "This is permanent unless you run /bending choose", width / 2, height / 2 - 98, 0xAAAAAA);
             int w = 96, gap = 8, x0 = (width - (4 * w + 3 * gap)) / 2;
             for (int i = 0; i < 4; i++) {
-                int x = x0 + i * (w + gap), y = height / 2 - 44;
+                int x = x0 + i * (w + gap), y = height / 2 - 54;
                 g.fill(x, y, x + w, y + 150, 0x80000000);
                 g.fill(x, y, x + w, y + 2, 0xFF000000 | Bending.COLORS[i]);
                 int ty = y + 6;

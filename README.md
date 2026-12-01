@@ -235,7 +235,7 @@ Folder `bending/`. Install on the server and on clients.
 | **Glider** | **Air Shield** | **Flamethrower at night** |
 | ![](screenshots/bending/glider.png) | ![](screenshots/bending/air_shield.png) | ![](screenshots/bending/flamethrower_night.png) |
 
-On first join a screen asks you to pick **Water, Earth, Fire or Air**. The choice is saved with the world; `/bending choose` lets you pick again. The left side of the screen shows your six abilities, their keys and cooldowns. Keys (change them in Controls → Bending): **R, G, Z, V, B, H**.
+On first join a screen asks you to pick **Water, Earth, Fire or Air**, or the **Avatar**: all four elements and all their passives, switching the element you bend with **Y** (each element keeps its own cooldowns and mastery). The choice is saved with the world; `/bending choose` lets you pick again. The left side of the screen shows your six abilities, their keys and cooldowns. Keys (change them in Controls → Bending): **R, G, Z, V, B, H**.
 
 | Key | Water | Earth | Fire | Air |
 |---|---|---|---|---|

@@ -37,7 +37,7 @@ import static net.minecraft.server.command.CommandManager.literal;
 
 public class Bending implements ModInitializer {
     static final String ID = "bending";
-    static final int NONE = -1, WATER = 0, EARTH = 1, FIRE = 2, AIR = 3;
+    static final int NONE = -1, WATER = 0, EARTH = 1, FIRE = 2, AIR = 3, AVATAR = 4;
     // Shared with the client (HUD, chooser). Row = element, column = ability slot.
     public static final String[] ELEMENTS = {"Water", "Earth", "Fire", "Air"};
     public static final int[] COLORS = {0x3FA9FF, 0x6FCF4A, 0xFF5A1F, 0xE8F4FF};
@@ -64,13 +64,14 @@ public class Bending implements ModInitializer {
     public static int need(int level) { return 5 * level * (level + 1); } // total XP for a level: 10, 30, 60, 100, 150...
     public static int levelFor(int xp) { int l = 0; while (l < MAX_LEVEL && xp >= need(l + 1)) l++; return l; }
 
-    static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump"), PUNCH = new Identifier(ID, "punch");
+    static final Identifier CAST = new Identifier(ID, "cast"), CHOOSE = new Identifier(ID, "choose"), JUMP = new Identifier(ID, "jump"), PUNCH = new Identifier(ID, "punch"), SWITCH = new Identifier(ID, "switch");
     public static final Identifier SYNC = new Identifier(ID, "sync"), COOL = new Identifier(ID, "cool"), FX = new Identifier(ID, "fx");
     static final String TEMP_TAG = "bending_temp"; // display entities we spawn; removed if a chunk saved them mid-animation
 
     static MinecraftServer server;
     static final Map<UUID, long[]> ready = new HashMap<>();
     static final Map<UUID, Long> safeFall = new HashMap<>();
+    static final Map<UUID, Integer> active = new HashMap<>(); // the element an Avatar is bending right now
 
     /** One step of an animation, called every tick with its age. Return false when finished. */
     interface Step { boolean run(int age); }
@@ -89,7 +90,7 @@ public class Bending implements ModInitializer {
             tasks.clear();
             List.copyOf(temps).forEach(Bending::unplace);
             // Cooldowns hold world times: another world (or a single-player reload) has a different clock.
-            ready.clear(); safeFall.clear(); Earth.held.clear(); Air.swipeReady.clear(); Water.held.clear(); Fire.punchReady.clear();
+            ready.clear(); safeFall.clear(); active.clear(); Earth.held.clear(); Air.swipeReady.clear(); Water.held.clear(); Fire.punchReady.clear();
         });
         // ENTITY_LOAD also fires on spawn, so only discard tagged entities that aren't live animations (= loaded from a saved chunk).
         ServerEntityEvents.ENTITY_LOAD.register((e, w) -> { if (e.getCommandTags().contains(TEMP_TAG) && !Fx.live.contains(e)) e.discard(); });
@@ -107,13 +108,13 @@ public class Bending implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(CHOOSE, (s, p, h, buf, r) -> {
             int e = buf.readByte();
             s.execute(() -> {
-                if (e < 0 || e > AIR || element(p) != NONE) return;
+                if (e < 0 || e > AVATAR || chosen(p) != NONE) return;
                 Chosen c = Chosen.get(); c.map.put(p.getUuid(), e); c.markDirty();
                 sync(p);
                 ServerWorld w = p.getServerWorld();
                 Fx.snd(w, p.getPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
                 Fx.p(w, ParticleTypes.TOTEM_OF_UNDYING, p.getPos().add(0, 1, 0), 60, 0.6, 0.5);
-                p.sendMessage(Text.literal("You are " + (e == EARTH || e == AIR ? "an " : "a ") + ELEMENTS[e] + "bender.").styled(st -> st.withColor(COLORS[e]).withBold(true)), false);
+                p.sendMessage(Text.literal(e == AVATAR ? "You are the Avatar. Switch elements with the Switch Element key." : "You are " + (e == EARTH || e == AIR ? "an " : "a ") + ELEMENTS[e] + "bender.").styled(st -> st.withColor(COLORS[e]).withBold(true)), false);
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(CAST, (s, p, h, buf, r) -> {
@@ -128,11 +129,19 @@ public class Bending implements ModInitializer {
             else if (element(p) == FIRE && p.getMainHandStack().isEmpty()) Fire.punch(p);
             else if (element(p) == AIR && p.getMainHandStack().isEmpty()) Air.swipe(p);
         }));
-        ServerPlayNetworking.registerGlobalReceiver(JUMP, (s, p, h, buf, r) -> s.execute(() -> { if (element(p) == AIR) Air.doubleJump(p); }));
+        ServerPlayNetworking.registerGlobalReceiver(JUMP, (s, p, h, buf, r) -> s.execute(() -> { if (has(p, AIR)) Air.doubleJump(p); }));
+        ServerPlayNetworking.registerGlobalReceiver(SWITCH, (s, p, h, buf, r) -> s.execute(() -> {
+            if (chosen(p) != AVATAR) return;
+            int e = (element(p) + 1) % 4;
+            active.put(p.getUuid(), e);
+            sync(p);
+            Fx.snd(p.getServerWorld(), p.getPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1, 0.7f + 0.2f * e);
+            p.sendMessage(Text.literal(ELEMENTS[e]).styled(st -> st.withColor(COLORS[e]).withBold(true)), true);
+        }));
 
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("bending").then(literal("choose").executes(c -> {
             ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
-            Chosen.get().map.remove(p.getUuid()); Chosen.get().markDirty();
+            Chosen.get().map.remove(p.getUuid()); Chosen.get().markDirty(); active.remove(p.getUuid());
             sync(p);
             return 1;
         }))));
@@ -140,9 +149,8 @@ public class Bending implements ModInitializer {
         // Passives that react to damage and hits.
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, src, amount) -> {
             if (!(e instanceof ServerPlayerEntity p)) return true;
-            int el = element(p);
-            if (src.isIn(DamageTypeTags.IS_FALL) && (el == AIR || safeFall.getOrDefault(p.getUuid(), 0L) > p.getServerWorld().getTime())) return false;
-            return !(el == FIRE && src.isIn(DamageTypeTags.IS_FIRE));
+            if (src.isIn(DamageTypeTags.IS_FALL) && (has(p, AIR) || safeFall.getOrDefault(p.getUuid(), 0L) > p.getServerWorld().getTime())) return false;
+            return !(has(p, FIRE) && src.isIn(DamageTypeTags.IS_FIRE));
         });
         AttackEntityCallback.EVENT.register((p, w, hand, target, hit) -> {
             if (!w.isClient && p.getMainHandStack().isEmpty() && p instanceof ServerPlayerEntity sp && element(sp) == FIRE) {
@@ -153,7 +161,11 @@ public class Bending implements ModInitializer {
         });
     }
 
-    static int element(ServerPlayerEntity p) { return Chosen.get().map.getOrDefault(p.getUuid(), NONE); }
+    static int chosen(ServerPlayerEntity p) { return Chosen.get().map.getOrDefault(p.getUuid(), NONE); }
+    /** The element being bent: an Avatar's current one, otherwise the chosen one. */
+    static int element(ServerPlayerEntity p) { int c = chosen(p); return c == AVATAR ? active.getOrDefault(p.getUuid(), WATER) : c; }
+    /** Has this element's passives: its own bender, or the Avatar. */
+    static boolean has(ServerPlayerEntity p, int el) { int c = chosen(p); return c == el || c == AVATAR; }
 
     /** Mastery XP is kept per element, so switching with /bending choose starts that element from scratch. */
     static UUID xpKey(ServerPlayerEntity p) { return UUID.nameUUIDFromBytes((p.getUuid() + ":" + element(p)).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
@@ -185,6 +197,7 @@ public class Bending implements ModInitializer {
         var buf = PacketByteBufs.create();
         buf.writeByte(element(p));
         buf.writeInt(element(p) == NONE ? 0 : xp(p));
+        buf.writeBoolean(chosen(p) == AVATAR);
         ServerPlayNetworking.send(p, SYNC, buf);
     }
 
@@ -192,8 +205,8 @@ public class Bending implements ModInitializer {
         int el = element(p);
         if (el == NONE || slot < 0 || slot > 5 || !p.isAlive() || p.isSpectator()) return;
         long now = p.getServerWorld().getTime();
-        long[] r = ready.computeIfAbsent(p.getUuid(), k -> new long[6]);
-        if (now < r[slot] && !p.isCreative()) return;
+        long[] r = ready.computeIfAbsent(p.getUuid(), k -> new long[24]); // per element, so an Avatar's cooldowns survive switching
+        if (now < r[el * 6 + slot] && !p.isCreative()) return;
         if (!p.isCreative() && level(p) < UNLOCK[slot]) { say(p, NAMES[el][slot] + " unlocks at mastery level " + UNLOCK[slot] + "."); return; }
         boolean ok = switch (el) {
             case WATER -> Water.use(p, slot);
@@ -203,7 +216,7 @@ public class Bending implements ModInitializer {
         };
         if (!ok) return;
         int cd = p.isCreative() ? 10 : Math.round(COOLDOWN[el][slot] * (1 - 0.03f * level(p))); // up to 30% faster
-        r[slot] = now + cd;
+        r[el * 6 + slot] = now + cd;
         p.addExhaustion(slot == 5 ? 6 : 1);
         var buf = PacketByteBufs.create();
         buf.writeByte(slot);
@@ -260,8 +273,12 @@ public class Bending implements ModInitializer {
     }
 
     static void passives(ServerPlayerEntity p) {
+        for (int el = WATER; el <= AIR; el++) if (has(p, el)) passives(p, el);
+    }
+
+    static void passives(ServerPlayerEntity p, int el) {
         ServerWorld w = p.getServerWorld();
-        switch (element(p)) {
+        switch (el) {
             case WATER -> {
                 effect(p, StatusEffects.WATER_BREATHING, 0);
                 effect(p, StatusEffects.DOLPHINS_GRACE, 0);
