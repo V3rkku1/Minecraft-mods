@@ -759,5 +759,11 @@
   "key.projecte.alchemy_clap": "Clap Alchemy (reshape ground)",
   "key.projecte.alchemy_spikes": "Stone Spikes",
   "key.projecte.alchemy_blade": "Arm Blade",
-  "key.projecte.alchemy_sparks": "Spark Blast"
+  "key.projecte.alchemy_sparks": "Spark Blast",
+  "subtitles.projecte.alchemy.clap": "Alchemist claps",
+  "subtitles.projecte.alchemy.transmute": "Transmutation circle hums",
+  "subtitles.projecte.alchemy.zap": "Alchemy crackles",
+  "subtitles.projecte.alchemy.spike": "Stone spike erupts",
+  "subtitles.projecte.alchemy.warn": "Spark fuse hisses",
+  "subtitles.projecte.alchemy.blast": "Spark blast"
 }

@@ -46,5 +46,41 @@
       "projecte:item/pewindmagic"
     ],
     "subtitle": "sound_event.projecte.windmagic"
+  },
+  "alchemy.clap": {
+    "sounds": [
+      "projecte:alchemy/clap"
+    ],
+    "subtitle": "subtitles.projecte.alchemy.clap"
+  },
+  "alchemy.transmute": {
+    "sounds": [
+      "projecte:alchemy/transmute"
+    ],
+    "subtitle": "subtitles.projecte.alchemy.transmute"
+  },
+  "alchemy.zap": {
+    "sounds": [
+      "projecte:alchemy/zap"
+    ],
+    "subtitle": "subtitles.projecte.alchemy.zap"
+  },
+  "alchemy.spike": {
+    "sounds": [
+      "projecte:alchemy/spike"
+    ],
+    "subtitle": "subtitles.projecte.alchemy.spike"
+  },
+  "alchemy.warn": {
+    "sounds": [
+      "projecte:alchemy/warn"
+    ],
+    "subtitle": "subtitles.projecte.alchemy.warn"
+  },
+  "alchemy.blast": {
+    "sounds": [
+      "projecte:alchemy/blast"
+    ],
+    "subtitle": "subtitles.projecte.alchemy.blast"
   }
 }

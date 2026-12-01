@@ -77,8 +77,8 @@ final class Transmute {
 			Powers.later(w, i, () -> Arcs.bolt(w, c.add(Math.cos(a) * 1.4, 0, Math.sin(a) * 1.4), c.add(Math.cos(b) * 1.4, 0, Math.sin(b) * 1.4)));
 		}
 		Arcs.crackle(w, Vec3.atBottomCenterOf(pos).add(0, 0.6, 0), 2.5, 20);
-		w.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2f, 0.8f);
-		w.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8f, 1.6f);
+		Arcs.ring(w, Vec3.atBottomCenterOf(pos), 1.4, 24, Arcs.BLUE);
+		w.playSound(null, pos, Arcs.TRANSMUTE, SoundSource.PLAYERS, 1.2f, 1);
 	}
 
 	/** The Crimson Stone: a diamond on the circle and at least SACRIFICES mobs within 5 blocks. They all die. */

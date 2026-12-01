@@ -114,8 +114,8 @@ public final class Powers {
 
 	/** Sparks jumping between the hands, used when any power is cast. */
 	static void hands(ServerPlayer p) {
-		Vec3 c = p.position().add(0, 1.2, 0).add(p.getLookAngle().scale(0.5));
-		Arcs.crackle(p.serverLevel(), c, 0.8, 8);
+		Vec3 c = p.position().add(0, 1.1, 0).add(p.getLookAngle().scale(0.9)); // in front of the hands, not in the caster's face
+		Arcs.crackle(p.serverLevel(), c, 0.45, 8);
 	}
 
 	/** Top solid block of the column at pos (searching 3 up and 4 down) that has room above it. */
@@ -130,7 +130,7 @@ public final class Powers {
 	/** Look down: pillar lifts you. Sneak: dig a 3x3x3 pit. Otherwise: raise a 3x3 wall from the ground (leaving a trench). */
 	static boolean clap(ServerPlayer p) {
 		ServerLevel w = p.serverLevel();
-		w.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1, 1.6f);
+		w.playSound(null, p.blockPosition(), Arcs.CLAP, SoundSource.PLAYERS, 1, 1);
 		hands(p);
 		if (p.getXRot() > 70 && p.onGround()) return pillar(p, w);
 		BlockHitResult hit = look(p, 8);
@@ -221,7 +221,7 @@ public final class Powers {
 		w.setBlockAndUpdate(pos.above(), base.setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.TIP));
 		sparksAt(w, pos);
 		Arcs.bolt(w, Vec3.atBottomCenterOf(pos), Vec3.atBottomCenterOf(pos).add(0, 2.2, 0));
-		w.playSound(null, pos, SoundEvents.POINTED_DRIPSTONE_BREAK, SoundSource.PLAYERS, 1, 0.7f);
+		w.playSound(null, pos, Arcs.SPIKE, SoundSource.PLAYERS, 1, 0.9f + w.getRandom().nextFloat() * 0.2f);
 		for (LivingEntity e : w.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(0.6, 1, 0.6), e -> e != p && e.isAlive())) {
 			e.hurt(w.damageSources().playerAttack(p), 7);
 			e.push(0, 0.7, 0);
@@ -257,10 +257,11 @@ public final class Powers {
 			Vec3 a = from.lerp(to, (t - 1.0) / travel), b = from.lerp(to, (double) t / travel);
 			later(w, t, () -> Arcs.bolt(w, a, b));
 		}
-		for (int t = 0; t <= travel + SPARK_WARN; t += 2) later(w, t, () -> Arcs.ring(w, to, 3));
-		later(w, travel, () -> w.playSound(null, to.x, to.y, to.z, SoundEvents.CREEPER_PRIMED, SoundSource.PLAYERS, 1.2f, 1.6f));
+		Arcs.ring(w, to, 3, travel + SPARK_WARN, Arcs.RED);
+		later(w, travel, () -> w.playSound(null, to.x, to.y, to.z, Arcs.WARN, SoundSource.PLAYERS, 1.2f, 1));
 		later(w, travel + SPARK_WARN, () -> {
 			Arcs.burst(w, to, 1.5, 4);
+			w.playSound(null, to.x, to.y, to.z, Arcs.BLAST, SoundSource.PLAYERS, 1.5f, 1);
 			// NONE: hurts and knocks back mobs but never breaks blocks.
 			w.explode(p, to.x, to.y, to.z, 1.5f, Level.ExplosionInteraction.NONE); // half a creeper (3), damage reaches ~3 blocks
 		});
@@ -270,7 +271,7 @@ public final class Powers {
 	/** Ground cracks where a spike is about to erupt. */
 	static void crack(ServerLevel w, BlockPos pos) {
 		w.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, w.getBlockState(pos.below())), pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 12, 0.3, 0.05, 0.3, 0.1);
-		Arcs.ring(w, Vec3.atBottomCenterOf(pos).add(0, 0.05, 0), 0.6);
+		Arcs.ring(w, Vec3.atBottomCenterOf(pos), 0.6, SPIKE_WARN, Arcs.RED);
 		w.playSound(null, pos, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.6f, 1.4f);
 	}
 }

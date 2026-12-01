@@ -2,6 +2,7 @@ package moze_intel.projecte.client;
 
 import net.minecraft.client.renderer.RenderType;
 import moze_intel.projecte.alchemy.Alchemy;
+import moze_intel.projecte.alchemy.FxRenderer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import moze_intel.projecte.PECore;
 import moze_intel.projecte.gameObjs.container.DMFurnaceContainer;
@@ -70,6 +71,7 @@ public class PECoreClient implements ClientModInitializer {
 		registerScreens();
 		registerKeybindings();
 		BlockRenderLayerMap.INSTANCE.putBlock(Alchemy.CIRCLE, RenderType.cutout());
+		FxRenderer.init();
 		EMCManagerClient.register();
 		registerOverlays();
 		registerRenderers();

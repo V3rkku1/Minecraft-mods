@@ -44,6 +44,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -65,6 +66,8 @@ public class Alchemy {
 
 	/** Called from PECore.onInitialize; touching the class registers everything above. */
 	public static void register() {
+		Arcs.init();
+		PayloadTypeRegistry.playS2C().register(Arcs.Fx.TYPE, Arcs.Fx.CODEC);
 		ServerTickEvents.END_WORLD_TICK.register(Powers::tick);
 		// A dropped arm blade turns back to nothing the moment it hits the world (before a hopper can grab it).
 		ServerEntityEvents.ENTITY_LOAD.register((e, w) -> {
