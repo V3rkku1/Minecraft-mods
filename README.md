@@ -176,7 +176,7 @@ Items: **Headphones** (iron + wool, wear on head), **Cane** (sticks, right click
 
 # Money
 
-Folder `money/`. Install on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop. No commands: everything is done in the bank app.
+Folder `money/` (Minecraft 1.20.1) and `money-1.21/` (Minecraft 1.21.1, jar `money-1.21-*.jar`; worlds upgraded from 1.20.1 keep balances and market listings). Install on the server/host and every client (needs Fabric API). An economy like the real world: physical cash, a bank, a player market with sales tax, and a pawn shop. No commands: everything is done in the bank app.
 
 - **Bank button** (phone): top right of your inventory screen. Opens **CraftBank**, a bank app, without any item taking inventory space. The **ATM** item (craft: iron ingots around, glass pane in the middle, redstone bottom middle) opens it too. Tabs:
   - *Account*: gold bank card with your animated balance, cash on you, Deposit all cash, Withdraw (type the amount, paid out in the biggest bills), and your last 30 transactions with dates.
@@ -262,7 +262,7 @@ Notes: explosions (Combustion, Meteor) never break blocks. Ice spikes, walls and
 
 # Casino
 
-Folder `casino/`. Install on the server and on clients, together with the [Money](#money) mod: every bet is taken from your bank balance and every win is paid into it (shown in the ATM's activity list). Deposit cash at an ATM to play.
+Folder `casino/` (Minecraft 1.20.1) and `casino-1.21/` (Minecraft 1.21.1, needs `money-1.21`). Install on the server and on clients, together with the [Money](#money) mod: every bet is taken from your bank balance and every win is paid into it (shown in the ATM's activity list). Deposit cash at an ATM to play.
 
 | Found in the world | Hotel tower and pool |
 |---|---|

@@ -27,7 +27,7 @@ jobs:
             if [ "$changed" = ALL ] || echo "$changed" | grep -qE "$1"; then tasks="$tasks $2"; files="$files$3"$'\n'; fi
           }
           pick '^src/' :build 'build/libs/*.jar' # ":build" = root mod (Lucky Token) only
-          for m in chest-randomizer upnp-lan energy-wave grapple-gear firearms originextension money circle-alchemy key-share weed-farm bending casino; do
+          for m in chest-randomizer upnp-lan energy-wave grapple-gear firearms originextension money circle-alchemy key-share weed-farm bending casino money-1.21 casino-1.21; do
             pick "^$m/" ":$m:build" "$m/build/libs/*.jar"
           done
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"

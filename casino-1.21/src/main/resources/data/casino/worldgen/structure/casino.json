@@ -1,0 +1,7 @@
+{
+  "type": "casino:casino",
+  "biomes": "#casino:has_casino",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_box"
+}
