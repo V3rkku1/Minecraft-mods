@@ -46,3 +46,13 @@ Restart the server after editing.
 
 ## Build
 `./gradlew build` produces `build/libs/luckytoken-1.0.0.jar`.
+
+# ProjectE + Circle Alchemy
+
+Folder `projecte/`. A fork of [ProjectE](https://github.com/sinkillerj/ProjectE) (MIT, NeoForge 1.21.1) with all its items, armor, tools and EMC unchanged, plus Circle Alchemy (Fullmetal Alchemist style) ported in. Install on the server and every client. Build: `cd projecte && ./gradlew build` (jar in `projecte/build/libs/`).
+
+- **Chalk** (calcite + bone meal, 32 uses): right click the top of a block to draw a 3x3 **Transmutation Circle**.
+- **Transmute:** drop items on the circle, hold what you want, right click the circle. Equal exchange uses ProjectE **EMC** values, so anything with EMC works.
+- **Clap alchemy** (after 25 transmutations): **Z** raises a wall, sneak + Z digs a pit, Z looking down lifts you on a pillar.
+- **Combat alchemy:** **B** stone spikes, **N** arm blade, **J** spark blast. Keys can be changed in Controls (ProjectE section).
+- **Crimson Stone:** a diamond on a circle with 8+ mobs nearby. Doubles circle value, halves cooldowns, removes hunger cost. 100 uses.
