@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "godbending",
+  "version": "${version}",
+  "name": "God Bending",
+  "description": "Add-on for Elemental Bending: much stronger, terrain-wrecking bending and a god move for each element.",
+  "authors": ["V3rkku1"],
+  "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "bending": "*"
+  },
+  "entrypoints": {
+    "main": ["dev.bending.GodBending"],
+    "client": ["dev.bending.GodBendingClient"]
+  },
+  "mixins": ["godbending.mixins.json"]
+}

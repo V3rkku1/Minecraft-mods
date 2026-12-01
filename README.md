@@ -21,6 +21,7 @@ Thirteen separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; ins
 | [Key Share](#key-share) | `key-share-*.jar` (1.20.1), `key-share-1.21-*.jar` (1.21.1) | client | |
 | [Weed Farm](#weed-farm) | `weed-farm-*.jar` | server + clients | |
 | [Elemental Bending](#elemental-bending) | `bending-*.jar` (1.20.1), `bending-1.21-*.jar` (1.21.1) | server + clients | |
+| [God Bending](#god-bending) | `god-bending-1.21-*.jar` (1.21.1) | server + clients | [Elemental Bending](#elemental-bending) 1.21.1 |
 | [Casino](#casino) | `casino-*.jar` | server + clients | [Money](#money) |
 
 Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money, Circle Alchemy and Weed Farm are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
@@ -265,6 +266,23 @@ Nobody starts with bending. You have to beat an element master and craft its ess
 **Visual effects:** besides particles, bending uses real moving blocks: flames are drawn as glowing, flickering fire with a soft orange halo that always faces you, flying and dying out, water is drawn as rippling blobs with Minecraft's animated water texture (water ball, spout column, tidal wave wall, healing orbs), ice shards are ice, air is drawn as translucent white wind streaks whirling around (air ball, scooter, shield, glider gusts, a funnel of wind rings in tornadoes, the hurricane) plus torn-up debris, earth is real rock torn from the ground. Fire lights up its surroundings (also at night and in caves). Big moves shake the camera of nearby players, and Lightning and Combustion flash the screen white.
 
 Notes: explosions (Combustion, Meteor) never break blocks. Ice spikes, walls and pillars only fill empty space, respect spawn protection, and disappear on their own (also when the server stops). In creative mode cooldowns are 0.5 s.
+
+# God Bending
+
+Folder `god-bending-1.21/` (Minecraft 1.21.1). An add-on for [Elemental Bending](#elemental-bending): install it next to `bending-1.21` on the server and on clients. It makes all bending far stronger and destructive:
+
+- **Every move:** double damage and 1.5x size, reach and area, on top of mastery.
+- **Meteor (earth) and Combustion (fire)** explosions are twice as big and break blocks like TNT.
+- **God move** for your element (Avatar: the element you bend right now) on **N** (Controls → Bending), 60 s cooldown (1 s in creative). The HUD shows it under your abilities.
+
+| Element | God move |
+|---|---|
+| Earth | **Tectonic Meteor**: look at the ground (not right at your feet). A huge ball of earth up to 15 blocks wide is ripped out, leaving a crater, and floats over your head. Press N again to throw it where you look (after 10 s it throws itself): it hits like a meteorite with a giant explosion and rains rubble. |
+| Fire | **Sun Fall**: a small sun grows over your head for 1.5 s, then falls where you look: giant explosion and the land around burns. |
+| Water | **Tsunami**: a 15-wide, 7-tall wave rolls 50 blocks forward along the ground, flattening trees, buildings and anything not harder than stone, and sweeping mobs away. |
+| Air | **Cataclysm**: a giant tornado for 12 s at the spot you look at, following your aim. It tears up the ground and flings it, sucking in and whirling every mob near it. |
+
+God moves break real blocks (not in spawn protection or where you can't build). Chests and other containers, bedrock and obsidian are never broken.
 
 # Casino
 
