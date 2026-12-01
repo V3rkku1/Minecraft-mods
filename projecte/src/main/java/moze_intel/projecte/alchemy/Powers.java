@@ -199,17 +199,20 @@ public final class Powers {
 		return true;
 	}
 
-	/** First air block above solid ground within 2 blocks up or down of pos. */
+	/** Room for a spike: air, or something it pushes aside like snow layers and grass (not water or lava). */
+	static boolean free(BlockState s) { return s.canBeReplaced() && s.getFluidState().isEmpty(); }
+
+	/** First free block above solid ground within 2 blocks up or down of pos. */
 	static BlockPos ground(Level w, BlockPos pos) {
 		for (int dy = 2; dy >= -2; dy--) {
 			BlockPos q = pos.above(dy);
-			if (w.getBlockState(q).isAir() && w.getBlockState(q.below()).isRedstoneConductor(w, q.below())) return q;
+			if (free(w.getBlockState(q)) && w.getBlockState(q.below()).isRedstoneConductor(w, q.below())) return q;
 		}
 		return null;
 	}
 
 	static void erupt(ServerPlayer p, ServerLevel w, BlockPos pos) {
-		if (!w.getBlockState(pos).isAir() || !w.getBlockState(pos.above()).isAir() || !w.mayInteract(p, pos)) return;
+		if (!free(w.getBlockState(pos)) || !free(w.getBlockState(pos.above())) || !w.mayInteract(p, pos)) return;
 		BlockState base = Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION, Direction.UP);
 		w.setBlockAndUpdate(pos, base.setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.FRUSTUM));
 		w.setBlockAndUpdate(pos.above(), base.setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.TIP));
@@ -248,7 +251,7 @@ public final class Powers {
 		Arcs.bolt(w, from, to);
 		Arcs.bolt(w, from, to); // two bolts look more like lightning
 		// MOB explosions follow the mobGriefing game rule, like creepers.
-		w.explode(p, to.x, to.y, to.z, 2.5f, Level.ExplosionInteraction.MOB);
+		w.explode(p, to.x, to.y, to.z, 1.5f, Level.ExplosionInteraction.MOB); // half a creeper (3)
 		return true;
 	}
 }

@@ -255,6 +255,22 @@ public class AlchemyGameTests implements FabricGameTest {
 		h.succeed();
 	}
 
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void spikesWorkOnSnow(GameTestHelper h) {
+		ServerPlayer p = player(h, true);
+		floor(h, 8, Blocks.SNOW_BLOCK);
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) h.setBlock(new BlockPos(x, 2, z), Blocks.SNOW);
+		BlockPos at = h.absolutePos(new BlockPos(0, 2, 4));
+		p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		p.setYRot(-90);
+		p.setYHeadRot(-90);
+		Powers.use(p, Powers.SPIKES);
+		h.runAfterDelay(10, () -> {
+			h.assertBlockPresent(Blocks.POINTED_DRIPSTONE, new BlockPos(4, 2, 4));
+			h.succeed();
+		});
+	}
+
 	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
 	public void spikesHurtAndCrumble(GameTestHelper h) {
 		ServerPlayer p = player(h, true);
