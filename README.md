@@ -20,7 +20,7 @@ Thirteen separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; ins
 | [Circle Alchemy](#circle-alchemy) | `circle-alchemy-*.jar` | server + clients | |
 | [Key Share](#key-share) | `key-share-*.jar` | client | |
 | [Weed Farm](#weed-farm) | `weed-farm-*.jar` | server + clients | |
-| [Elemental Bending](#elemental-bending) | `bending-*.jar` | server + clients | |
+| [Elemental Bending](#elemental-bending) | `bending-*.jar` (1.20.1), `bending-1.21-*.jar` (1.21.1) | server + clients | |
 | [Casino](#casino) | `casino-*.jar` | server + clients | [Money](#money) |
 
 Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money, Circle Alchemy and Weed Farm are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
@@ -225,7 +225,7 @@ Folder `weed-farm/`. Install on the server and on clients.
 
 # Elemental Bending
 
-Folder `bending/`. Install on the server and on clients.
+Folder `bending/` (Minecraft 1.20.1) and `bending-1.21/` (Minecraft 1.21.1, same features). Install on the server and on clients.
 
 | The element masters | Tidal Wave | Rock Throw |
 |---|---|---|
