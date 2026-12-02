@@ -1,0 +1,1 @@
+{ "type": "minecraft:crafting_shaped", "pattern": [" C ", "CLC", " C "], "key": { "C": { "item": "minecraft:clay_ball" }, "L": { "item": "minecraft:lapis_lazuli" } }, "result": { "item": "hyrulegear:ocarina" } }
