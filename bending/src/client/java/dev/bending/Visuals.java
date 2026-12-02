@@ -65,7 +65,10 @@ final class Visuals {
             } else {
                 m.multiplyPositionMatrix(shape);
                 VertexConsumer vc = consumers.getBuffer(RenderLayer.getEntityTranslucent(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE));
-                if (isWater) blob(m, vc, water, WorldRenderer.getLightmapCoordinates(c.world, e.getBlockPos()), time, e.getId());
+                if (isWater) { // lit from within a little, so bending water stays visible at night and in caves
+                    int l = WorldRenderer.getLightmapCoordinates(c.world, e.getBlockPos());
+                    blob(m, vc, water, LightmapTextureManager.pack(Math.max(LightmapTextureManager.getBlockLightCoordinates(l), 10), LightmapTextureManager.getSkyLightCoordinates(l)), time, e.getId());
+                }
                 else wind(m, vc, white, time, e.getId());
             }
             m.pop();

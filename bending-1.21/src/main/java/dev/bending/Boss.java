@@ -51,6 +51,8 @@ public class Boss extends HostileEntity {
     @SuppressWarnings("unchecked")
     public static final EntityType<Boss>[] TYPES = new EntityType[4];
     static final int CHECK_TICKS = 1200, CHANCE = 20; // once a minute, 1 in 20: about 20 minutes in the right biome
+    static final net.minecraft.particle.ParticleEffect[] TINT = Arrays.stream(Bending.COLORS).mapToObj(c -> Fx.dust(c, 2f)).toArray(net.minecraft.particle.ParticleEffect[]::new);
+    static final double[][] REACH = {{0, 0, 7}, {0, 7, 0}, {0, 6, 0}, {0, 0, 0}}; // radius of each move's blast around the boss, 0 = none
 
     final int el = Arrays.asList(TYPES).indexOf(getType());
     final ServerBossBar bar = new ServerBossBar(getDisplayName(), BAR[el], BossBar.Style.NOTCHED_10);
@@ -137,19 +139,47 @@ public class Boss extends HostileEntity {
         super.mobTick();
         bar.setPercent(getHealth() / getMaxHealth());
         if (el == Bending.WATER) { setAir(getMaxAir()); if (isTouchingWaterOrRain() && age % 40 == 0) heal(2); } // never drowns
+        ServerWorld w = (ServerWorld) getWorld();
+        if (age % 2 == 0) Fx.p(w, TINT[el], getPos().add(0, 1.1, 0), 2, 0.4, 0); // colored aura: easy to spot in a fight
         LivingEntity t = getTarget();
         if (t == null || !t.isAlive() || !canSee(t) || squaredDistanceTo(t) > 32 * 32 || --cd > 0) return;
         boolean rage = getHealth() < getMaxHealth() / 2;
-        cd = (rage ? 35 : 60) + random.nextInt(30);
-        int move = random.nextInt(3);
-        ServerWorld w = (ServerWorld) getWorld();
-        switch (el) {
-            case Bending.WATER -> water(w, t, move, rage);
-            case Bending.EARTH -> earth(w, t, move, rage);
-            case Bending.FIRE -> fire(w, t, move, rage);
-            default -> air(w, t, move, rage);
-        }
-        swingHand(net.minecraft.util.Hand.MAIN_HAND);
+        int wind = rage ? 12 : 18, move = random.nextInt(3);
+        cd = wind + (rage ? 35 : 60) + random.nextInt(30);
+        if (el == Bending.WATER && move == 2 && rage && random.nextBoolean()) move = 3; // healing waters
+        int m = move;
+        charge(w, wind, m < 3 ? REACH[el][m] : 0, () -> {
+            switch (el) {
+                case Bending.WATER -> water(w, t, m, rage);
+                case Bending.EARTH -> earth(w, t, m, rage);
+                case Bending.FIRE -> fire(w, t, m, rage);
+                default -> air(w, t, m, rage);
+            }
+            swingHand(net.minecraft.util.Hand.MAIN_HAND);
+        });
+    }
+
+    /**
+     * Wind-up before every attack, so players can react: the boss glows, colored light gathers in its hand,
+     * and for blasts around it the danger zone lights up with a ring sweeping out to its edge (when it gets there, it hits).
+     */
+    void charge(ServerWorld w, int ticks, double r, Runnable attack) {
+        addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, ticks + 5, 0, false, false));
+        Fx.snd(w, getPos(), SoundEvents.ENTITY_EVOKER_PREPARE_ATTACK, 1.5f, 0.8f + el * 0.2f);
+        Bending.every(age -> {
+            if (!isAlive()) return false;
+            if (age >= ticks) { attack.run(); return false; }
+            double k = 1 - age / (double) ticks;
+            Vec3d h = hand();
+            for (int i = 0; i < 4; i++) Fx.p(w, TINT[el], h.add(new Vec3d(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().multiply(1.6 * k)), 1, 0, 0);
+            Fx.p(w, ParticleTypes.END_ROD, h, 1, 0.05, 0);
+            if (r > 0 && age % 2 == 0) {
+                Vec3d g = getPos().add(0, 0.15, 0);
+                Fx.ring(w, TINT[el], g, r, (int) (r * 10));
+                Fx.ring(w, TINT[el], g, r * (1 - k), (int) (r * 6) + 4);
+            }
+            return true;
+        });
     }
 
     Vec3d hand() { return getEyePos().add(Fx.flat(getRotationVector()).multiply(0.7)).add(0, -0.4, 0); }
@@ -163,9 +193,11 @@ public class Boss extends HostileEntity {
     void ball(ServerWorld w, LivingEntity t, net.minecraft.block.BlockState look, float scale, double speed, float dmg, double knock) {
         Vec3d from = hand(), dir = to(from, t);
         Fx.carry(this, Fx.glow(w, from, look, scale), scale, from, dir, speed, 30, 0.9,
-                at -> Fx.p(w, look == Fx.FIRE ? ParticleTypes.FLAME : look == Fx.WATER ? ParticleTypes.SPLASH : ParticleTypes.CLOUD, at, 1, 0.1, 0.01),
+                at -> { Fx.p(w, look == Fx.FIRE ? ParticleTypes.FLAME : look == Fx.WATER ? ParticleTypes.SPLASH : ParticleTypes.CLOUD, at, 2, 0.1, 0.01); Fx.p(w, TINT[el], at, 1, 0.08, 0); },
                 (at, e) -> {
                     Fx.p(w, look == Fx.FIRE ? ParticleTypes.LAVA : ParticleTypes.POOF, at, 10, 0.3, 0.05);
+                    Fx.p(w, ParticleTypes.FLASH, at, 1, 0, 0);
+                    Fx.p(w, TINT[el], at, 12, 0.4, 0);
                     if (e != null) { Fx.hurt(this, e, dmg); Fx.push(e, dir.multiply(knock).add(0, 0.3, 0)); if (look == Fx.FIRE) e.setOnFireFor(5); }
                     return true;
                 });
@@ -173,6 +205,8 @@ public class Boss extends HostileEntity {
 
     /** Hits everything within r blocks except the boss, pushing it outward. */
     void burst(ServerWorld w, Vec3d c, double r, float dmg, double push, boolean groundOnly, boolean fire) {
+        Fx.ring(w, TINT[el], c.add(0, 0.2, 0), r, (int) (r * 12));
+        Fx.ring(w, ParticleTypes.FLASH, c.add(0, 0.2, 0), r * 0.5, 4);
         for (LivingEntity e : Fx.near(this, new Box(c, c).expand(r))) {
             if (e.getPos().distanceTo(c) > r || groundOnly && !e.isOnGround() || e instanceof Boss) continue;
             Fx.hurt(this, e, dmg);
@@ -191,10 +225,17 @@ public class Boss extends HostileEntity {
 
     /** Marks the ground under the target for `warn` ticks, then calls hit with the marked spot. */
     void mark(ServerWorld w, LivingEntity t, int warn, net.minecraft.particle.ParticleEffect p, java.util.function.Consumer<Vec3d> hit) {
-        Vec3d at = t.getPos();
+        Vec3d at = t.getPos(), g = at.add(0, 0.1, 0);
+        Fx.snd(w, at, SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), 1.5f, 0.6f);
         Bending.every(age -> {
             if (!isAlive()) return false;
-            if (age < warn) { Fx.ring(w, p, at.add(0, 0.1, 0), 1.4, 12); return true; }
+            if (age < warn) { // bright circle on the ground, filling toward its edge, and a beam of light to see it from afar
+                Fx.ring(w, TINT[el], g, 1.7, 20);
+                Fx.ring(w, TINT[el], g, 1.7 * age / warn, 10);
+                Fx.ring(w, p, g, 1.4, 8);
+                if (age % 3 == 0) Fx.line(w, TINT[el], g, g.add(0, 3, 0), 0.5);
+                return true;
+            }
             hit.accept(at);
             return false;
         });
@@ -203,7 +244,7 @@ public class Boss extends HostileEntity {
     void water(ServerWorld w, LivingEntity t, int move, boolean rage) {
         switch (move) {
             case 0 -> { for (int i = 0; i < (rage ? 5 : 3); i++) soon(i * 5, () -> { ball(w, t, Fx.WATER, 0.6f, 1.1, 7, 0.9); Fx.snd(w, getPos(), SoundEvents.ENTITY_PLAYER_SPLASH, 1, 1.2f); }); }
-            case 1 -> mark(w, t, 16, ParticleTypes.SNOWFLAKE, at -> { // ice spikes
+            case 1 -> mark(w, t, 22, ParticleTypes.SNOWFLAKE, at -> { // ice spikes
                 for (int k = 0; k < 7; k++) Fx.flare(w, at.add(random.nextGaussian() * 0.7, 0, random.nextGaussian() * 0.7), Fx.ICE, 0.7f, new Vec3d(0, 0.45, 0), 14);
                 Fx.snd(w, at, SoundEvents.BLOCK_GLASS_BREAK, 1.2f, 0.7f);
                 for (LivingEntity e : Fx.near(this, new Box(at, at).expand(1.8, 2.5, 1.8))) {
@@ -211,17 +252,16 @@ public class Boss extends HostileEntity {
                     e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 2));
                 }
             });
-            default -> {
-                if (rage && random.nextBoolean()) { // healing waters
-                    heal(25);
-                    Fx.p(w, ParticleTypes.HEART, getPos().add(0, 2, 0), 6, 0.5, 0);
-                    Fx.p(w, ParticleTypes.DOLPHIN, getPos().add(0, 1, 0), 40, 0.6, 0.1);
-                    Fx.snd(w, getPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, 1, 1.5f);
-                } else { // tidal ring
-                    ring(w, Fx.WATER, 24, 0.8);
-                    burst(w, getPos(), 7, 6, 1.4, false, false);
-                    Fx.snd(w, getPos(), SoundEvents.ENTITY_GENERIC_SPLASH, 1.5f, 0.6f);
-                }
+            case 2 -> { // tidal ring
+                ring(w, Fx.WATER, 24, 0.8);
+                burst(w, getPos(), 7, 6, 1.4, false, false);
+                Fx.snd(w, getPos(), SoundEvents.ENTITY_GENERIC_SPLASH, 1.5f, 0.6f);
+            }
+            default -> { // healing waters
+                heal(25);
+                Fx.p(w, ParticleTypes.HEART, getPos().add(0, 2, 0), 6, 0.5, 0);
+                Fx.p(w, ParticleTypes.DOLPHIN, getPos().add(0, 1, 0), 40, 0.6, 0.1);
+                Fx.snd(w, getPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, 1, 1.5f);
             }
         }
     }
@@ -257,7 +297,7 @@ public class Boss extends HostileEntity {
                 for (int r = 1; r <= 7; r++) { int rr = r; soon(r * 2, () -> Fx.ring(w, Fx.block(s), getPos().add(0, 0.2, 0), rr, rr * 8)); }
                 soon(6, () -> burst(w, getPos(), 7, 8, 0.9, true, false));
             }
-            default -> mark(w, t, 15, Fx.block(s), at -> { // pillar launch
+            default -> mark(w, t, 20, Fx.block(s), at -> { // pillar launch
                 for (int k = 0; k < 4; k++) Fx.flare(w, at.add((k % 2 - 0.5) * 0.6, 0, (k / 2 - 0.5) * 0.6), s, 0.9f, new Vec3d(0, 0.6, 0), 12);
                 Fx.snd(w, at, SoundEvents.BLOCK_STONE_BREAK, 1.5f, 0.5f);
                 for (LivingEntity e : Fx.near(this, new Box(at, at).expand(1.5, 2, 1.5))) { Fx.hurt(this, e, 6); Fx.push(e, new Vec3d(0, 1.4, 0)); }
@@ -275,13 +315,21 @@ public class Boss extends HostileEntity {
                 Fx.snd(w, getPos(), SoundEvents.ITEM_FIRECHARGE_USE, 1.5f, 0.7f);
             }
             default -> {
-                if (rage) { // lightning
-                    Vec3d from = hand(), at = t.getBoundingBox().getCenter();
-                    Fx.jagged(w, ParticleTypes.ELECTRIC_SPARK, from, at);
-                    Fx.jagged(w, ParticleTypes.END_ROD, from, at);
-                    Fx.hurt(this, t, 12);
-                    Fx.shake(w, at, 12, 2, 4);
-                    Fx.snd(w, at, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 1, 1.4f);
+                if (rage) { // lightning: locks on where the target stands, then strikes there; step aside to dodge
+                    Vec3d at = t.getBoundingBox().getCenter();
+                    Fx.snd(w, at, SoundEvents.BLOCK_BEACON_ACTIVATE, 1.5f, 2f);
+                    Bending.every(age -> {
+                        if (!isAlive()) return false;
+                        Vec3d from = hand();
+                        if (age < 12) { if (age % 2 == 0) { Fx.line(w, ParticleTypes.ELECTRIC_SPARK, from, at, 0.6); Fx.ring(w, TINT[el], at.add(0, -0.9, 0), 1.3, 14); } return true; }
+                        Fx.jagged(w, ParticleTypes.ELECTRIC_SPARK, from, at);
+                        Fx.jagged(w, ParticleTypes.END_ROD, from, at);
+                        Fx.p(w, ParticleTypes.FLASH, at, 1, 0, 0);
+                        for (LivingEntity e : Fx.near(this, new Box(at, at).expand(1.3))) Fx.hurt(this, e, 12);
+                        Fx.shake(w, at, 12, 2, 4);
+                        Fx.snd(w, at, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 1, 1.4f);
+                        return false;
+                    });
                 } else Bending.every(age -> { // flamethrower, 1.5 seconds
                     LivingEntity tt = getTarget();
                     if (age > 30 || !isAlive() || tt == null) return false;
