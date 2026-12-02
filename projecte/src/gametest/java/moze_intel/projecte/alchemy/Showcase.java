@@ -102,7 +102,8 @@ public class Showcase implements ClientModInitializer {
 				EntityType.PIG.spawn(w, origin.offset(0, 0, -6), net.minecraft.world.entity.MobSpawnType.COMMAND);
 				Powers.use(p, Powers.SPIKES);
 			});
-			case 210 -> shot(mc, "5_spikes");
+			case 207 -> shot(mc, "5a_spikes_warning");
+			case 222 -> shot(mc, "5_spikes");
 			case 260 -> server(mc, (p, w) -> {
 				mc.execute(() -> mc.options.hideGui = false); // F1 mode would hide the held blade
 				p.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 90, 0); // look west
@@ -113,8 +114,9 @@ public class Showcase implements ClientModInitializer {
 				p.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 90, 25);
 				Powers.use(p, Powers.SPARKS);
 			});
-			case 302 -> shot(mc, "7_spark_blast");
-			case 340 -> mc.stop();
+			case 306 -> shot(mc, "7a_spark_warning");
+			case 320 -> shot(mc, "7_spark_blast");
+			case 360 -> mc.stop();
 			default -> {}
 		}
 	}

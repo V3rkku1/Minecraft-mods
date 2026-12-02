@@ -9,6 +9,7 @@ import moze_intel.projecte.utils.PEKeybind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +37,7 @@ public final class Powers {
 	static final int[] COOLDOWN = {30, 60, 10, 80}; // ticks
 	static final float[] HUNGER = {2, 3, 0, 4}; // exhaustion per use; 4 = one hunger point
 	static final Map<UUID, long[]> ready = new HashMap<>();
+	static final int SPIKE_WARN = 8, SPARK_WARN = 15; // ticks of warning before a spike erupts / the blast goes off, time to dodge
 
 	record Timed(ServerLevel world, long at, Runnable run) {}
 	static final List<Timed> timers = new ArrayList<>();
@@ -112,8 +114,8 @@ public final class Powers {
 
 	/** Sparks jumping between the hands, used when any power is cast. */
 	static void hands(ServerPlayer p) {
-		Vec3 c = p.position().add(0, 1.2, 0).add(p.getLookAngle().scale(0.5));
-		Arcs.crackle(p.serverLevel(), c, 0.8, 8);
+		Vec3 c = p.position().add(0, 1.1, 0).add(p.getLookAngle().scale(0.9)); // in front of the hands, not in the caster's face
+		Arcs.crackle(p.serverLevel(), c, 0.45, 8);
 	}
 
 	/** Top solid block of the column at pos (searching 3 up and 4 down) that has room above it. */
@@ -128,7 +130,7 @@ public final class Powers {
 	/** Look down: pillar lifts you. Sneak: dig a 3x3x3 pit. Otherwise: raise a 3x3 wall from the ground (leaving a trench). */
 	static boolean clap(ServerPlayer p) {
 		ServerLevel w = p.serverLevel();
-		w.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1, 1.6f);
+		w.playSound(null, p.blockPosition(), Arcs.CLAP, SoundSource.PLAYERS, 1, 1);
 		hands(p);
 		if (p.getXRot() > 70 && p.onGround()) return pillar(p, w);
 		BlockHitResult hit = look(p, 8);
@@ -192,30 +194,34 @@ public final class Powers {
 			if (pos == null || pos.equals(last)) continue;
 			last = pos;
 			BlockPos spike = pos;
-			later(w, i, () -> erupt(p, w, spike));
+			later(w, i, () -> crack(w, spike));
+			later(w, i + SPIKE_WARN, () -> erupt(p, w, spike));
 		}
 		w.playSound(null, p.blockPosition(), SoundEvents.POINTED_DRIPSTONE_PLACE, SoundSource.PLAYERS, 1.5f, 0.6f);
 		hands(p);
 		return true;
 	}
 
-	/** First air block above solid ground within 2 blocks up or down of pos. */
+	/** Room for a spike: air, or something it pushes aside like snow layers and grass (not water or lava). */
+	static boolean free(BlockState s) { return s.canBeReplaced() && s.getFluidState().isEmpty(); }
+
+	/** First free block above solid ground within 2 blocks up or down of pos. */
 	static BlockPos ground(Level w, BlockPos pos) {
 		for (int dy = 2; dy >= -2; dy--) {
 			BlockPos q = pos.above(dy);
-			if (w.getBlockState(q).isAir() && w.getBlockState(q.below()).isRedstoneConductor(w, q.below())) return q;
+			if (free(w.getBlockState(q)) && w.getBlockState(q.below()).isRedstoneConductor(w, q.below())) return q;
 		}
 		return null;
 	}
 
 	static void erupt(ServerPlayer p, ServerLevel w, BlockPos pos) {
-		if (!w.getBlockState(pos).isAir() || !w.getBlockState(pos.above()).isAir() || !w.mayInteract(p, pos)) return;
+		if (!free(w.getBlockState(pos)) || !free(w.getBlockState(pos.above())) || !w.mayInteract(p, pos)) return;
 		BlockState base = Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION, Direction.UP);
 		w.setBlockAndUpdate(pos, base.setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.FRUSTUM));
 		w.setBlockAndUpdate(pos.above(), base.setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.TIP));
 		sparksAt(w, pos);
 		Arcs.bolt(w, Vec3.atBottomCenterOf(pos), Vec3.atBottomCenterOf(pos).add(0, 2.2, 0));
-		w.playSound(null, pos, SoundEvents.POINTED_DRIPSTONE_BREAK, SoundSource.PLAYERS, 1, 0.7f);
+		w.playSound(null, pos, Arcs.SPIKE, SoundSource.PLAYERS, 1, 0.9f + w.getRandom().nextFloat() * 0.2f);
 		for (LivingEntity e : w.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(0.6, 1, 0.6), e -> e != p && e.isAlive())) {
 			e.hurt(w.damageSources().playerAttack(p), 7);
 			e.push(0, 0.7, 0);
@@ -245,10 +251,27 @@ public final class Powers {
 		if (hit == null) { Alchemy.say(p, "Nothing in range for the spark.", ChatFormatting.YELLOW); return false; }
 		Vec3 from = p.getEyePosition().add(p.getLookAngle().scale(0.6)), to = hit.getLocation();
 		hands(p);
-		Arcs.bolt(w, from, to);
-		Arcs.bolt(w, from, to); // two bolts look more like lightning
-		// MOB explosions follow the mobGriefing game rule, like creepers.
-		w.explode(p, to.x, to.y, to.z, 2.5f, Level.ExplosionInteraction.MOB);
+		// The spark runs visibly (1.5 blocks a tick), then a red ring the size of the blast pulses before it goes off.
+		int travel = Math.max(1, (int) Math.ceil(from.distanceTo(to) / 1.5));
+		for (int t = 1; t <= travel; t++) {
+			Vec3 a = from.lerp(to, (t - 1.0) / travel), b = from.lerp(to, (double) t / travel);
+			later(w, t, () -> Arcs.bolt(w, a, b));
+		}
+		Arcs.ring(w, to, 3, travel + SPARK_WARN, Arcs.RED);
+		later(w, travel, () -> w.playSound(null, to.x, to.y, to.z, Arcs.WARN, SoundSource.PLAYERS, 1.2f, 1));
+		later(w, travel + SPARK_WARN, () -> {
+			Arcs.burst(w, to, 1.5, 4);
+			w.playSound(null, to.x, to.y, to.z, Arcs.BLAST, SoundSource.PLAYERS, 1.5f, 1);
+			// NONE: hurts and knocks back mobs but never breaks blocks.
+			w.explode(p, to.x, to.y, to.z, 1.5f, Level.ExplosionInteraction.NONE); // half a creeper (3), damage reaches ~3 blocks
+		});
 		return true;
+	}
+
+	/** Ground cracks where a spike is about to erupt. */
+	static void crack(ServerLevel w, BlockPos pos) {
+		w.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, w.getBlockState(pos.below())), pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 12, 0.3, 0.05, 0.3, 0.1);
+		Arcs.ring(w, Vec3.atBottomCenterOf(pos), 0.6, SPIKE_WARN, Arcs.RED);
+		w.playSound(null, pos, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.6f, 1.4f);
 	}
 }

@@ -31,7 +31,8 @@ idea {
     }
 }
 
-version = "${projecte_version}"
+//CI builds add their build number (e.g. 1.3.2+build.100) so the mod list shows which release is installed
+version = "${projecte_version}" + (System.getenv("GITHUB_RUN_NUMBER") ? "+build.${System.getenv("GITHUB_RUN_NUMBER")}" : "")
 group = "moze_intel.projecte"
 project.base.archivesName = "ProjectEF-${minecraft_version}-PE${projecte_version}"
 
@@ -252,7 +253,7 @@ dependencies {
 //Set the various variables/settings for the different process resources tasks
 tasks.named('processResources', ProcessResources) {
     duplicatesStrategy = DuplicatesStrategy.FAIL
-    def versionProperties = ["version"             : projecte_version,
+    def versionProperties = ["version"             : project.version,
                              "minecraft_version"   : minecraft_version_range,
                              "loader_version_range": loader_version_range,
                              "fcap_version_range"  : fcap_version_range]

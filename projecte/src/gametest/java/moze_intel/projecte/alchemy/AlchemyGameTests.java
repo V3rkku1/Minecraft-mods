@@ -255,6 +255,62 @@ public class AlchemyGameTests implements FabricGameTest {
 		h.succeed();
 	}
 
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void sparkBlastBreaksNoBlocks(GameTestHelper h) {
+		ServerPlayer p = player(h, true);
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) for (int y = -1; y <= 1; y++) h.setBlock(new BlockPos(x, y, z), Blocks.DIRT);
+		BlockPos at = h.absolutePos(new BlockPos(0, 2, 4));
+		p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		p.setYRot(-90);
+		p.setYHeadRot(-90);
+		p.setXRot(30);
+		Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 2, 4));
+		Powers.use(p, Powers.SPARKS);
+		h.assertTrue(pig.getHealth() == pig.getMaxHealth(), "blast should wait so it can be dodged");
+		h.runAfterDelay(40, () -> {
+			for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) for (int y = -1; y <= 1; y++) h.assertBlockPresent(Blocks.DIRT, new BlockPos(x, y, z));
+			h.assertTrue(pig.getHealth() < pig.getMaxHealth(), "blast should still hurt mobs");
+			h.succeed();
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void sparkBlastCanBeDodged(GameTestHelper h) {
+		ServerPlayer p = player(h, true);
+		floor(h, 8, Blocks.STONE);
+		BlockPos at = h.absolutePos(new BlockPos(0, 2, 4));
+		p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		p.setYRot(-90);
+		p.setYHeadRot(-90);
+		p.setXRot(30);
+		Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 2, 4));
+		Powers.use(p, Powers.SPARKS);
+		h.runAfterDelay(5, () -> { // the pig sees the warning ring and steps 7 blocks away
+			BlockPos away = h.absolutePos(new BlockPos(4, 2, 11));
+			pig.teleportTo(away.getX() + 0.5, away.getY(), away.getZ() + 0.5);
+		});
+		h.runAfterDelay(40, () -> {
+			h.assertTrue(pig.getHealth() == pig.getMaxHealth(), "a mob that left the ring should be unhurt");
+			h.succeed();
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void spikesWorkOnSnow(GameTestHelper h) {
+		ServerPlayer p = player(h, true);
+		floor(h, 8, Blocks.SNOW_BLOCK);
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) h.setBlock(new BlockPos(x, 2, z), Blocks.SNOW);
+		BlockPos at = h.absolutePos(new BlockPos(0, 2, 4));
+		p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		p.setYRot(-90);
+		p.setYHeadRot(-90);
+		Powers.use(p, Powers.SPIKES);
+		h.runAfterDelay(20, () -> {
+			h.assertBlockPresent(Blocks.POINTED_DRIPSTONE, new BlockPos(4, 2, 4));
+			h.succeed();
+		});
+	}
+
 	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
 	public void spikesHurtAndCrumble(GameTestHelper h) {
 		ServerPlayer p = player(h, true);
@@ -265,7 +321,8 @@ public class AlchemyGameTests implements FabricGameTest {
 		p.setYHeadRot(-90);
 		Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 2, 4));
 		Powers.use(p, Powers.SPIKES);
-		h.runAfterDelay(10, () -> h.assertTrue(pig.getHealth() < pig.getMaxHealth(), "spike should hurt the pig"));
+		h.runAfterDelay(2, () -> h.assertTrue(pig.getHealth() == pig.getMaxHealth(), "spike should crack the ground first"));
+		h.runAfterDelay(20, () -> h.assertTrue(pig.getHealth() < pig.getMaxHealth(), "spike should hurt the pig"));
 		h.runAfterDelay(100, () -> {
 			for (BlockPos q : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(7, 4, 7)))
 				h.assertBlockNotPresent(Blocks.POINTED_DRIPSTONE, q.immutable());

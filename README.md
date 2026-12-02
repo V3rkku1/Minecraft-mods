@@ -312,13 +312,14 @@ Folder `projecte/`. A fork of [ProjectEF](https://github.com/wchiway/ProjectEF) 
 - **Chalk** (calcite + bone meal, 32 uses): right click the top of a block to draw a 3x3 **Transmutation Circle**.
 - **Transmute:** drop items on the circle, hold what you want, right click the circle. Equal exchange uses ProjectE **EMC** values. Leftover EMC goes to your ProjectE EMC. At most one stack is made at a time.
 - **Clap alchemy** (after 25 transmutations): **Z** raises a wall, sneak + Z digs a pit, Z looking down lifts you on a pillar (ores and other valuable ground become cobblestone).
-- **Combat alchemy:** **B** stone spikes, **N** arm blade (exists only in your hand: it vanishes when dropped, put in a container or switched away), **J** spark blast. Keys can be changed in Controls (ProjectE section).
+- **Combat alchemy:** **B** stone spikes (the ground cracks just before each one erupts), **N** arm blade (exists only in your hand: it vanishes when dropped, put in a container or switched away), **J** spark blast: a spark runs to where you look, a red ring shows the blast area for about a second, then it explodes (hurts mobs, never breaks blocks). Step out of the ring to dodge. Keys can be changed in Controls (ProjectE section).
+- **Effects:** alchemy lightning and warning rings are real glowing 3D shapes, with their own sounds (clap, circle hum, crackle, spike, fuse, blast; subtitles included). The sounds are made by `projecte/scripts/gen_alchemy_sounds.py`.
 - **Crimson Stone:** a diamond on a circle with 8+ mobs nearby. Doubles circle value, halves cooldowns, removes hunger cost. 100 uses; a charge is only used when a transmutation succeeds.
 
 | Circle | Transmute | Clap wall |
 |---|---|---|
 | ![](screenshots/alchemy/1_circle_with_items.png) | ![](screenshots/alchemy/2_transmute_lightning.png) | ![](screenshots/alchemy/4_clap_wall.png) |
 | **Spikes** | **Arm blade** | **Spark blast** |
-| ![](screenshots/alchemy/5_spikes.png) | ![](screenshots/alchemy/6_arm_blade.png) | ![](screenshots/alchemy/7_spark_blast.png) |
+| ![](screenshots/alchemy/5a_spikes_warning.png) | ![](screenshots/alchemy/6_arm_blade.png) | ![](screenshots/alchemy/7a_spark_warning.png) |
 
-Tests: `./gradlew test` (equal-exchange math), `./gradlew runGametest` (14 in-game tests on a headless server; CI runs them before every release), `xvfb-run ./gradlew runShowcase` (plays every feature in a real client and saves the screenshots above to `build/showcase/screenshots`).
+Tests: `./gradlew test` (equal-exchange math), `./gradlew runGametest` (17 in-game tests on a headless server; CI runs them before every release), `xvfb-run ./gradlew runShowcase` (plays every feature in a real client and saves the screenshots above to `build/showcase/screenshots`).
