@@ -1,4 +1,4 @@
-"""Generates the item textures, the icon and the shield models. Run: python3 textures.py (needs Pillow)."""
+"""Generates the item textures, the icon and the 3D item models. Run: python3 textures.py (needs Pillow)."""
 import json
 from PIL import Image
 
@@ -92,6 +92,60 @@ model("hylian_shield_blocking", {
     "firstperson_righthand": {"rotation": [0, 180, -5], "translation": [-15, 5, -11], "scale": [1.25] * 3},
     "firstperson_lefthand": {"rotation": [0, 180, -5], "translation": [5, 5, -11], "scale": [1.25] * 3},
     "gui": gui})
-for n, parent in (("master_sword", "handheld"), ("ocarina", "generated")):
-    with open(OUT + f"models/item/{n}.json", "w") as f:
-        json.dump({"parent": f"minecraft:item/{parent}", "textures": {"layer0": f"hyrulegear:item/{n}"}}, f)
+
+# ---------- 3D sword and ocarina: solid-colour boxes, each face sampling one swatch of palette.png ----------
+COLORS = [(225, 230, 240), (150, 160, 185), (60, 75, 200), (35, 40, 120), (245, 200, 60), (100, 65, 165),
+          (70, 110, 220), (120, 160, 240), (20, 25, 60)]
+SILVER, STEEL, BLUE, DARKBLUE, GOLD, PURPLE, OC, OCLIGHT, HOLE = range(len(COLORS))
+pal = {(c % 4 * 4 + dx, c // 4 * 4 + dy): rgb for c, rgb in enumerate(COLORS) for dx in range(4) for dy in range(4)}
+save("palette", pal, outline=False)
+
+
+def box(color, frm, to, rot=None):
+    u, v = color % 4 * 4, color // 4 * 4
+    e = {"from": frm, "to": to, "faces": {f: {"uv": [u + 1, v + 1, u + 3, v + 3], "texture": "#p"}
+                                         for f in ("north", "south", "east", "west", "up", "down")}}
+    if rot: e["rotation"] = {"axis": rot[0], "angle": rot[1], "origin": rot[2]}
+    return e
+
+
+def model3d(name, elements, display):
+    with open(OUT + f"models/item/{name}.json", "w") as f:
+        json.dump({"textures": {"p": "hyrulegear:item/palette", "particle": f"hyrulegear:item/{name}"},
+                   "elements": elements, "display": display}, f, indent=1)
+
+
+# Vanilla item/generated + item/handheld transforms (a parent with builtin/generated would ignore our elements).
+BASE = {"ground": {"translation": [0, 2, 0], "scale": [0.5] * 3}, "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7]},
+        "fixed": {"rotation": [0, 180, 0]}}
+FIRST = {"firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.68] * 3},
+         "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13], "scale": [0.68] * 3}}
+HANDHELD = {**BASE, **FIRST, "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, 4, 0.5], "scale": [0.85] * 3},
+            "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, 4, 0.5], "scale": [0.85] * 3}}
+GENERATED = {**BASE, **FIRST, "thirdperson_righthand": {"translation": [0, 3, 1], "scale": [0.55] * 3},
+             "thirdperson_lefthand": {"translation": [0, 3, 1], "scale": [0.55] * 3}}
+
+# Sword built upright along y, then every box tilted 45 degrees so it lies on the same diagonal as a vanilla sword.
+D = ("z", -45, [8, 8, 8])
+sword3d = [
+    box(GOLD, [7.25, -1.2, 7.25], [8.75, 0.3, 8.75], D),            # pommel
+    box(PURPLE, [7.4, 0.3, 7.4], [8.6, 4.3, 8.6], D),               # grip
+    box(BLUE, [6.3, 4.3, 7], [9.7, 5.8, 9], D),                     # guard
+    box(GOLD, [7.5, 4.6, 9], [8.5, 5.5, 9.3], D),                   # gem
+    box(BLUE, [4.3, 4.6, 7.4], [6.3, 5.6, 8.6], D), box(BLUE, [9.7, 4.6, 7.4], [11.7, 5.6, 8.6], D),     # wings
+    box(DARKBLUE, [3.5, 5, 7.5], [4.5, 7.2, 8.5], D), box(DARKBLUE, [11.5, 5, 7.5], [12.5, 7.2, 8.5], D),  # wing tips
+    box(SILVER, [7, 5.8, 7.75], [9, 15.5, 8.25], D),                # blade
+    box(STEEL, [7.75, 5.8, 7.65], [8.25, 13, 8.35], D),             # fuller
+    box(SILVER, [7.4, 15.5, 7.8], [8.6, 16.5, 8.2], D), box(SILVER, [7.75, 16.5, 7.85], [8.25, 17.2, 8.15], D),  # tip
+]
+model3d("master_sword", sword3d, HANDHELD)
+
+ocarina3d = [
+    box(OC, [3, 5, 6], [13, 11, 10]), box(OC, [2, 6, 6.5], [14, 10, 9.5]), box(OC, [4, 4, 6.5], [12, 12, 9.5]),
+    box(OC, [4, 6, 5.5], [12, 10, 10.5]),                            # rounded body
+    box(OCLIGHT, [0.5, 10, 7.2], [4, 11.6, 8.8], ("z", 22.5, [4, 10, 8])),  # mouthpiece
+    *[box(HOLE, [x, y, 10.5], [x + 1, y + 1, 10.7]) for x, y in ((5, 8), (7.5, 9), (10, 8), (8.5, 6.5))],
+    box(HOLE, [7.5, 11, 7.5], [8.5, 12.2, 8.5]),  # top hole
+    box(GOLD, [5.5, 5.8, 10.5], [6.5, 6.8, 10.7]),                   # gold mark
+]
+model3d("ocarina", ocarina3d, GENERATED)
