@@ -62,41 +62,10 @@ save("hylian_shield_back", back, outline=False)
 
 sword.resize((128, 128), Image.NEAREST).save(OUT + "icon.png")
 
-# Shield models: one 12x16x1 plate placed like the vanilla shield, so vanilla's display transforms fit.
-plate = {"from": [-6, -8, 1], "to": [6, 8, 2], "faces": {
-    "south": {"uv": [2, 0, 14, 16], "texture": "#front"}, "north": {"uv": [14, 0, 2, 16], "texture": "#back"},
-    **{f: {"uv": [2, 0, 3, 16], "texture": "#back"} for f in ("east", "west")},
-    **{f: {"uv": [2, 0, 14, 1], "texture": "#back"} for f in ("up", "down")}}}
-tex = {"front": "hyrulegear:item/hylian_shield", "back": "hyrulegear:item/hylian_shield_back", "particle": "hyrulegear:item/hylian_shield"}
-gui = {"rotation": [15, -25, -5], "translation": [2, 3, 0], "scale": [0.65] * 3}
-
-
-def model(name, display, extra={}):
-    with open(OUT + f"models/item/{name}.json", "w") as f:
-        json.dump({"gui_light": "front", "textures": tex, "elements": [plate], "display": display, **extra}, f, indent=2)
-
-
-# Vanilla shield.json / shield_blocking.json transforms.
-model("hylian_shield", {
-    "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [10, 6, -4]},
-    "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [10, 6, 12]},
-    "firstperson_righthand": {"rotation": [0, 180, 5], "translation": [-10, 2, -10], "scale": [1.25] * 3},
-    "firstperson_lefthand": {"rotation": [0, 180, 5], "translation": [10, 0, -10], "scale": [1.25] * 3},
-    "gui": gui,
-    "fixed": {"rotation": [0, 180, 0], "translation": [-2, 4, -5], "scale": [0.5] * 3},
-    "ground": {"translation": [4, 4, 2], "scale": [0.25] * 3}},
-    {"overrides": [{"predicate": {"blocking": 1}, "model": "hyrulegear:item/hylian_shield_blocking"}]})
-model("hylian_shield_blocking", {
-    "thirdperson_righthand": {"rotation": [45, 135, 0], "translation": [3.51, 11, -2]},
-    "thirdperson_lefthand": {"rotation": [45, 135, 0], "translation": [13.51, 3, 5]},
-    "firstperson_righthand": {"rotation": [0, 180, -5], "translation": [-15, 5, -11], "scale": [1.25] * 3},
-    "firstperson_lefthand": {"rotation": [0, 180, -5], "translation": [5, 5, -11], "scale": [1.25] * 3},
-    "gui": gui})
-
 # ---------- 3D sword and ocarina: solid-colour boxes, each face sampling one swatch of palette.png ----------
 COLORS = [(225, 230, 240), (150, 160, 185), (60, 75, 200), (35, 40, 120), (245, 200, 60), (100, 65, 165),
-          (70, 110, 220), (120, 160, 240), (20, 25, 60)]
-SILVER, STEEL, BLUE, DARKBLUE, GOLD, PURPLE, OC, OCLIGHT, HOLE = range(len(COLORS))
+          (70, 110, 220), (120, 160, 240), (20, 25, 60), (200, 30, 40), (110, 70, 40)]
+SILVER, STEEL, BLUE, DARKBLUE, GOLD, PURPLE, OC, OCLIGHT, HOLE, RED, LEATHER = range(len(COLORS))
 pal = {(c % 4 * 4 + dx, c // 4 * 4 + dy): rgb for c, rgb in enumerate(COLORS) for dx in range(4) for dy in range(4)}
 save("palette", pal, outline=False)
 
@@ -149,3 +118,56 @@ ocarina3d = [
     box(GOLD, [5.5, 5.8, 10.5], [6.5, 6.8, 10.7]),                   # gold mark
 ]
 model3d("ocarina", ocarina3d, GENERATED)
+
+
+# ---------- 3D Hylian Shield, placed like the vanilla shield (x -6..6, front facing +z) so vanilla's transforms fit ----------
+# Body: stepped to the texture's outline, front/back faces textured, 1.5 px thick. Texture col c, row r -> x = c - 8, y = 7 - r.
+shield = []
+rows = {}
+for r in range(16):
+    cols = [c for c in range(2, 14) if shield_shape(c, r)]
+    if cols: rows.setdefault((cols[0], cols[-1] + 1), []).append(r)
+for (c0, c1), rs in rows.items():
+    r0, r1 = min(rs), max(rs) + 1
+    e = box(SILVER, [c0 - 8, 8 - r1, 0.5], [c1 - 8, 8 - r0, 2])
+    e["faces"]["south"] = {"uv": [c0, r0, c1, r1], "texture": "#front"}
+    e["faces"]["north"] = {"uv": [c1, r0, c0, r1], "texture": "#back"}
+    shield.append(e)
+# Raised rim, crest and bird: runs of same-coloured front pixels become boxes standing out from the face.
+for r in range(16):
+    c = 2
+    while c < 14:
+        color = front.get((c, r))
+        end = c + 1
+        while end < 14 and front.get((end, r)) == color: end += 1
+        raised = {(200, 205, 215): (SILVER, 0.4), (250, 210, 60): (GOLD, 0.3), (200, 30, 40): (RED, 0.2)}.get(color)
+        if raised: shield.append(box(raised[0], [c - 8, 7 - r, 2], [end - 8, 8 - r, 2 + raised[1]]))
+        c = end
+shield.append(box(LEATHER, [-1, -3, -5], [1, 3, 0.5]))  # handle, same size and place as vanilla's
+tex = {"front": "hyrulegear:item/hylian_shield", "back": "hyrulegear:item/hylian_shield_back", "p": "hyrulegear:item/palette",
+       "particle": "hyrulegear:item/hylian_shield"}
+gui = {"rotation": [15, -25, -5], "translation": [2, 3, 0], "scale": [0.65] * 3}
+
+
+def model(name, display, extra={}):
+    with open(OUT + f"models/item/{name}.json", "w") as f:
+        json.dump({"gui_light": "front", "textures": tex, "elements": shield, "display": display, **extra}, f, indent=1)
+
+
+# Vanilla shield.json / shield_blocking.json transforms.
+# Vanilla shield.json / shield_blocking.json transforms.
+model("hylian_shield", {
+    "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [10, 6, -4]},
+    "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [10, 6, 12]},
+    "firstperson_righthand": {"rotation": [0, 180, 5], "translation": [-10, 2, -10], "scale": [1.25] * 3},
+    "firstperson_lefthand": {"rotation": [0, 180, 5], "translation": [10, 0, -10], "scale": [1.25] * 3},
+    "gui": gui,
+    "fixed": {"rotation": [0, 180, 0], "translation": [-2, 4, -5], "scale": [0.5] * 3},
+    "ground": {"translation": [4, 4, 2], "scale": [0.25] * 3}},
+    {"overrides": [{"predicate": {"blocking": 1}, "model": "hyrulegear:item/hylian_shield_blocking"}]})
+model("hylian_shield_blocking", {
+    "thirdperson_righthand": {"rotation": [45, 135, 0], "translation": [3.51, 11, -2]},
+    "thirdperson_lefthand": {"rotation": [45, 135, 0], "translation": [13.51, 3, 5]},
+    "firstperson_righthand": {"rotation": [0, 180, -5], "translation": [-15, 5, -11], "scale": [1.25] * 3},
+    "firstperson_lefthand": {"rotation": [0, 180, -5], "translation": [5, 5, -11], "scale": [1.25] * 3},
+    "gui": gui})
