@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "hyrulegear",
+  "version": "${version}",
+  "name": "Hyrule Gear",
+  "description": "Adds a Master Sword with an animated charged spin attack, a Hylian Shield and an Ocarina that plays songs.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.hyrulegear.HyruleGear"],
+    "client": ["dev.hyrulegear.HyruleGearClient"]
+  },
+  "mixins": [{ "config": "hyrulegear.mixins.json", "environment": "client" }],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "icon": "assets/hyrulegear/icon.png",
+  "authors": ["V3rkku1"],
+  "contact": {
+    "sources": "https://github.com/V3rkku1/Minecraft-mods",
+    "homepage": "https://github.com/V3rkku1/Minecraft-mods"
+  }
+}

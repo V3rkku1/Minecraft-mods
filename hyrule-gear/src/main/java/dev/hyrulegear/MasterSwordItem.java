@@ -45,7 +45,7 @@ public class MasterSwordItem extends SwordItem {
 
     @Override
     public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remaining) {
-        if (!(world instanceof ServerWorld sw) || getMaxUseTime(stack) - remaining < CHARGE) return;
+        if (world.isClient || getMaxUseTime(stack) - remaining < CHARGE) return;
         float damage = (getAttackDamage() + 1) * 1.5f;
         var source = user instanceof PlayerEntity p ? world.getDamageSources().playerAttack(p) : world.getDamageSources().mobAttack(user);
         for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, user.getBoundingBox().expand(RADIUS, 1, RADIUS),
@@ -53,10 +53,7 @@ public class MasterSwordItem extends SwordItem {
             e.damage(source, damage);
             e.takeKnockback(1.2, user.getX() - e.getX(), user.getZ() - e.getZ());
         }
-        for (int i = 0; i < 16; i++) {
-            double a = i * Math.PI / 8;
-            sw.spawnParticles(ParticleTypes.SWEEP_ATTACK, user.getX() + Math.cos(a) * 2.5, user.getY() + 1, user.getZ() + Math.sin(a) * 2.5, 1, 0, 0, 0, 0);
-        }
+        user.swingHand(user.getActiveHand(), true); // the spin itself is animated client-side, see SpinAnimation
         world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1.5f, 0.7f);
         stack.damage(1, user, u -> u.sendToolBreakStatus(user.getActiveHand()));
         if (user instanceof PlayerEntity p) p.getItemCooldownManager().set(this, 10);
