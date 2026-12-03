@@ -30,17 +30,19 @@ final class Hair extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntit
     @Override
     public void render(MatrixStack ms, VertexConsumerProvider vcp, int light, AbstractClientPlayerEntity p, float limbAngle, float limbDistance,
                        float tickDelta, float animationProgress, float headYaw, float headPitch) {
-        if ((KiClient.flags(p.getId()) & KiPower.SSJ) == 0 || p.isInvisible()) return;
+        int f = KiClient.flags(p.getId());
+        if ((f & (KiPower.SSJ | KiPower.BLUE)) == 0 || p.isInvisible()) return;
+        boolean blue = (f & KiPower.BLUE) != 0;
         ms.push();
         getContextModel().head.rotate(ms);
         ms.scale(1 / 16f, 1 / 16f, 1 / 16f);
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(WHITE));
         float glow = 0.85f + 0.15f * MathHelper.sin(animationProgress * 0.4f);
-        for (float[] s : SPIKES) spike(vc, ms.peek(), new Vector3f(s[0], s[1], s[2]), new Vector3f(s[3], s[4], s[5]), s[6], glow);
+        for (float[] s : SPIKES) spike(vc, ms.peek(), new Vector3f(s[0], s[1], s[2]), new Vector3f(s[3], s[4], s[5]), s[6], glow, blue);
         ms.pop();
     }
 
-    static void spike(VertexConsumer vc, MatrixStack.Entry e, Vector3f base, Vector3f tip, float r, float glow) {
+    static void spike(VertexConsumer vc, MatrixStack.Entry e, Vector3f base, Vector3f tip, float r, float glow, boolean blue) {
         Vector3f axis = new Vector3f(tip).sub(base).normalize();
         Vector3f u = new Vector3f(axis).cross(Math.abs(axis.y) < 0.9f ? new Vector3f(0, 1, 0) : new Vector3f(1, 0, 0)).normalize(r);
         Vector3f w = new Vector3f(axis).cross(u).normalize(r);
@@ -52,7 +54,9 @@ final class Hair extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntit
             Vector3f[][] faces = {{a, b, tip, tip}, {tip, tip, b, a}};
             for (Vector3f[] f : faces) for (Vector3f q : f) {
                 boolean isTip = q == tip;
-                vc.vertex(e.getPositionMatrix(), q.x, q.y, q.z).color(glow, isTip ? glow * 0.97f : glow * 0.78f, isTip ? 0.55f : 0.15f, 1f)
+                float red = isTip ? glow : glow * 0.78f, green = isTip ? glow * 0.97f : glow * 0.78f, blu = isTip ? 0.55f : 0.15f;
+                if (blue) { red = isTip ? 0.6f : 0.1f; green = isTip ? 0.95f : 0.55f; blu = glow; }
+                vc.vertex(e.getPositionMatrix(), q.x, q.y, q.z).color(red, green, blu, 1f)
                         .texture(0.5f, 0.5f).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(e, n.x, n.y, n.z);
             }
         }

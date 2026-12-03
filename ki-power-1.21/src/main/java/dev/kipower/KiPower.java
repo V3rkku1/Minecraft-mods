@@ -50,10 +50,13 @@ import java.util.UUID;
 public class KiPower implements ModInitializer {
     public static final String ID = "kipower";
     // State flags, shared with the client for auras and arm poses.
-    public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, SSJ = 8, UI = 16, TP_POSE = 32;
-    public static final int SSJ_NEED = 150, TP_NEED = 200, UI_NEED = 300, MAX_CAP = 1000, KAME_MAX = 80;
+    public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, SSJ = 8, UI = 16, TP_POSE = 32, BLUE = 64, FLY = 128, FLYING = 256,
+            BOMB_CHARGE = 512, BLAST = 1024, FORMS = SSJ | BLUE | UI;
+    public static final int SSJ_NEED = 150, TP_NEED = 200, BLUE_NEED = 250, UI_NEED = 300, BOMB_NEED = 350, MAX_CAP = 1000, KAME_MAX = 80;
+    public static final float BOMB_MAX = 6;
     // Key actions sent by the client.
-    public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_UI = 5, A_TP = 6;
+    public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_UI = 5, A_TP = 6, A_FLY = 7,
+            A_BLAST_ON = 8, A_BLAST_OFF = 9, A_BOMB_ON = 10, A_BOMB_OFF = 11;
     // Effect kinds the client draws.
     public static final int FX_BURST = 0, FX_TELEPORT = 1, FX_IMPACT = 2, FX_AFTERIMAGE = 3;
 
@@ -75,10 +78,20 @@ public class KiPower implements ModInitializer {
     }
 
     public static final CustomPayload.Id<Raw> KEY = packet("key", true);
-    public static final CustomPayload.Id<Raw> STATE = packet("state", false), KI = packet("ki", false), BEAM = packet("beam", false), FX = packet("fx", false);
+    public static final CustomPayload.Id<Raw> STATE = packet("state", false), KI = packet("ki", false), BEAM = packet("beam", false), FX = packet("fx", false),
+            BLASTS = packet("blast", false), BOMB = packet("bomb", false);
 
-    static final class St { float ki = -1; int flags, sentFlags, charge, fire, fireLen, tpPose, tpCd, age; }
+    static final class St {
+        float ki = -1, bombR;
+        int flags, sentFlags, charge, fire, fireLen, tpPose, tpCd, age, blastCd, blastSide, bombLife;
+        Vec3d bombPos, bombVel;
+        ServerWorld bombWorld;
+    }
     static final Map<UUID, St> states = new HashMap<>();
+    /** Ki blasts in flight: moved by the server; clients fly their own copy from the spawn packet. */
+    static final class Shot { int id, life; ServerPlayerEntity owner; ServerWorld w; Vec3d pos, vel; float mult; }
+    static final java.util.List<Shot> shots = new java.util.ArrayList<>();
+    static int nextShot;
 
     static float max(PlayerEntity p) { return p.getAttachedOrCreate(MAX); }
 
@@ -96,6 +109,8 @@ public class KiPower implements ModInitializer {
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) tick(p);
+            shots.removeIf(KiPower::moveShot);
+            for (var en : states.entrySet()) if (en.getValue().bombLife > 0) moveBomb(server.getPlayerManager().getPlayer(en.getKey()), en.getValue());
         });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> states.remove(h.player.getUuid()));
         ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> { St s = states.get(e.getUuid()); if (s != null) s.flags = 0; });
@@ -127,21 +142,59 @@ public class KiPower implements ModInitializer {
                 sound(p, p.getPos(), SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 1.3f - s.charge / 200f);
                 sound(p, p.getPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1, 0.6f);
             }
-            case A_SSJ -> form(p, s, SSJ, SSJ_NEED, "Super Saiyan", 0xFFD030);
-            case A_UI -> form(p, s, UI, UI_NEED, "Ultra Instinct", 0xC8DCFF);
+            case A_SSJ -> { // G steps up: base, Super Saiyan, Blue (if unlocked), then powers down
+                if ((s.flags & SSJ) != 0 && unlocked(p, BLUE_NEED)) form(p, s, BLUE, BLUE_NEED, "Super Saiyan Blue", 0x40B0FF);
+                else if ((s.flags & (SSJ | BLUE)) != 0) powerDown(p, s);
+                else form(p, s, SSJ, SSJ_NEED, "Super Saiyan", 0xFFD030);
+            }
+            case A_UI -> { if ((s.flags & UI) != 0) powerDown(p, s); else form(p, s, UI, UI_NEED, "Ultra Instinct", 0xC8DCFF); }
             case A_TP -> teleport(p, s);
+            case A_FLY -> {
+                if ((s.flags & FLY) != 0) { stopFly(p, s); return; }
+                s.flags |= FLY;
+                var ab = p.getAbilities();
+                ab.allowFlying = true; ab.flying = true; ab.setFlySpeed(0.1f);
+                p.sendAbilitiesUpdate();
+                if (p.isOnGround()) { p.addVelocity(0, 0.7, 0); p.velocityModified = true; } // the client drops flight while standing, so lift off
+                sound(p, p.getPos(), SoundEvents.ENTITY_BREEZE_JUMP, 1, 1.2f);
+            }
+            case A_BLAST_ON -> s.flags |= BLAST;
+            case A_BLAST_OFF -> s.flags &= ~BLAST;
+            case A_BOMB_ON -> {
+                if (!unlocked(p, BOMB_NEED)) { p.sendMessage(Text.literal("Spirit Bomb needs " + BOMB_NEED + " max Ki.").formatted(Formatting.RED), true); return; }
+                if ((s.flags & BOMB_CHARGE) != 0 || s.bombLife > 0) return;
+                s.flags |= BOMB_CHARGE; s.bombR = 0.4f; s.bombWorld = p.getServerWorld();
+                sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, 1.5f, 0.6f);
+            }
+            case A_BOMB_OFF -> {
+                if ((s.flags & BOMB_CHARGE) == 0) return;
+                s.flags &= ~BOMB_CHARGE;
+                s.bombVel = p.getRotationVec(1).multiply(0.6 + 0.3 / s.bombR); // small bombs fly faster
+                s.bombLife = 1;
+                sound(p, p.getPos(), SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 0.6f);
+            }
         }
     }
 
+    static float mult(int flags) { return (flags & UI) != 0 ? 3 : (flags & BLUE) != 0 ? 2 : (flags & SSJ) != 0 ? 1.5f : 1; }
+
+    static void powerDown(ServerPlayerEntity p, St s) {
+        s.flags &= ~FORMS;
+        sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_DEACTIVATE, 1, 1);
+    }
+
+    static void stopFly(ServerPlayerEntity p, St s) {
+        s.flags &= ~(FLY | FLYING);
+        var ab = p.getAbilities();
+        ab.setFlySpeed(0.05f);
+        if (!p.isCreative() && !p.isSpectator()) { ab.allowFlying = false; ab.flying = false; }
+        p.sendAbilitiesUpdate();
+    }
+
     static void form(ServerPlayerEntity p, St s, int flag, int need, String name, int color) {
-        if ((s.flags & flag) != 0) {
-            s.flags &= ~flag;
-            sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_DEACTIVATE, 1, 1);
-            return;
-        }
-        if (!unlocked(p, need)) { p.sendMessage(Text.literal(name + " needs " + need + " max Ki. Charge (C) and use Ki to grow it.").formatted(Formatting.RED), true); return; }
+        if (!unlocked(p, need)) { p.sendMessage(Text.literal(name + " needs " + need + " max Ki. Charge (Left Alt) and use Ki to grow it.").formatted(Formatting.RED), true); return; }
         if (s.ki < 20 && !p.isCreative()) { p.sendMessage(Text.literal("Not enough Ki!").formatted(Formatting.RED), true); return; }
-        s.flags = s.flags & ~(SSJ | UI) | flag;
+        s.flags = s.flags & ~FORMS | flag;
         ServerWorld w = p.getServerWorld();
         Vec3d at = p.getPos();
         sound(p, at, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 1.2f, flag == UI ? 1.8f : 1.2f);
@@ -160,22 +213,22 @@ public class KiPower implements ModInitializer {
         St s = st(p);
         float mx = max(p);
         s.age++;
-        int form = s.flags & (SSJ | UI);
-        boolean busy = (s.flags & (KAME_CHARGE | KAME_FIRE)) != 0;
+        int form = s.flags & FORMS;
+        boolean busy = (s.flags & (KAME_CHARGE | KAME_FIRE | BOMB_CHARGE | FLYING)) != 0;
         if ((s.flags & CHARGE) != 0) {
             s.ki += mx * 0.012f;
             p.setAttached(MAX, Math.min(MAX_CAP, mx + 0.02f)); // charging trains max ki: ~+25 a minute
             effect(p, StatusEffects.SLOWNESS, 2);
             if (s.age % 20 == 0) sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 1, 1.6f);
         } else if (form == 0 && !busy) s.ki += mx * 0.002f;
-        if (form != 0 && !p.isCreative()) s.ki -= form == SSJ ? 0.2f : 0.4f;
+        if (form != 0 && !p.isCreative()) s.ki -= form == SSJ ? 0.2f : form == BLUE ? 0.3f : 0.4f;
         if (form != 0 && s.ki <= 0) {
-            s.flags &= ~(SSJ | UI);
+            s.flags &= ~FORMS;
             p.sendMessage(Text.literal("Out of Ki!").formatted(Formatting.RED), true);
             sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_DEACTIVATE, 1, 0.7f);
         }
         if (s.age % 10 == 0 && form != 0) {
-            int lv = form == UI ? 2 : 1;
+            int lv = form == SSJ ? 1 : 2;
             effect(p, StatusEffects.STRENGTH, lv);
             effect(p, StatusEffects.SPEED, lv);
             effect(p, StatusEffects.JUMP_BOOST, 1);
@@ -190,6 +243,23 @@ public class KiPower implements ModInitializer {
             beam(p, s);
             if (--s.fire <= 0) s.flags &= ~KAME_FIRE;
         }
+        if ((s.flags & FLY) != 0) {
+            if (!p.getAbilities().allowFlying) s.flags &= ~(FLY | FLYING); // game mode change reset abilities
+            else if (p.getAbilities().flying) {
+                s.flags |= FLYING;
+                if (!p.isCreative()) s.ki -= 0.08f;
+                if (s.ki <= 0) { stopFly(p, s); p.sendMessage(Text.literal("Out of Ki!").formatted(Formatting.RED), true); }
+            } else s.flags &= ~FLYING;
+        }
+        if (s.blastCd > 0) s.blastCd--;
+        if ((s.flags & BLAST) != 0 && s.blastCd == 0 && (p.isCreative() || s.ki >= 3)) shoot(p, s);
+        if ((s.flags & BOMB_CHARGE) != 0) {
+            if (s.bombR < BOMB_MAX && (p.isCreative() || s.ki >= 0.5f)) { s.bombR += 0.03f; spend(p, s, 0.5f); }
+            s.bombPos = p.getPos().add(0, 2.8 + s.bombR, 0);
+            effect(p, StatusEffects.SLOWNESS, 3);
+            if (s.age % 15 == 0) sound(p, s.bombPos, SoundEvents.BLOCK_BEACON_AMBIENT, 2, 0.5f + s.bombR / 12);
+            sendBomb(s, p.getId(), 0);
+        }
         if (s.tpCd > 0) s.tpCd--;
         if (s.tpPose > 0 && --s.tpPose == 0) s.flags &= ~TP_POSE;
         s.ki = Math.max(0, Math.min(max(p), s.ki));
@@ -201,7 +271,7 @@ public class KiPower implements ModInitializer {
         }
         if (s.flags != 0 || s.sentFlags != 0) {
             PacketByteBuf b = PacketByteBufs.create();
-            b.writeInt(p.getId()); b.writeByte(s.flags); b.writeByte(s.charge);
+            b.writeInt(p.getId()); b.writeInt(s.flags); b.writeByte(s.charge);
             near(p.getServerWorld(), p.getPos(), b, STATE);
             s.sentFlags = s.flags;
         }
@@ -222,7 +292,7 @@ public class KiPower implements ModInitializer {
     static void beam(ServerPlayerEntity p, St s) {
         ServerWorld w = p.getServerWorld();
         float power = s.charge / (float) KAME_MAX;
-        float mult = (s.flags & UI) != 0 ? 2f : (s.flags & SSJ) != 0 ? 1.5f : 1f;
+        float mult = mult(s.flags);
         float width = (0.35f + power * 0.9f) * (mult > 1 ? 1.25f : 1);
         int age = s.fireLen - s.fire;
         Vec3d look = p.getRotationVec(1), start = p.getEyePos().add(0, -0.35, 0).add(look.multiply(0.9));
@@ -250,6 +320,80 @@ public class KiPower implements ModInitializer {
         near(w, p.getPos(), b, BEAM);
     }
 
+    static void shoot(ServerPlayerEntity p, St s) {
+        spend(p, s, 3);
+        s.blastCd = 4;
+        s.blastSide ^= 1; // alternate hands
+        Vec3d look = p.getRotationVec(1), right = look.crossProduct(new Vec3d(0, 1, 0)).normalize().multiply(s.blastSide == 0 ? 0.4 : -0.4);
+        Shot sh = new Shot();
+        sh.id = nextShot++; sh.owner = p; sh.w = p.getServerWorld(); sh.mult = mult(s.flags);
+        sh.pos = p.getEyePos().add(0, -0.3, 0).add(look.multiply(0.8)).add(right);
+        var r = p.getRandom();
+        sh.vel = look.add((r.nextDouble() - 0.5) * 0.06, (r.nextDouble() - 0.5) * 0.06, (r.nextDouble() - 0.5) * 0.06).normalize().multiply(1.8);
+        shots.add(sh);
+        p.swingHand(s.blastSide == 0 ? net.minecraft.util.Hand.MAIN_HAND : net.minecraft.util.Hand.OFF_HAND, true);
+        sound(p, sh.pos, SoundEvents.ENTITY_BREEZE_SHOOT, 0.8f, 1.6f + r.nextFloat() * 0.3f);
+        PacketByteBuf b = PacketByteBufs.create();
+        b.writeByte(0); b.writeInt(sh.id); b.writeDouble(sh.pos.x); b.writeDouble(sh.pos.y); b.writeDouble(sh.pos.z);
+        b.writeFloat((float) sh.vel.x); b.writeFloat((float) sh.vel.y); b.writeFloat((float) sh.vel.z);
+        b.writeInt((s.flags & SSJ) != 0 ? 0xFFD040 : (s.flags & UI) != 0 ? 0xD8E4FF : 0x50B0FF);
+        near(sh.w, sh.pos, b, BLASTS);
+    }
+
+    /** Moves one ki blast; returns true when it is gone. */
+    static boolean moveShot(Shot sh) {
+        Vec3d next = sh.pos.add(sh.vel);
+        BlockHitResult bh = sh.w.raycast(new RaycastContext(sh.pos, next, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, sh.owner));
+        EntityHitResult eh = ProjectileUtil.getEntityCollision(sh.w, sh.owner, sh.pos, bh.getPos(), new Box(sh.pos, next).expand(0.6),
+                e -> e != sh.owner && e.canHit() && !e.isSpectator());
+        Vec3d hit = eh != null ? eh.getPos() : bh.getType() != HitResult.Type.MISS ? bh.getPos() : null;
+        if (eh != null) {
+            eh.getEntity().timeUntilRegen = 0;
+            eh.getEntity().damage(sh.w.getDamageSources().playerAttack(sh.owner), 5 * sh.mult);
+        }
+        if (hit != null) {
+            sh.w.createExplosion(sh.owner, hit.x, hit.y, hit.z, 1.1f * Math.min(sh.mult, 2), false, World.ExplosionSourceType.NONE); // pops, no block damage
+            fx(sh.w, FX_IMPACT, hit, 0.8f, 0x80C8FF, -1);
+        }
+        sh.pos = next;
+        if (hit == null && ++sh.life < 40 && !sh.owner.isRemoved()) return false;
+        PacketByteBuf b = PacketByteBufs.create();
+        b.writeByte(1); b.writeInt(sh.id);
+        near(sh.w, sh.pos, b, BLASTS);
+        return true;
+    }
+
+    static void moveBomb(ServerPlayerEntity owner, St s) {
+        ServerWorld w = s.bombWorld;
+        Vec3d next = s.bombPos.add(s.bombVel);
+        BlockHitResult bh = w.raycast(new RaycastContext(s.bombPos, next.add(s.bombVel.normalize().multiply(s.bombR * 0.5)), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, owner));
+        boolean touch = !w.getOtherEntities(owner, Box.of(next, s.bombR * 2, s.bombR * 2, s.bombR * 2),
+                e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e.getBoundingBox().getCenter().distanceTo(next) < s.bombR + 0.5).isEmpty();
+        s.bombPos = bh.getType() != HitResult.Type.MISS ? bh.getPos() : next;
+        if (bh.getType() == HitResult.Type.MISS && !touch && ++s.bombLife < 200) { sendBomb(s, owner == null ? -1 : owner.getId(), 1); return; }
+        // Detonation: one huge blast plus heavy damage to everything inside its reach.
+        Vec3d at = s.bombPos;
+        float mult = owner == null ? 1 : mult(s.flags);
+        w.createExplosion(owner, at.x, at.y, at.z, Math.min(12, (3 + s.bombR * 1.5f) * (mult > 1 ? 1.3f : 1)), false, World.ExplosionSourceType.MOB);
+        double reach = s.bombR * 2 + 3;
+        for (Entity e : w.getOtherEntities(owner, Box.of(at, reach * 2, reach * 2, reach * 2), e -> e instanceof LivingEntity && e.isAlive()))
+            if (e.getPos().distanceTo(at) < reach) {
+                e.timeUntilRegen = 0;
+                e.damage(owner != null ? w.getDamageSources().playerAttack(owner) : w.getDamageSources().magic(), (10 + s.bombR * 6) * mult);
+            }
+        fx(w, FX_BURST, at, s.bombR * 3 + 4, 0x80D0FF, -1);
+        fx(w, FX_IMPACT, at, s.bombR * 2, 0xE0F8FF, -1);
+        w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 4, 0.5f);
+        sendBomb(s, owner == null ? -1 : owner.getId(), 2);
+        s.bombLife = 0;
+    }
+
+    static void sendBomb(St s, int owner, int state) {
+        PacketByteBuf b = PacketByteBufs.create();
+        b.writeInt(owner); b.writeByte(state); b.writeDouble(s.bombPos.x); b.writeDouble(s.bombPos.y); b.writeDouble(s.bombPos.z); b.writeFloat(s.bombR);
+        near(s.bombWorld, s.bombPos, b, BOMB);
+    }
+
     static void teleport(ServerPlayerEntity p, St s) {
         if (!unlocked(p, TP_NEED)) { p.sendMessage(Text.literal("Instant Transmission needs " + TP_NEED + " max Ki.").formatted(Formatting.RED), true); return; }
         if (s.tpCd > 0) return;
@@ -267,7 +411,7 @@ public class KiPower implements ModInitializer {
         } else if (bh.getType() != HitResult.Type.MISS) {
             Direction side = bh.getSide();
             dest = bh.getPos().add(side.getOffsetX() * 0.5, side == Direction.DOWN ? -1.9 : 0, side.getOffsetZ() * 0.5);
-        } else { p.sendMessage(Text.literal("Nothing to lock on to.").formatted(Formatting.GRAY), true); return; }
+        } else dest = eye.add(look.multiply(30)).subtract(0, p.getStandingEyeHeight(), 0); // open sky: dash 30 blocks
         Box box = p.getBoundingBox().offset(dest.subtract(p.getPos()));
         int up = 0;
         while (up < 3 && !w.isSpaceEmpty(p, box.offset(0, up, 0))) up++;

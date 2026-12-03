@@ -33,7 +33,7 @@ final class Render {
 
     static void world(WorldRenderContext ctx) {
         MinecraftClient c = MinecraftClient.getInstance();
-        if (c.world == null || KiClient.STATES.isEmpty() && KiClient.BEAMS.isEmpty() && KiClient.FXS.isEmpty()) return;
+        if (c.world == null || KiClient.STATES.isEmpty() && KiClient.BEAMS.isEmpty() && KiClient.FXS.isEmpty() && KiClient.SHOTS.isEmpty() && KiClient.BOMBS.isEmpty()) return;
         float td = ctx.tickCounter().getTickDelta(false), time = KiClient.ticks + td;
         cam = ctx.camera().getPos();
         m = ctx.matrixStack().peek().getPositionMatrix();
@@ -52,6 +52,8 @@ final class Render {
             if (e != null) beam(e, en.getValue(), td, time);
         }
         for (KiClient.Fx f : KiClient.FXS) fx(f, (KiClient.ticks - f.start() + td), time);
+        for (KiClient.Shot sh : KiClient.SHOTS.values()) shot(sh, KiClient.ticks - sh.start() + td, time);
+        for (var en : KiClient.BOMBS.entrySet()) bomb(en.getValue(), td, time);
         buffers.draw(Glow.GLOW);
     }
 
@@ -67,7 +69,7 @@ final class Render {
     static void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int rgb, float a1, float a2) { v(a, rgb, a1); v(b, rgb, a1); v(c, rgb, a2); v(d, rgb, a2); }
 
     static void ellipsoid(Vec3d c, float rx, float ry, int rgb, float a) {
-        int lat = 8, lon = 14;
+        int lat = rx > 1.5f ? 14 : 8, lon = rx > 1.5f ? 24 : 14; // big spheres need more facets to look round
         for (int i = 0; i < lat; i++) for (int j = 0; j < lon; j++) {
             Vec3d p00 = sph(c, rx, ry, i, j, lat, lon), p10 = sph(c, rx, ry, i + 1, j, lat, lon), p11 = sph(c, rx, ry, i + 1, j + 1, lat, lon), p01 = sph(c, rx, ry, i, j + 1, lat, lon);
             quad(p00, p01, p11, p10, rgb, a, a);
@@ -121,12 +123,12 @@ final class Render {
 
     static void aura(int id, Vec3d pos, KiClient.St s, float time) {
         int f = s.flags();
-        boolean ssj = (f & SSJ) != 0, ui = (f & UI) != 0;
-        if (!ssj && !ui && (f & CHARGE) == 0) return;
-        int col = ui ? 0xB8C8FF : ssj ? 0xFFC020 : 0x60A8FF, tip = ui ? 0xF0F4FF : ssj ? 0xFFF4A0 : 0xC0E8FF;
+        boolean ssj = (f & SSJ) != 0, ui = (f & UI) != 0, blue = (f & BLUE) != 0, form = ssj || ui || blue;
+        if (!form && (f & (CHARGE | FLYING)) == 0) return;
+        int col = ui ? 0xB8C8FF : blue ? 0x2890FF : ssj ? 0xFFC020 : 0x60A8FF, tip = ui ? 0xF0F4FF : blue ? 0xB0F4FF : ssj ? 0xFFF4A0 : 0xC0E8FF;
         float age = KiClient.ticks - s.since() + (time % 1);
-        float scale = ssj || ui ? 1 + 0.9f * Math.max(0, 1 - age / 10f) : 1; // bursts big when the form starts
-        float bright = (f & CHARGE) != 0 && (ssj || ui) ? 1.4f : 1;
+        float scale = form ? 1 + 0.9f * Math.max(0, 1 - age / 10f) : 1; // bursts big when the form starts
+        float bright = (f & CHARGE) != 0 && form ? 1.4f : !form && (f & CHARGE) == 0 ? 0.45f : 1; // flight alone: faint aura
         // Two counter-rotating rings of flame tongues that flicker in height.
         for (int layer = 0; layer < 2; layer++) {
             int k = 13;
@@ -153,6 +155,42 @@ final class Render {
                 double ang = time * 0.09 + k * 1.05;
                 float up = ((time * 0.02f + k * 0.17f) % 1);
                 ellipsoid(pos.add(Math.cos(ang) * 0.75, up * 2.4, Math.sin(ang) * 0.75), 0.06f, 0.06f, 0xFFFFFF, 0.6f * (1 - up));
+            }
+        }
+    }
+
+    static void shot(KiClient.Shot sh, float age, float time) {
+        Vec3d p = sh.pos().add(sh.vel().multiply(age)), dir = sh.vel().normalize();
+        float pulse = 1 + 0.15f * MathHelper.sin(time * 2 + sh.start());
+        ellipsoid(p, 0.14f, 0.14f, 0xFFFFFF, 0.9f);
+        ellipsoid(p, 0.3f * pulse, 0.3f * pulse, sh.color(), 0.45f);
+        ellipsoid(p, 0.55f * pulse, 0.55f * pulse, sh.color(), 0.12f);
+        float tail = Math.min(age * 1.8f, 3);
+        if (tail > 0.1f) { // tapering streak behind it
+            line(p.subtract(dir.multiply(tail)), p, 0.05f, 0xFFFFFF, 0.6f);
+            line(p.subtract(dir.multiply(tail)), p, 0.18f, sh.color(), 0.25f);
+        }
+    }
+
+    static void bomb(KiClient.Bomb b, float td, float time) {
+        Vec3d c = b.prev().lerp(b.pos(), Math.min(1, KiClient.ticks - b.seen() + td));
+        float r = b.r(), pulse = 1 + 0.04f * MathHelper.sin(time * 0.6f);
+        ellipsoid(c, r * 0.55f, r * 0.55f, 0xF0FCFF, 0.85f);
+        ellipsoid(c, r * pulse, r * pulse, 0x60C0FF, 0.4f);
+        ellipsoid(c, r * 1.35f * pulse, r * 1.35f * pulse, 0x3080FF, 0.14f);
+        ellipsoid(c, r * 1.8f, r * 1.8f, 0x2060FF, 0.05f);
+        for (int k = 0; k < 3; k++) { // swirling bands
+            double a = time * (0.05 + k * 0.02) + k * 2.1;
+            annulus(c, new Vec3d(Math.cos(a), 0.6 + k * 0.4, Math.sin(a)).normalize(), r * 1.05f, r * 0.12f, 0xC0F0FF, 0.35f);
+        }
+        if (!b.thrown()) { // streams of light rising into the ball from all around
+            Random rnd = Random.create(7);
+            for (int i = 0; i < 10; i++) {
+                double a = rnd.nextDouble() * Math.PI * 2 + time * 0.01, d = 8 + rnd.nextDouble() * 10;
+                float t = ((time * 0.03f + rnd.nextFloat()) % 1);
+                Vec3d from = c.add(Math.cos(a) * d, -r - 4, Math.sin(a) * d), to = c;
+                Vec3d head = from.lerp(to, t), tail = from.lerp(to, Math.max(0, t - 0.2f));
+                line(tail, head, 0.06f, 0xC8F4FF, 0.7f * (1 - t));
             }
         }
     }
@@ -196,7 +234,7 @@ final class Render {
             float d = ((time * 0.12f + k / 6f) % 1) * len;
             annulus(start.add(dir.multiply(d)), dir, w * 1.1f, w * 0.5f, 0xA0E0FF, 0.5f * fade);
         }
-        ellipsoid(start, w * 1.3f, w * 1.3f, 0x80C8FF, 0.5f * fade);
+        ellipsoid(start, w * 0.8f, w * 0.8f, 0x80C8FF, 0.35f * fade);
         Vec3d end = start.add(dir.multiply(len));
         float flick = 1 + 0.2f * MathHelper.sin(time * 2.1f);
         ellipsoid(end, w * 1.6f * flick, w * 1.6f * flick, 0xFFFFFF, 0.6f * fade);

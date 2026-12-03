@@ -38,8 +38,8 @@ import java.util.function.BiConsumer;
 import static dev.kipower.KiPower.*;
 
 public class KiClient implements ClientModInitializer {
-    static KeyBinding chargeKey, kameKey, ssjKey, uiKey, tpKey;
-    static boolean chargeDown, kameDown;
+    static KeyBinding chargeKey, kameKey, ssjKey, uiKey, tpKey, flyKey, blastKey, bombKey;
+    static boolean chargeDown, kameDown, blastDown, bombDown;
     static float ki, maxKi = 100;
     static long ticks;
     static float shake, shakeYaw, shakePitch;
@@ -49,6 +49,11 @@ public class KiClient implements ClientModInitializer {
     record St(int flags, int charge, long seen, long since) {}
     record Beam(float len, float width, int age, int total, long seen) {}
     record Fx(int kind, Vec3d pos, float size, int color, long start) {}
+    record Shot(Vec3d pos, Vec3d vel, int color, long start) {}
+    /** Spirit Bomb: prev/pos for smooth motion between server updates. */
+    record Bomb(Vec3d prev, Vec3d pos, float r, boolean thrown, long seen) {}
+    static final Map<Integer, Shot> SHOTS = new HashMap<>();
+    static final Map<Integer, Bomb> BOMBS = new HashMap<>();
     static final Map<Integer, St> STATES = new HashMap<>();
     static final Map<Integer, Beam> BEAMS = new HashMap<>();
     static final List<Fx> FXS = new ArrayList<>();
@@ -71,19 +76,22 @@ public class KiClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        chargeKey = key("charge", GLFW.GLFW_KEY_C);
+        chargeKey = key("charge_ki", GLFW.GLFW_KEY_LEFT_ALT); // C and X are vanilla hotbar keys: a shared key goes to only one binding
         kameKey = key("kame", GLFW.GLFW_KEY_R);
         ssjKey = key("ssj", GLFW.GLFW_KEY_G);
         uiKey = key("ui", GLFW.GLFW_KEY_V);
-        tpKey = key("tp", GLFW.GLFW_KEY_X);
+        tpKey = key("teleport", GLFW.GLFW_KEY_I);
+        flyKey = key("fly", GLFW.GLFW_KEY_Z);
+        blastKey = key("blast", GLFW.GLFW_KEY_B);
+        bombKey = key("bomb", GLFW.GLFW_KEY_K);
 
         on(KI, (c, b) -> { float k = b.readFloat(), m = b.readFloat(); c.execute(() -> { ki = k; maxKi = m; }); });
         on(STATE, (c, b) -> {
-            int id = b.readInt(), f = b.readUnsignedByte(), ch = b.readUnsignedByte();
+            int id = b.readInt(), f = b.readInt(), ch = b.readUnsignedByte();
             c.execute(() -> {
                 St old = STATES.get(id);
-                int form = f & (SSJ | UI);
-                long since = old != null && (old.flags & (SSJ | UI)) == form ? old.since : ticks;
+                int form = f & FORMS;
+                long since = old != null && (old.flags & FORMS) == form ? old.since : ticks;
                 STATES.put(id, new St(f, ch, ticks, since));
             });
         });
@@ -106,7 +114,24 @@ public class KiClient implements ClientModInitializer {
                 if (kind == FX_BURST && owner == c.player.getId()) { flash = flashLen = 10; flashColor = color; }
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { STATES.clear(); BEAMS.clear(); FXS.clear(); });
+        on(BLASTS, (c, b) -> {
+            int kind = b.readByte(), id = b.readInt();
+            if (kind == 1) { c.execute(() -> SHOTS.remove(id)); return; }
+            Vec3d pos = new Vec3d(b.readDouble(), b.readDouble(), b.readDouble()), vel = new Vec3d(b.readFloat(), b.readFloat(), b.readFloat());
+            int color = b.readInt();
+            c.execute(() -> SHOTS.put(id, new Shot(pos, vel, color, ticks)));
+        });
+        on(BOMB, (c, b) -> {
+            int owner = b.readInt(), state = b.readByte();
+            Vec3d pos = new Vec3d(b.readDouble(), b.readDouble(), b.readDouble());
+            float r = b.readFloat();
+            c.execute(() -> {
+                if (state == 2) { BOMBS.remove(owner); return; }
+                Bomb old = BOMBS.get(owner);
+                BOMBS.put(owner, new Bomb(old == null ? pos : old.pos, pos, r, state == 1, ticks));
+            });
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { STATES.clear(); BEAMS.clear(); FXS.clear(); SHOTS.clear(); BOMBS.clear(); });
 
         ClientTickEvents.END_CLIENT_TICK.register(KiClient::tick);
         HudRenderCallback.EVENT.register(KiClient::hud);
@@ -121,12 +146,17 @@ public class KiClient implements ClientModInitializer {
         STATES.values().removeIf(s -> ticks - s.seen > 10);
         BEAMS.values().removeIf(b -> ticks - b.seen > 2);
         FXS.removeIf(f -> ticks - f.start > 30);
+        SHOTS.values().removeIf(s -> ticks - s.start > 45);
+        BOMBS.values().removeIf(b -> ticks - b.seen > 5);
         if (c.player == null || c.world == null) return;
         // Held keys: tell the server when they go down and up (opening a screen releases them).
-        boolean ch = chargeKey.isPressed(), km = kameKey.isPressed();
+        boolean ch = chargeKey.isPressed(), km = kameKey.isPressed(), bl = blastKey.isPressed(), bo = bombKey.isPressed();
         if (ch != chargeDown) send(ch ? A_CHARGE_ON : A_CHARGE_OFF);
         if (km != kameDown) send(km ? A_KAME_ON : A_KAME_OFF);
-        chargeDown = ch; kameDown = km;
+        if (bl != blastDown) send(bl ? A_BLAST_ON : A_BLAST_OFF);
+        if (bo != bombDown) send(bo ? A_BOMB_ON : A_BOMB_OFF);
+        chargeDown = ch; kameDown = km; blastDown = bl; bombDown = bo;
+        while (flyKey.wasPressed()) send(A_FLY);
         while (ssjKey.wasPressed()) send(A_SSJ);
         while (uiKey.wasPressed()) send(A_UI);
         while (tpKey.wasPressed()) { send(A_TP); c.player.swingHand(Hand.MAIN_HAND); }
@@ -146,7 +176,7 @@ public class KiClient implements ClientModInitializer {
         Random r = p.getRandom();
         Vec3d at = p.getPos();
         int f = s.flags;
-        if ((f & (CHARGE | SSJ | UI)) != 0 && r.nextInt((f & CHARGE) != 0 ? 1 : 3) == 0) { // ground chunks lifted by the aura
+        if ((f & (CHARGE | FORMS)) != 0 && p.isOnGround() && r.nextInt((f & CHARGE) != 0 ? 1 : 3) == 0) { // ground chunks lifted by the aura
             BlockState below = w.getBlockState(p.getBlockPos().down());
             if (!below.isAir()) w.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, below),
                     at.x + (r.nextDouble() - 0.5) * 3, at.y + 0.1, at.z + (r.nextDouble() - 0.5) * 3, 0, 0.3 + r.nextDouble() * 0.4, 0);
@@ -159,6 +189,19 @@ public class KiClient implements ClientModInitializer {
         if ((f & SSJ) != 0) {
             if (r.nextBoolean()) w.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + (r.nextDouble() - 0.5) * 1.2, at.y + r.nextDouble() * 2.2, at.z + (r.nextDouble() - 0.5) * 1.2, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4);
             w.addParticle(new DustParticleEffect(new Vector3f(1f, 0.82f, 0.2f), 1.3f), at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.5, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.2, 0);
+        }
+        if ((f & BLUE) != 0) {
+            if (r.nextBoolean()) w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.8, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.06, 0);
+            w.addParticle(new DustParticleEffect(new Vector3f(0.3f, 0.7f, 1f), 1.3f), at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.5, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.2, 0);
+        }
+        if ((f & FLYING) != 0 && r.nextInt(3) == 0)
+            w.addParticle(ParticleTypes.CLOUD, at.x + (r.nextDouble() - 0.5) * 0.4, at.y - 0.1, at.z + (r.nextDouble() - 0.5) * 0.4, 0, -0.05, 0);
+        if ((f & BOMB_CHARGE) != 0 && BOMBS.get(p.getId()) instanceof Bomb bomb) { // energy gathered from everywhere rises into the ball
+            for (int i = 0; i < 3; i++) {
+                double a = r.nextDouble() * Math.PI * 2, d = 6 + r.nextDouble() * 14;
+                Vec3d from = at.add(Math.cos(a) * d, r.nextDouble() * 3, Math.sin(a) * d), v = bomb.pos.subtract(from).multiply(0.04);
+                w.addParticle(ParticleTypes.END_ROD, from.x, from.y, from.z, v.x, v.y, v.z);
+            }
         }
         if ((f & UI) != 0) {
             if (ticks % 2 == 0) w.addParticle(ParticleTypes.END_ROD, at.x + (r.nextDouble() - 0.5) * 1.4, at.y + r.nextDouble() * 2, at.z + (r.nextDouble() - 0.5) * 1.4, 0, 0.03, 0);
@@ -187,8 +230,8 @@ public class KiClient implements ClientModInitializer {
         if (c.player == null || c.options.hudHidden) return;
         var tr = c.textRenderer;
         int f = flags(c.player.getId()), x = 6, y = 6, bw = 120;
-        int from = (f & UI) != 0 ? 0x8899CC : (f & SSJ) != 0 ? 0xFF9A10 : 0x2060FF;
-        int to = (f & UI) != 0 ? 0xF0F4FF : (f & SSJ) != 0 ? 0xFFF060 : 0x80E0FF;
+        int from = (f & UI) != 0 ? 0x8899CC : (f & BLUE) != 0 ? 0x1080FF : (f & SSJ) != 0 ? 0xFF9A10 : 0x2060FF;
+        int to = (f & UI) != 0 ? 0xF0F4FF : (f & BLUE) != 0 ? 0x90F8FF : (f & SSJ) != 0 ? 0xFFF060 : 0x80E0FF;
         float pulse = 0.85f + 0.15f * MathHelper.sin(ticks * 0.3f);
         g.fill(x - 2, y - 2, x + bw + 2, y + 10, 0xB0000000);
         int fillW = (int) (bw * Math.min(1, ki / Math.max(1, maxKi)));
@@ -199,8 +242,13 @@ public class KiClient implements ClientModInitializer {
         }
         g.drawTextWithShadow(tr, "KI " + (int) ki + " / " + (int) maxKi, x + 3, y, 0xFFFFFF);
         int ly = y + 13;
-        if ((f & (SSJ | UI)) != 0) {
-            g.drawTextWithShadow(tr, (f & UI) != 0 ? "ULTRA INSTINCT" : "SUPER SAIYAN", x, ly, (f & UI) != 0 ? 0xDDE6FF : 0xFFD030);
+        if ((f & FORMS) != 0) {
+            g.drawTextWithShadow(tr, (f & UI) != 0 ? "ULTRA INSTINCT" : (f & BLUE) != 0 ? "SUPER SAIYAN BLUE" : "SUPER SAIYAN", x, ly, (f & UI) != 0 ? 0xDDE6FF : (f & BLUE) != 0 ? 0x60C8FF : 0xFFD030);
+            ly += 10;
+        }
+        if ((f & FLY) != 0) { g.drawTextWithShadow(tr, "FLIGHT", x, ly, 0xAAEEFF); ly += 10; }
+        if ((f & BOMB_CHARGE) != 0 && BOMBS.get(c.player.getId()) instanceof Bomb b) {
+            g.drawTextWithShadow(tr, "SPIRIT BOMB " + (int) (b.r() * 100 / BOMB_MAX) + "%", x, ly, 0xC0F0FF);
             ly += 10;
         }
         St me = STATES.get(c.player.getId());
@@ -211,7 +259,9 @@ public class KiClient implements ClientModInitializer {
         if (c.player.isCreative()) return;
         String[][] locked = {{"Super Saiyan", ssjKey.getBoundKeyLocalizedText().getString(), "" + SSJ_NEED},
                 {"Instant Transmission", tpKey.getBoundKeyLocalizedText().getString(), "" + TP_NEED},
-                {"Ultra Instinct", uiKey.getBoundKeyLocalizedText().getString(), "" + UI_NEED}};
+                {"Super Saiyan Blue (press twice)", ssjKey.getBoundKeyLocalizedText().getString(), "" + BLUE_NEED},
+                {"Ultra Instinct", uiKey.getBoundKeyLocalizedText().getString(), "" + UI_NEED},
+                {"Spirit Bomb", bombKey.getBoundKeyLocalizedText().getString(), "" + BOMB_NEED}};
         for (String[] l : locked) if (maxKi < Integer.parseInt(l[2])) {
             g.drawTextWithShadow(tr, "[" + l[1] + "] " + l[0] + ": " + l[2] + " max Ki", x, ly, 0x777777);
             ly += 10;

@@ -292,15 +292,18 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 
 | Key | Power | Ki |
 |---|---|---|
-| **C** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki fast and slowly raises max Ki. | gives |
+| **Left Alt** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki fast and slowly raises max Ki. | gives |
 | **R** (hold, release) | **Kamehameha**: an energy ball grows at your hip (up to 4 s), release to fire a huge glowing beam that follows your aim, hits everything in its path and blasts where it lands. | 0.6/tick charging |
-| **G** | **Super Saiyan** (150 max Ki): golden aura with lightning, glowing spiky gold hair, shockwave on transform. Strength II, Speed II, Jump, Resistance; beam x1.5. | 4/s |
-| **X** | **Instant Transmission** (200 max Ki): teleport to what you look at (100 blocks). On a mob or player you appear right behind it. | 25 |
-| **V** | **Ultra Instinct** (300 max Ki): silver aura. Attacks and projectiles miss: you sidestep and leave an afterimage. Strength III, Speed III, Resistance II; beam x2. | 8/s, 4 per dodge |
+| **B** (hold) | **Ki Blast**: rapid glowing energy shots from alternating hands. They pop on hit without breaking blocks. | 3 each |
+| **Z** | **Flight**: toggle flying (lifts you off the ground). Faint aura, arms swept back, cloud trail. | 1.6/s while flying |
+| **G** | **Super Saiyan** (150 max Ki): golden aura with lightning, glowing spiky gold hair, shockwave on transform. Strength II, Speed II, Jump, Resistance; attacks x1.5. Press **G** again for **Super Saiyan Blue** (250 max Ki): blue aura and hair, attacks x2. Press again to power down. | 4/s, Blue 6/s |
+| **I** | **Instant Transmission** (200 max Ki): teleport to what you look at (100 blocks). On a mob or player you appear right behind it; at open sky you dash 30 blocks. | 25 |
+| **V** | **Ultra Instinct** (300 max Ki): silver aura. Attacks and projectiles miss: you sidestep and leave an afterimage. Strength III, Speed III, Resistance II; attacks x3. | 8/s, 4 per dodge |
+| **K** (hold, release) | **Spirit Bomb** (350 max Ki): raise both arms, light streams in from all around and a giant ball grows overhead (up to 6 blocks wide in about 9 s). Release to throw it where you look: a huge explosion. | 0.5/tick charging |
 
 - Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost.
-- Forms end when Ki runs out. Press the key again to power down.
-- Beam explosions break blocks only when `mobGriefing` is on.
+- Forms and flight end when Ki runs out.
+- Kamehameha and Spirit Bomb break blocks only when `mobGriefing` is on.
 # Casino
 
 Folder `casino/` (Minecraft 1.20.1) and `casino-1.21/` (Minecraft 1.21.1, needs `money-1.21`). Install on the server and on clients, together with the [Money](#money) mod: every bet is taken from your bank balance and every win is paid into it (shown in the ATM's activity list). Deposit cash at an ATM to play.
