@@ -296,8 +296,8 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 | **R** (hold) | Use the selected technique (shown under the Ki bar). |
 | **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click). The game keeps running. |
 | **G** | Transform: tap goes to the next unlocked form, then powers down. Hold for the form wheel. |
-| **Double-tap jump** | **Flight** (120 max Ki). Landing ends it. |
-| **Hold jump** (on the ground, not sprinting) | **Super jump**: glowing cracks spread under you while you charge (up to 2 s, 0.3 Ki/tick). Let go to leap up to about 25 blocks high, toward where you face. Landing from a strong jump blasts a crater (with `mobGriefing` on), hurts and throws back mobs around you, and takes no fall damage. A short tap still jumps normally. |
+| **Double-tap jump** | **Flight** (300 max Ki). Landing ends it. |
+| **Sneak + hold jump** (on the ground) | **Super jump**: glowing cracks spread under you while you charge (up to 2 s, 0.3 Ki/tick). Let go to leap up to about 25 blocks high, toward where you face. Landing from a strong jump blasts a crater (with `mobGriefing` on), hurts and throws back mobs around you, and takes no fall damage. Plain jumps stay instant. |
 
 | Technique | Needs | Ki | Notes |
 |---|---|---|---|
@@ -319,7 +319,8 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 
 - Flight drains 4 Ki a second, flies at creative speed and stops Ki from refilling.
 - Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost or cooldowns.
-- Transforming sends out a blast wave that strips leaves and grass around you (8 blocks for Kaioken, up to 22 for Ultra Ego; off when `mobGriefing` is false).
+- Transforming sends out a blast wave that blows leaves off the trees (they tumble away) and knocks over trees close to you, which topple and smash (8 blocks for Kaioken, up to 22 for Ultra Ego; off when `mobGriefing` is false). Nothing drops.
+- In first person the screen edges glow in your aura colour while transformed or charging.
 - Forms and flight end when Ki runs out.
 - Kamehameha and Spirit Bomb break blocks only when `mobGriefing` is on.
 # Casino

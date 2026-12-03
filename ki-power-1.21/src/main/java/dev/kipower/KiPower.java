@@ -53,7 +53,7 @@ public class KiPower implements ModInitializer {
     // State flags, shared with the client for auras and arm poses.
     public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, TP_POSE = 32, FLY = 128, FLYING = 256,
             BOMB_CHARGE = 512, BLAST = 1024, JUMP_CHARGE = 2048, LEAP = 4096, FORMS = Forms.MASK;
-    public static final int TP_NEED = 200, BOMB_NEED = 350, FLY_NEED = 120, MAX_CAP = 1000, KAME_MAX = 80;
+    public static final int TP_NEED = 200, BOMB_NEED = 350, FLY_NEED = 300, MAX_CAP = 1000, KAME_MAX = 80;
     public static final float BOMB_MAX = 6;
     // Key actions sent by the client.
     public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_FORM = 5, A_TP = 6, A_FLY = 7,
@@ -81,7 +81,7 @@ public class KiPower implements ModInitializer {
 
     public static final CustomPayload.Id<Raw> KEY = packet("key", true);
     public static final CustomPayload.Id<Raw> STATE = packet("state", false), KI = packet("ki", false), BEAM = packet("beam", false), FX = packet("fx", false),
-            BLASTS = packet("blast", false), BOMB = packet("bomb", false);
+            BLASTS = packet("blast", false), BOMB = packet("bomb", false), DEBRIS = packet("debris", false);
 
     static final class St {
         float ki = -1, bombR;
@@ -413,6 +413,8 @@ public class KiPower implements ModInitializer {
         boolean grief = v.w.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_MOB_GRIEFING);
         int R = (int) Math.ceil(r1), H = (int) (v.max * 0.8f);
         BlockPos c = BlockPos.ofFloored(v.c);
+        PacketByteBuf deb = PacketByteBufs.create();
+        int[] n = {0};
         var rnd = v.w.getRandom();
         for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
             double d = Math.sqrt(x * x + z * z);
@@ -426,9 +428,19 @@ public class KiPower implements ModInitializer {
             for (int y = -3; y <= H; y++) {
                 BlockPos bp = c.add(x, y, z);
                 var st = v.w.getBlockState(bp);
+                if (st.isIn(net.minecraft.registry.tag.BlockTags.LOGS) && d < v.max * 0.6f) { // trunk base in the inner blast: the tree falls
+                    var below = v.w.getBlockState(bp.down());
+                    if (!below.isIn(net.minecraft.registry.tag.BlockTags.LOGS) && !below.isIn(net.minecraft.registry.tag.BlockTags.LEAVES) && !below.isAir()) fell(v.w, bp, out, deb, n);
+                    continue;
+                }
                 boolean leaf = st.isIn(net.minecraft.registry.tag.BlockTags.LEAVES);
                 if (!leaf && !(st.isReplaceable() && st.getFluidState().isEmpty() && !st.isAir())) continue;
                 v.w.removeBlock(bp, false);
+                if (leaf && n[0] < 250 && rnd.nextBoolean()) { // half the leaves fly off as real blocks, drawn by the client
+                    deb.writeByte(0); deb.writeLong(bp.asLong()); deb.writeInt(net.minecraft.block.Block.getRawIdFromState(st)); deb.writeLong(bp.asLong());
+                    n[0]++;
+                    continue;
+                }
                 if (leaf || rnd.nextInt(3) == 0) // leaves blown off with the wave
                     v.w.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, st),
                             bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.6);
@@ -436,8 +448,31 @@ public class KiPower implements ModInitializer {
                     v.w.spawnParticles(net.minecraft.particle.ParticleTypes.CHERRY_LEAVES, bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5, 0, out.x, 0.3, out.z, 1.2);
             }
         }
+        if (n[0] > 0) {
+            PacketByteBuf b = PacketByteBufs.create();
+            b.writeDouble(v.c.x); b.writeDouble(v.c.z); b.writeInt(n[0]); b.writeBytes(deb);
+            near(v.w, v.c, b, DEBRIS);
+        }
         if ((int) r0 % 4 == 0) v.w.playSound(null, v.c.x + 0, v.c.y, v.c.z, SoundEvents.BLOCK_AZALEA_LEAVES_BREAK, SoundCategory.PLAYERS, 2, 0.6f + r1 / v.max);
         return v.r >= v.max;
+    }
+
+    /** Knock a tree over: every log connected to the trunk above the stump goes, the client animates it toppling away from the blast. */
+    static void fell(ServerWorld w, BlockPos base, Vec3d out, PacketByteBuf deb, int[] n) {
+        BlockPos pivot = base.up();
+        java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>(java.util.List.of(pivot));
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>(todo);
+        int count = 0;
+        while (!todo.isEmpty() && count < 120) {
+            BlockPos q = todo.poll();
+            var st = w.getBlockState(q);
+            if (!st.isIn(net.minecraft.registry.tag.BlockTags.LOGS) || st.hasBlockEntity()) continue;
+            w.removeBlock(q, false);
+            deb.writeByte(1); deb.writeLong(q.asLong()); deb.writeInt(net.minecraft.block.Block.getRawIdFromState(st)); deb.writeLong(pivot.asLong());
+            n[0]++; count++;
+            for (BlockPos o : BlockPos.iterate(q.add(-1, 0, -1), q.add(1, 1, 1))) if (o.getY() >= pivot.getY() && seen.add(o.toImmutable())) todo.add(o.toImmutable());
+        }
+        if (count > 0) w.playSound(null, base, SoundEvents.BLOCK_WOOD_BREAK, SoundCategory.BLOCKS, 2, 0.5f);
     }
 
     static void carve(ServerWorld w, BlockPos center, float r, float depth, Entity by) {

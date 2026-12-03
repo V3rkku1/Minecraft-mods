@@ -156,6 +156,8 @@ public class KiClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { STATES.clear(); BEAMS.clear(); FXS.clear(); SHOTS.clear(); BOMBS.clear(); });
 
         ClientTickEvents.END_CLIENT_TICK.register(KiClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(Debris::tick);
+        Debris.register();
         HudRenderCallback.EVENT.register(KiClient::hud);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof PlayerEntityRenderer pr) helper.register(new Hair(pr));
@@ -190,7 +192,7 @@ public class KiClient implements ClientModInitializer {
             else if (++formHold >= 6) { formHold = -1; if (c.currentScreen == null) c.setScreen(Wheel.forms()); }
         }
         while (wheelKey.wasPressed()) if (c.currentScreen == null) c.setScreen(Wheel.techniques());
-        // Super jump: hold jump on the ground (not sprinting) to charge, let go to leap. A short tap still jumps, on release.
+        // Super jump: sneak + hold jump on the ground to charge, let go to leap. Plain jumps stay instant.
         var pl = c.player;
         if (jumpHold >= 0) {
             if (c.options.jumpKey.isPressed() && pl.isOnGround()) { if (++jumpHold == 4) send(A_JUMP_ON); }
@@ -219,7 +221,7 @@ public class KiClient implements ClientModInitializer {
     public static void jumpInput(net.minecraft.client.input.Input in) {
         var pl = MinecraftClient.getInstance().player;
         if (pl == null) return;
-        if (jumpHold < 0 && in.jumping && !jumpWas && pl.isOnGround() && !pl.isSprinting() && !pl.isTouchingWater() && !pl.isInLava()
+        if (jumpHold < 0 && in.jumping && in.sneaking && !jumpWas && pl.isOnGround() && !pl.isSprinting() && !pl.isTouchingWater() && !pl.isInLava()
                 && !pl.isClimbing() && !pl.hasVehicle() && !pl.getAbilities().flying) jumpHold = 0;
         jumpWas = in.jumping;
         if (jumpHold >= 0) in.jumping = false;
@@ -308,6 +310,7 @@ public class KiClient implements ClientModInitializer {
         int W = g.getScaledWindowWidth(), H = g.getScaledWindowHeight();
         if (flash > 0) g.fill(0, 0, W, H, (int) (220f * flash / flashLen) << 24 | flashColor & 0xFFFFFF);
         if (c.player == null || c.options.hudHidden) return;
+        firstPersonGlow(g, c, W, H);
         var tr = c.textRenderer;
         int f = flags(c.player.getId()), x = 6, y = 6, bw = 120;
         Forms.Form F = Forms.get(f);
@@ -351,6 +354,31 @@ public class KiClient implements ClientModInitializer {
     static int lerpColor(int a, int b, float t, float bright) {
         int r = (int) (MathHelper.lerp(t, a >> 16 & 255, b >> 16 & 255) * bright), gg = (int) (MathHelper.lerp(t, a >> 8 & 255, b >> 8 & 255) * bright), bb = (int) (MathHelper.lerp(t, a & 255, b & 255) * bright);
         return Math.min(255, r) << 16 | Math.min(255, gg) << 8 | Math.min(255, bb);
+    }
+
+    static final net.minecraft.util.Identifier VIGNETTE = net.minecraft.util.Identifier.ofVanilla("textures/misc/vignette.png");
+
+    /** In first person you can't see your own aura, so the screen edges burn in its colour and heat rises from below. */
+    static void firstPersonGlow(DrawContext g, MinecraftClient c, int W, int H) {
+        int f = flags(c.player.getId());
+        if (!firstPerson(c.player) || Forms.of(f) == 0 && (f & (CHARGE | JUMP_CHARGE)) == 0) return;
+        int col = Forms.get(f).aura();
+        float pulse = 0.75f + 0.25f * MathHelper.sin(ticks * 0.35f) * MathHelper.sin(ticks * 0.13f + 1), a = ((f & CHARGE) != 0 ? 1.3f : 0.9f) * pulse;
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE); // additive: edges glow
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor((col >> 16 & 255) / 255f * a, (col >> 8 & 255) / 255f * a, (col & 255) / 255f * a, 1);
+        g.drawTexture(VIGNETTE, 0, 0, 0, 0, W, H, W, H);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        for (int i = 0; i < 24; i++) { // flickering flame tongues along the bottom edge
+            float fl = 0.5f + 0.5f * MathHelper.sin(ticks * 0.7f + i * 2.1f) * MathHelper.sin(ticks * 0.31f + i);
+            int x0 = W * i / 24, x1 = W * (i + 1) / 24, h = (int) (H * (0.08f + 0.14f * fl) * a);
+            g.fillGradient(x0, H - h, x1, H, col & 0xFFFFFF, (int) (90 * a) << 24 | col & 0xFFFFFF);
+        }
     }
 
     static boolean firstPerson(Entity e) {
