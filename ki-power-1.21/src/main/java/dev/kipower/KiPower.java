@@ -95,6 +95,9 @@ public class KiPower implements ModInitializer {
     static final class Shot { int id, life; ServerPlayerEntity owner; ServerWorld w; Vec3d pos, vel; float mult; }
     static final java.util.List<Shot> shots = new java.util.ArrayList<>();
     static int nextShot;
+    /** Transformation blast rolling outward one block a tick, tearing leaves and grass off. */
+    static final class Wave { ServerWorld w; Vec3d c; float max, r; int color; }
+    static final java.util.List<Wave> waves = new java.util.ArrayList<>();
 
     static float max(PlayerEntity p) { return p.getAttachedOrCreate(MAX); }
 
@@ -114,6 +117,7 @@ public class KiPower implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) tick(p);
             shots.removeIf(KiPower::moveShot);
+            waves.removeIf(KiPower::wave);
             for (var en : states.entrySet()) if (en.getValue().bombLife > 0) moveBomb(server.getPlayerManager().getPlayer(en.getKey()), en.getValue());
         });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> states.remove(h.player.getUuid()));
@@ -225,6 +229,9 @@ public class KiPower implements ModInitializer {
         sound(p, at, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 1, 0.6f);
         if (i >= 4) sound(p, at, SoundEvents.ENTITY_WARDEN_ROAR, 0.6f, 1.4f);
         fx(w, FX_BURST, at, 6 + 5 * tier, f.aura(), p.getId());
+        Wave wv = new Wave();
+        wv.w = w; wv.c = at; wv.max = 8 + 14 * tier; wv.color = f.aura();
+        waves.add(wv);
         // The power-up shockwave shoves everything nearby away.
         for (Entity e : w.getOtherEntities(p, p.getBoundingBox().expand(5 + 4 * tier), e -> e instanceof LivingEntity || e.isPushable())) {
             Vec3d d = e.getPos().subtract(at).add(0, 0.5, 0).normalize().multiply(1.2 + tier);
@@ -400,6 +407,39 @@ public class KiPower implements ModInitializer {
     }
 
     /** Bowl-shaped crater, deepest in the middle. No drops; skips fluids, containers and very hard blocks. Obeys mobGriefing. */
+    /** One step of a transformation wave: strip leaves and plants in the next shell, fling their bits outward, puff dust on the ground. */
+    static boolean wave(Wave v) {
+        float r0 = v.r, r1 = v.r += 1.2f;
+        boolean grief = v.w.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_MOB_GRIEFING);
+        int R = (int) Math.ceil(r1), H = (int) (v.max * 0.8f);
+        BlockPos c = BlockPos.ofFloored(v.c);
+        var rnd = v.w.getRandom();
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+            double d = Math.sqrt(x * x + z * z);
+            if (d < r0 || d >= r1) continue;
+            Vec3d out = new Vec3d(x, 0, z).normalize();
+            if (rnd.nextInt(3) == 0) { // dust kicked up where the wave hits the ground
+                BlockPos g = v.w.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, c.add(x, 0, z));
+                if (Math.abs(g.getY() - c.getY()) < 6) v.w.spawnParticles(net.minecraft.particle.ParticleTypes.POOF, g.getX() + 0.5, g.getY() + 0.2, g.getZ() + 0.5, 0, out.x, 0.25, out.z, 0.4);
+            }
+            if (!grief) continue;
+            for (int y = -3; y <= H; y++) {
+                BlockPos bp = c.add(x, y, z);
+                var st = v.w.getBlockState(bp);
+                boolean leaf = st.isIn(net.minecraft.registry.tag.BlockTags.LEAVES);
+                if (!leaf && !(st.isReplaceable() && st.getFluidState().isEmpty() && !st.isAir())) continue;
+                v.w.removeBlock(bp, false);
+                if (leaf || rnd.nextInt(3) == 0) // leaves blown off with the wave
+                    v.w.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, st),
+                            bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.6);
+                if (leaf && rnd.nextInt(4) == 0)
+                    v.w.spawnParticles(net.minecraft.particle.ParticleTypes.CHERRY_LEAVES, bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5, 0, out.x, 0.3, out.z, 1.2);
+            }
+        }
+        if ((int) r0 % 4 == 0) v.w.playSound(null, v.c.x + 0, v.c.y, v.c.z, SoundEvents.BLOCK_AZALEA_LEAVES_BREAK, SoundCategory.PLAYERS, 2, 0.6f + r1 / v.max);
+        return v.r >= v.max;
+    }
+
     static void carve(ServerWorld w, BlockPos center, float r, float depth, Entity by) {
         if (!w.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_MOB_GRIEFING)) return;
         int R = (int) Math.ceil(r);

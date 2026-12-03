@@ -319,6 +319,7 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 
 - Flight drains 4 Ki a second, flies at creative speed and stops Ki from refilling.
 - Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost or cooldowns.
+- Transforming sends out a blast wave that strips leaves and grass around you (8 blocks for Kaioken, up to 22 for Ultra Ego; off when `mobGriefing` is false).
 - Forms and flight end when Ki runs out.
 - Kamehameha and Spirit Bomb break blocks only when `mobGriefing` is on.
 # Casino
