@@ -2,6 +2,6 @@
   "key.categories.kipower": "Ki Power",
   "key.kipower.charge_ki": "Charge Ki (hold)",
   "key.kipower.technique": "Use technique (hold)",
-  "key.kipower.transform": "Transform (next form / power down)",
+  "key.kipower.transform": "Transform (tap: next form, hold: form wheel)",
   "key.kipower.wheel": "Technique wheel (hold)"
 }

@@ -51,12 +51,12 @@ import java.util.UUID;
 public class KiPower implements ModInitializer {
     public static final String ID = "kipower";
     // State flags, shared with the client for auras and arm poses.
-    public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, SSJ = 8, UI = 16, TP_POSE = 32, BLUE = 64, FLY = 128, FLYING = 256,
-            BOMB_CHARGE = 512, BLAST = 1024, JUMP_CHARGE = 2048, LEAP = 4096, FORMS = SSJ | BLUE | UI;
-    public static final int SSJ_NEED = 150, TP_NEED = 200, BLUE_NEED = 250, UI_NEED = 300, BOMB_NEED = 350, FLY_NEED = 120, MAX_CAP = 1000, KAME_MAX = 80;
+    public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, TP_POSE = 32, FLY = 128, FLYING = 256,
+            BOMB_CHARGE = 512, BLAST = 1024, JUMP_CHARGE = 2048, LEAP = 4096, FORMS = Forms.MASK;
+    public static final int TP_NEED = 200, BOMB_NEED = 350, FLY_NEED = 120, MAX_CAP = 1000, KAME_MAX = 80;
     public static final float BOMB_MAX = 6;
     // Key actions sent by the client.
-    public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_TP = 6, A_FLY = 7,
+    public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_FORM = 5, A_TP = 6, A_FLY = 7,
             A_BLAST_ON = 8, A_BLAST_OFF = 9, A_BOMB_ON = 10, A_BOMB_OFF = 11, A_JUMP_ON = 12, A_JUMP_OFF = 13;
     // Effect kinds the client draws.
     public static final int FX_BURST = 0, FX_TELEPORT = 1, FX_IMPACT = 2, FX_AFTERIMAGE = 3, FX_CRATER = 4, FX_DOME = 5, FX_STREAK = 6;
@@ -107,8 +107,9 @@ public class KiPower implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerPlayNetworking.registerGlobalReceiver(KEY, (pl, ctx) -> {
-            int a = pl.buf().readByte();
-            ctx.server().execute(() -> key(ctx.player(), a));
+            var buf = pl.buf();
+            int a = buf.readByte(), arg = buf.isReadable() ? buf.readByte() : 0; // A_FORM carries the form index
+            ctx.server().execute(() -> { if (a == A_FORM) pickForm(ctx.player(), arg); else key(ctx.player(), a); });
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) tick(p);
@@ -145,15 +146,12 @@ public class KiPower implements ModInitializer {
                 sound(p, p.getPos(), SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 1.3f - s.charge / 200f);
                 sound(p, p.getPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1, 0.6f);
             }
-            case A_SSJ -> { // one key steps up through the unlocked forms, then powers down
-                int[] order = {SSJ, BLUE, UI}, need = {SSJ_NEED, BLUE_NEED, UI_NEED}, color = {0xFFD030, 0x40B0FF, 0xC8DCFF};
-                String[] name = {"Super Saiyan", "Super Saiyan Blue", "Ultra Instinct"};
-                int cur = -1, next = -1;
-                for (int i = 0; i < 3; i++) if ((s.flags & order[i]) != 0) cur = i;
-                for (int i = cur + 1; i < 3 && next < 0; i++) if (unlocked(p, need[i])) next = i;
-                if (next >= 0) form(p, s, order[next], need[next], name[next], color[next]);
-                else if (cur >= 0) powerDown(p, s);
-                else form(p, s, SSJ, SSJ_NEED, name[0], color[0]); // locked: tells the player what it needs
+            case A_SSJ -> { // tap: step up to the next unlocked form, past the strongest powers down
+                int cur = Forms.of(s.flags), next = -1;
+                for (int i = cur + 1; i < Forms.ALL.length && next < 0; i++) if (unlocked(p, Forms.ALL[i].need())) next = i;
+                if (next > 0) form(p, s, next);
+                else if (cur > 0) powerDown(p, s);
+                else form(p, s, 1); // locked: tells the player what it needs
             }
             case A_TP -> teleport(p, s);
             case A_FLY -> {
@@ -188,7 +186,13 @@ public class KiPower implements ModInitializer {
         }
     }
 
-    static float mult(int flags) { return (flags & UI) != 0 ? 1.8f : (flags & BLUE) != 0 ? 1.6f : (flags & SSJ) != 0 ? 1.3f : 1; }
+    static float mult(int flags) { return Forms.get(flags).mult(); }
+
+    static void pickForm(ServerPlayerEntity p, int i) {
+        St s = st(p);
+        if (!p.isAlive() || p.isSpectator() || i < 0 || i >= Forms.ALL.length || i == Forms.of(s.flags)) return;
+        if (i == 0) powerDown(p, s); else form(p, s, i);
+    }
 
     static boolean cooling(ServerPlayerEntity p, int cd) {
         if (cd <= 0 || p.isCreative()) return false;
@@ -208,19 +212,22 @@ public class KiPower implements ModInitializer {
         p.sendAbilitiesUpdate();
     }
 
-    static void form(ServerPlayerEntity p, St s, int flag, int need, String name, int color) {
-        if (!unlocked(p, need)) { p.sendMessage(Text.literal(name + " needs " + need + " max Ki. Charge (Left Alt) and use Ki to grow it.").formatted(Formatting.RED), true); return; }
+    static void form(ServerPlayerEntity p, St s, int i) {
+        Forms.Form f = Forms.ALL[i];
+        if (!unlocked(p, f.need())) { p.sendMessage(Text.literal(f.name() + " needs " + f.need() + " max Ki. Charge (Left Alt) and use Ki to grow it.").formatted(Formatting.RED), true); return; }
         if (s.ki < 20 && !p.isCreative()) { p.sendMessage(Text.literal("Not enough Ki!").formatted(Formatting.RED), true); return; }
-        s.flags = s.flags & ~FORMS | flag;
+        s.flags = s.flags & ~FORMS | i << Forms.SHIFT;
         ServerWorld w = p.getServerWorld();
         Vec3d at = p.getPos();
-        sound(p, at, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 1.2f, flag == UI ? 1.8f : 1.2f);
-        sound(p, at, flag == UI ? SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE : SoundEvents.ITEM_TOTEM_USE, 1, flag == UI ? 0.8f : 1.3f);
+        float tier = i / (float) (Forms.ALL.length - 1); // stronger forms: deeper thunder, bigger blast
+        sound(p, at, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 1.2f + tier, i == Forms.UI ? 1.8f : 1.3f - tier * 0.6f);
+        sound(p, at, i == Forms.UI ? SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE : i == Forms.KAIOKEN ? SoundEvents.ENTITY_BLAZE_SHOOT : SoundEvents.ITEM_TOTEM_USE, 1, i == Forms.UI ? 0.8f : 1.3f - tier * 0.4f);
         sound(p, at, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 1, 0.6f);
-        fx(w, FX_BURST, at, 7, color, p.getId());
+        if (i >= 4) sound(p, at, SoundEvents.ENTITY_WARDEN_ROAR, 0.6f, 1.4f);
+        fx(w, FX_BURST, at, 6 + 5 * tier, f.aura(), p.getId());
         // The power-up shockwave shoves everything nearby away.
-        for (Entity e : w.getOtherEntities(p, p.getBoundingBox().expand(6), e -> e instanceof LivingEntity || e.isPushable())) {
-            Vec3d d = e.getPos().subtract(at).add(0, 0.5, 0).normalize().multiply(1.4);
+        for (Entity e : w.getOtherEntities(p, p.getBoundingBox().expand(5 + 4 * tier), e -> e instanceof LivingEntity || e.isPushable())) {
+            Vec3d d = e.getPos().subtract(at).add(0, 0.5, 0).normalize().multiply(1.2 + tier);
             e.addVelocity(d.x, 0.5, d.z);
             e.velocityModified = true;
         }
@@ -230,7 +237,8 @@ public class KiPower implements ModInitializer {
         St s = st(p);
         float mx = max(p);
         s.age++;
-        int form = s.flags & FORMS;
+        int form = Forms.of(s.flags);
+        Forms.Form ff = Forms.ALL[form];
         boolean busy = (s.flags & (KAME_CHARGE | KAME_FIRE | BOMB_CHARGE | FLYING)) != 0;
         if ((s.flags & CHARGE) != 0) {
             s.ki += mx * 0.006f;
@@ -238,16 +246,17 @@ public class KiPower implements ModInitializer {
             effect(p, StatusEffects.SLOWNESS, 2);
             if (s.age % 20 == 0) sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 1, 1.6f);
         } else if (form == 0 && !busy) s.ki += mx * 0.0015f;
-        if (form != 0 && !p.isCreative()) s.ki -= form == SSJ ? 0.25f : form == BLUE ? 0.4f : 0.6f;
+        if (form != 0 && !p.isCreative()) s.ki -= ff.drain();
+        if (form == Forms.KAIOKEN && s.age % 40 == 0 && p.getHealth() > 4 && !p.isCreative()) p.damage(p.getDamageSources().generic(), 1); // the body strains
         if (form != 0 && s.ki <= 0) {
             s.flags &= ~FORMS;
             p.sendMessage(Text.literal("Out of Ki!").formatted(Formatting.RED), true);
             sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_DEACTIVATE, 1, 0.7f);
         }
         if (s.age % 10 == 0 && form != 0) {
-            effect(p, StatusEffects.STRENGTH, form == SSJ ? 0 : 1);
-            effect(p, StatusEffects.SPEED, form == UI ? 1 : 0);
-            if (form != SSJ) effect(p, StatusEffects.RESISTANCE, 0);
+            if (ff.strength() >= 0) effect(p, StatusEffects.STRENGTH, ff.strength());
+            if (ff.speed() >= 0) effect(p, StatusEffects.SPEED, ff.speed());
+            if (ff.resistance() >= 0) effect(p, StatusEffects.RESISTANCE, ff.resistance());
         }
         if ((s.flags & KAME_CHARGE) != 0) {
             if (s.charge < KAME_MAX && (p.isCreative() || s.ki >= 0.6f)) { s.charge++; spend(p, s, 0.6f); }
@@ -351,7 +360,7 @@ public class KiPower implements ModInitializer {
         near(w, p.getPos(), b, BEAM);
     }
 
-    static int auraColor(int flags) { return (flags & UI) != 0 ? 0xC8DCFF : (flags & BLUE) != 0 ? 0x40B0FF : (flags & SSJ) != 0 ? 0xFFD030 : 0x60A8FF; }
+    static int auraColor(int flags) { return Forms.get(flags).aura(); }
 
     /** Super jump: power from how long jump was held, launches along your facing. */
     static void leap(ServerPlayerEntity p, St s) {
@@ -424,7 +433,7 @@ public class KiPower implements ModInitializer {
         PacketByteBuf b = PacketByteBufs.create();
         b.writeByte(0); b.writeInt(sh.id); b.writeDouble(sh.pos.x); b.writeDouble(sh.pos.y); b.writeDouble(sh.pos.z);
         b.writeFloat((float) sh.vel.x); b.writeFloat((float) sh.vel.y); b.writeFloat((float) sh.vel.z);
-        b.writeInt((s.flags & SSJ) != 0 ? 0xFFD040 : (s.flags & UI) != 0 ? 0xD8E4FF : 0x50B0FF);
+        b.writeInt(Forms.get(s.flags).aura());
         near(sh.w, sh.pos, b, BLASTS);
     }
 
@@ -524,7 +533,8 @@ public class KiPower implements ModInitializer {
         if (!(e instanceof ServerPlayerEntity p)) return true;
         St s = states.get(p.getUuid());
         Entity by = src.getAttacker() != null ? src.getAttacker() : src.getSource();
-        if (s == null || (s.flags & UI) == 0 || by == null || by == p || src.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
+        if (s != null && Forms.of(s.flags) == Forms.EGO && by != null && by != p) s.ki = Math.min(max(p), s.ki + 6); // Ultra Ego feeds on hits
+        if (s == null || Forms.of(s.flags) != Forms.UI || by == null || by == p || src.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
         if (s.ki < 8 && !p.isCreative()) return true;
         spend(p, s, 8);
         ServerWorld w = p.getServerWorld();

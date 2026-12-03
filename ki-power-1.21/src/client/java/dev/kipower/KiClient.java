@@ -43,6 +43,7 @@ public class KiClient implements ClientModInitializer {
     static float ki, maxKi = 100;
     static int kameCd, tpCd, bombCd, tech, using = -1;
     static long lastJump = -100;
+    static int formHold = -1; // ticks the form key is held: a tap steps up, a hold opens the form wheel
     public static int jumpHold = -1, forceJump; // super jump: ticks jump held on the ground (-1 = not charging)
 
     /** Techniques on the wheel. off = action sent when the use key is released, -1 for tap techniques. */
@@ -53,7 +54,9 @@ public class KiClient implements ClientModInitializer {
             new Tech("Instant Transmission", TP_NEED, A_TP, -1, 0xBFF4FF),
             new Tech("Spirit Bomb", BOMB_NEED, A_BOMB_ON, A_BOMB_OFF, 0xC0F0FF)};
 
-    static boolean unlocked(Tech t) { return maxKi >= t.need || MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.isCreative(); }
+    static boolean unlocked(Tech t) { return unlocked(t.need); }
+
+    static boolean unlocked(int need) { return maxKi >= need || MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.isCreative(); }
 
     static int cooldown(int i) { return i == 1 ? kameCd : i == 2 ? tpCd : i == 3 ? bombCd : 0; }
     static long ticks;
@@ -83,9 +86,12 @@ public class KiClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(id, (pl, ctx) -> h.accept(ctx.client(), pl.buf()));
     }
 
-    static void send(int action) {
+    static void send(int action) { send(action, 0); }
+
+    static void send(int action, int arg) {
         PacketByteBuf b = PacketByteBufs.create();
         b.writeByte(action);
+        if (action == A_FORM) b.writeByte(arg);
         ClientPlayNetworking.send(Raw.of(KEY, b));
     }
 
@@ -105,8 +111,8 @@ public class KiClient implements ClientModInitializer {
             int id = b.readInt(), f = b.readInt(), ch = b.readUnsignedByte();
             c.execute(() -> {
                 St old = STATES.get(id);
-                int form = f & FORMS;
-                long since = old != null && (old.flags & FORMS) == form ? old.since : ticks;
+                int form = Forms.of(f);
+                long since = old != null && Forms.of(old.flags) == form ? old.since : ticks;
                 STATES.put(id, new St(f, ch, ticks, since));
             });
         });
@@ -178,8 +184,12 @@ public class KiClient implements ClientModInitializer {
             using = -1;
         }
         useDown = use;
-        while (formKey.wasPressed()) send(A_SSJ);
-        while (wheelKey.wasPressed()) if (c.currentScreen == null) c.setScreen(new Wheel());
+        while (formKey.wasPressed()) if (formHold < 0) formHold = 0;
+        if (formHold >= 0) {
+            if (!formKey.isPressed()) { send(A_SSJ); formHold = -1; }
+            else if (++formHold >= 6) { formHold = -1; if (c.currentScreen == null) c.setScreen(Wheel.forms()); }
+        }
+        while (wheelKey.wasPressed()) if (c.currentScreen == null) c.setScreen(Wheel.techniques());
         // Super jump: hold jump on the ground (not sprinting) to charge, let go to leap. A short tap still jumps, on release.
         var pl = c.player;
         if (jumpHold >= 0) {
@@ -247,13 +257,21 @@ public class KiClient implements ClientModInitializer {
             w.addParticle(ParticleTypes.POOF, at.x + Math.cos(a) * 0.6, at.y + 0.05, at.z + Math.sin(a) * 0.6, Math.cos(a) * 0.25, 0.01, Math.sin(a) * 0.25);
             w.addParticle(new DustParticleEffect(new Vector3f(0.6f, 0.85f, 1f), 1f), at.x + (r.nextDouble() - 0.5), at.y + r.nextDouble() * 2, at.z + (r.nextDouble() - 0.5), 0, 0.15, 0);
         }
-        if ((f & SSJ) != 0) {
-            if (r.nextBoolean()) w.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + (r.nextDouble() - 0.5) * 1.2, at.y + r.nextDouble() * 2.2, at.z + (r.nextDouble() - 0.5) * 1.2, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4);
-            w.addParticle(new DustParticleEffect(new Vector3f(1f, 0.82f, 0.2f), 1.3f), at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.5, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.2, 0);
-        }
-        if ((f & BLUE) != 0) {
-            if (r.nextBoolean()) w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.8, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.06, 0);
-            w.addParticle(new DustParticleEffect(new Vector3f(0.3f, 0.7f, 1f), 1.3f), at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.5, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.2, 0);
+        int fi = Forms.of(f);
+        if (fi > 0) { // per-form particles: coloured motes rising, plus each form's own flourish
+            Forms.Form F = Forms.ALL[fi];
+            Vector3f col = new Vector3f((F.aura() >> 16 & 255) / 255f, (F.aura() >> 8 & 255) / 255f, (F.aura() & 255) / 255f);
+            w.addParticle(new DustParticleEffect(col, 1.3f), at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.5, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.2, 0);
+            if (F.bolts() > 0 && r.nextInt(6) < F.bolts())
+                w.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + (r.nextDouble() - 0.5) * 1.2, at.y + r.nextDouble() * 2.2, at.z + (r.nextDouble() - 0.5) * 1.2, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4);
+            switch (fi) {
+                case Forms.KAIOKEN -> { if (r.nextInt(3) == 0) w.addParticle(ParticleTypes.WHITE_SMOKE, at.x + (r.nextDouble() - 0.5) * 0.8, at.y + 0.5 + r.nextDouble() * 1.3, at.z + (r.nextDouble() - 0.5) * 0.8, 0, 0.06, 0); } // steam off a straining body
+                case 5 -> { if (r.nextBoolean()) w.addParticle(ParticleTypes.SMALL_FLAME, at.x + (r.nextDouble() - 0.5) * 0.9, at.y + r.nextDouble() * 2, at.z + (r.nextDouble() - 0.5) * 0.9, 0, 0.05, 0); } // god embers
+                case 6 -> { if (r.nextBoolean()) w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.8, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.06, 0); }
+                case Forms.UI -> { if (ticks % 2 == 0) w.addParticle(ParticleTypes.END_ROD, at.x + (r.nextDouble() - 0.5) * 1.4, at.y + r.nextDouble() * 2, at.z + (r.nextDouble() - 0.5) * 1.4, 0, 0.03, 0); }
+                case Forms.EGO -> { if (r.nextBoolean()) w.addParticle(ParticleTypes.WITCH, at.x + (r.nextDouble() - 0.5) * 1.2, at.y + r.nextDouble() * 2, at.z + (r.nextDouble() - 0.5) * 1.2, 0, 0.1, 0); }
+                default -> {}
+            }
         }
         if ((f & JUMP_CHARGE) != 0) { // dust sucked in toward the feet
             double a = r.nextDouble() * Math.PI * 2, d = 1.5 + r.nextDouble() * 2;
@@ -268,10 +286,6 @@ public class KiClient implements ClientModInitializer {
                 Vec3d from = at.add(Math.cos(a) * d, r.nextDouble() * 3, Math.sin(a) * d), v = bomb.pos.subtract(from).multiply(0.04);
                 w.addParticle(ParticleTypes.END_ROD, from.x, from.y, from.z, v.x, v.y, v.z);
             }
-        }
-        if ((f & UI) != 0) {
-            if (ticks % 2 == 0) w.addParticle(ParticleTypes.END_ROD, at.x + (r.nextDouble() - 0.5) * 1.4, at.y + r.nextDouble() * 2, at.z + (r.nextDouble() - 0.5) * 1.4, 0, 0.03, 0);
-            w.addParticle(new DustParticleEffect(new Vector3f(0.8f, 0.85f, 1f), 0.9f), at.x + (r.nextDouble() - 0.5) * 1.2, at.y + r.nextDouble() * 2, at.z + (r.nextDouble() - 0.5) * 1.2, 0, 0.1, 0);
         }
         if ((f & KAME_CHARGE) != 0) { // sparks pulled into the ball
             Vec3d b = ballPos(p, 1);
@@ -296,8 +310,8 @@ public class KiClient implements ClientModInitializer {
         if (c.player == null || c.options.hudHidden) return;
         var tr = c.textRenderer;
         int f = flags(c.player.getId()), x = 6, y = 6, bw = 120;
-        int from = (f & UI) != 0 ? 0x8899CC : (f & BLUE) != 0 ? 0x1080FF : (f & SSJ) != 0 ? 0xFF9A10 : 0x2060FF;
-        int to = (f & UI) != 0 ? 0xF0F4FF : (f & BLUE) != 0 ? 0x90F8FF : (f & SSJ) != 0 ? 0xFFF060 : 0x80E0FF;
+        Forms.Form F = Forms.get(f);
+        int from = F.bar(), to = F.tip();
         float pulse = 0.85f + 0.15f * MathHelper.sin(ticks * 0.3f);
         g.fill(x - 2, y - 2, x + bw + 2, y + 10, 0xB0000000);
         int fillW = (int) (bw * Math.min(1, ki / Math.max(1, maxKi)));
@@ -308,8 +322,8 @@ public class KiClient implements ClientModInitializer {
         }
         g.drawTextWithShadow(tr, "KI " + (int) ki + " / " + (int) maxKi, x + 3, y, 0xFFFFFF);
         int ly = y + 13;
-        if ((f & FORMS) != 0) {
-            g.drawTextWithShadow(tr, (f & UI) != 0 ? "ULTRA INSTINCT" : (f & BLUE) != 0 ? "SUPER SAIYAN BLUE" : "SUPER SAIYAN", x, ly, (f & UI) != 0 ? 0xDDE6FF : (f & BLUE) != 0 ? 0x60C8FF : 0xFFD030);
+        if (Forms.of(f) > 0) {
+            g.drawTextWithShadow(tr, net.minecraft.text.Text.literal(F.name().toUpperCase()).styled(st -> st.withBold(true)), x, ly, F.tip());
             ly += 10;
         }
         if ((f & FLY) != 0) { g.drawTextWithShadow(tr, "FLIGHT", x, ly, 0xAAEEFF); ly += 10; }
@@ -328,10 +342,8 @@ public class KiClient implements ClientModInitializer {
             g.drawTextWithShadow(tr, "KAMEHAMEHA " + me.charge * 100 / KAME_MAX + "%", x, ly, 0x80D0FF);
             ly += 10;
         }
-        int[] need = {SSJ_NEED, BLUE_NEED, UI_NEED};
-        String[] name = {"Super Saiyan", "Super Saiyan Blue", "Ultra Instinct"};
-        for (int k = 0; k < 3; k++) if (!c.player.isCreative() && maxKi < need[k]) { // only the next locked form
-            g.drawTextWithShadow(tr, "[" + formKey.getBoundKeyLocalizedText().getString() + "] " + name[k] + ": " + need[k] + " max Ki", x, ly, 0x777777);
+        for (Forms.Form k : Forms.ALL) if (!c.player.isCreative() && maxKi < k.need()) { // only the next locked form
+            g.drawTextWithShadow(tr, "[" + formKey.getBoundKeyLocalizedText().getString() + "] " + k.name() + ": " + k.need() + " max Ki", x, ly, 0x777777);
             break;
         }
     }

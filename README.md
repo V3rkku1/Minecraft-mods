@@ -295,7 +295,7 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 | **Left Alt** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki and slowly raises max Ki. |
 | **R** (hold) | Use the selected technique (shown under the Ki bar). |
 | **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click). The game keeps running. |
-| **G** | Transform: each press goes to the next unlocked form, then powers down. |
+| **G** | Transform: tap goes to the next unlocked form, then powers down. Hold for the form wheel. |
 | **Double-tap jump** | **Flight** (120 max Ki). Landing ends it. |
 | **Hold jump** (on the ground, not sprinting) | **Super jump**: glowing cracks spread under you while you charge (up to 2 s, 0.3 Ki/tick). Let go to leap up to about 25 blocks high, toward where you face. Landing from a strong jump blasts a crater (with `mobGriefing` on), hurts and throws back mobs around you, and takes no fall damage. A short tap still jumps normally. |
 
@@ -308,9 +308,14 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 
 | Form (G) | Needs | Ki drain | Buffs |
 |---|---|---|---|
+| **Kaioken** | 120 max Ki | 3/s | Strength I, Speed I; techniques x1.2. Red aura and steam; costs 1 health every 2 s. |
 | **Super Saiyan** | 150 max Ki | 5/s | Strength I, Speed I; techniques x1.3. Golden aura, lightning, glowing gold hair. |
-| **Super Saiyan Blue** | 250 max Ki | 8/s | Strength II, Speed I, Resistance I; techniques x1.6. Blue aura and hair. |
-| **Ultra Instinct** | 300 max Ki | 12/s | Strength II, Speed II, Resistance I; techniques x1.8. Silver aura; attacks miss you (you sidestep, 8 Ki each). |
+| **Super Saiyan 2** | 190 max Ki | 6.4/s | Strength II, Speed I; techniques x1.42. Spikier hair, blue sparks. |
+| **Super Saiyan 3** | 230 max Ki | 10/s | Strength II, Speed II; techniques x1.55. Huge aura, long hair, heavy lightning. |
+| **Super Saiyan God** | 260 max Ki | 6/s | Strength II, Speed II, Resistance I; techniques x1.6. Slim red aura, embers, red hair. |
+| **Super Saiyan Blue** | 280 max Ki | 8/s | Strength II, Speed II, Resistance I; techniques x1.7. Blue aura and hair. |
+| **Ultra Instinct** | 320 max Ki | 12/s | Strength II, Speed III, Resistance I; techniques x1.8. Silver aura; attacks miss you (you sidestep, 8 Ki each). |
+| **Ultra Ego** | 360 max Ki | 10/s | Strength III, Speed II, Resistance II; techniques x2. Purple aura; landing hits restores 6 Ki. |
 
 - Flight drains 4 Ki a second, flies at creative speed and stops Ki from refilling.
 - Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost or cooldowns.

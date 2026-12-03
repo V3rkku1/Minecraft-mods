@@ -18,7 +18,7 @@ import org.joml.Matrix4f;
 import static dev.kipower.KiPower.*;
 
 /**
- * All 3D effects: flame auras, SSJ lightning, the charging ball, the beam and bursts. Everything is additive glow
+ * All 3D effects: flame auras, form lightning, the charging ball, the beam and bursts. Everything is additive glow
  * geometry built per frame (no textures or models), so overlapping layers add up to bright cores.
  */
 final class Render {
@@ -123,24 +123,27 @@ final class Render {
 
     static void aura(int id, Vec3d pos, KiClient.St s, float time) {
         int f = s.flags();
-        boolean ssj = (f & SSJ) != 0, ui = (f & UI) != 0, blue = (f & BLUE) != 0, form = ssj || ui || blue;
+        int fi = Forms.of(f);
+        Forms.Form F = Forms.ALL[fi];
+        boolean ui = fi == Forms.UI, form = fi > 0;
         if (!form && (f & (CHARGE | FLYING | JUMP_CHARGE | LEAP)) == 0) return;
-        int col = ui ? 0xB8C8FF : blue ? 0x2890FF : ssj ? 0xFFC020 : 0x60A8FF, tip = ui ? 0xF0F4FF : blue ? 0xB0F4FF : ssj ? 0xFFF4A0 : 0xC0E8FF;
+        int col = F.aura(), tip = F.tip();
         float age = KiClient.ticks - s.since() + (time % 1);
         float scale = form ? 1 + 0.9f * Math.max(0, 1 - age / 10f) : 1; // bursts big when the form starts
         float bright = (f & CHARGE) != 0 && form ? 1.4f : !form && (f & CHARGE) == 0 ? 0.45f : 1; // flight alone: faint aura
         // Two counter-rotating rings of flame tongues that flicker in height.
-        for (int layer = 0; layer < 2; layer++) {
+        int layers = F.auraH() > 1.2f ? 3 : 2; // the big forms get a third, outer ring
+        for (int layer = 0; layer < layers; layer++) {
             int k = 13;
             for (int i = 0; i < k; i++) {
-                double ang = Math.PI * 2 * i / k + layer * 0.24 + time * (layer == 0 ? 0.05 : -0.07);
+                double ang = Math.PI * 2 * i / k + layer * 0.24 + time * (layer % 2 == 0 ? 0.05 : -0.07);
                 float flick = 0.5f + 0.5f * MathHelper.sin(time * 0.8f + i * 2.3f + layer * 5);
-                float h = ((ui ? 1.7f : 2.0f) + 0.8f * flick + layer * 0.35f) * scale, rad = (0.5f + layer * 0.2f) * scale, w = 0.22f * scale;
+                float h = (2.0f + 0.8f * flick + layer * 0.35f) * scale * F.auraH(), rad = (0.5f + layer * 0.2f) * scale * F.auraW(), w = 0.22f * scale * F.auraW();
                 Vec3d n = new Vec3d(Math.cos(ang), 0, Math.sin(ang)), t = new Vec3d(-Math.sin(ang), 0, Math.cos(ang));
                 Vec3d bl = pos.add(n.multiply(rad * 0.8)).subtract(t.multiply(w)), br = pos.add(n.multiply(rad * 0.8)).add(t.multiply(w));
                 Vec3d ml = pos.add(n.multiply(rad * 1.1)).subtract(t.multiply(w * 1.2)).add(0, h * 0.45, 0), mr = pos.add(n.multiply(rad * 1.1)).add(t.multiply(w * 1.2)).add(0, h * 0.45, 0);
                 Vec3d top = pos.add(n.multiply(rad * 0.3)).add(0, h, 0);
-                float a = (layer == 0 ? 0.42f : 0.22f) * bright * (ui ? 0.8f : 1);
+                float a = (layer == 0 ? 0.42f : layer == 1 ? 0.22f : 0.12f) * bright * (ui ? 0.8f : 1);
                 quad(bl, br, mr, ml, col, a, a * 0.8f);
                 quad(ml, mr, top, top, tip, a * 0.8f, 0);
             }
@@ -169,17 +172,21 @@ final class Render {
             Vec3d b = pos.add(Math.cos(a) * 0.7, -off, Math.sin(a) * 0.7);
             line(b, b.add(0, 1.6, 0), 0.03f, tip, 0.55f);
         }
-        if (ssj) { // crackling bolts around the body, re-rolled every 2 ticks
+        if (F.bolts() > 0) { // crackling bolts around the body, re-rolled every 2 ticks
             Random r = Random.create(id * 31L + (long) time / 2);
-            for (int b = 0; b < 2; b++) if (r.nextFloat() < 0.55f) bolt(pos, r);
+            for (int b = 0; b < F.bolts(); b++) if (r.nextFloat() < 0.55f) bolt(pos, r, F.boltColor(), F.aura());
         }
-        if (ui) { // silver wisps spiralling upward
+        if (ui || fi == Forms.EGO) { // wisps spiralling upward: silver for UI, violet for Ego
             for (int k = 0; k < 6; k++) {
-                double ang = time * 0.09 + k * 1.05;
+                double ang = time * (ui ? 0.09 : -0.07) + k * 1.05;
                 float rise = ((time * 0.02f + k * 0.17f) % 1);
-                ellipsoid(pos.add(Math.cos(ang) * 0.75, rise * 2.4, Math.sin(ang) * 0.75), 0.06f, 0.06f, 0xFFFFFF, 0.6f * (1 - rise));
+                ellipsoid(pos.add(Math.cos(ang) * 0.75, rise * 2.4, Math.sin(ang) * 0.75), 0.06f, 0.06f, ui ? 0xFFFFFF : tip, 0.6f * (1 - rise));
             }
         }
+        if (fi == 5) // god: a calm red glow hugging the body
+            ellipsoid(pos.add(0, 0.95, 0), 0.42f, 1.05f, 0xFF5030, 0.18f + 0.06f * MathHelper.sin(time * 0.2f));
+        if (fi == Forms.KAIOKEN) // kaioken: the whole body flushes red in throbs
+            ellipsoid(pos.add(0, 0.95, 0), 0.4f, 1f, 0xFF1010, 0.25f * (0.5f + 0.5f * MathHelper.sin(time * 0.5f)));
     }
 
     /** Jagged glowing cracks spreading out over the ground from c. */
@@ -264,13 +271,13 @@ final class Render {
         }
     }
 
-    static void bolt(Vec3d pos, Random r) {
+    static void bolt(Vec3d pos, Random r, int core, int glow) {
         double ang = r.nextDouble() * Math.PI * 2;
         Vec3d p = pos.add(Math.cos(ang) * 0.45, 0.2 + r.nextDouble() * 0.6, Math.sin(ang) * 0.45);
         for (int i = 0; i < 6; i++) {
             Vec3d q = p.add((r.nextDouble() - 0.5) * 0.45, 0.2 + r.nextDouble() * 0.2, (r.nextDouble() - 0.5) * 0.45);
-            line(p, q, 0.025f, 0xFFFFE0, 1f);
-            line(p, q, 0.09f, 0xFFE070, 0.3f);
+            line(p, q, 0.025f, core, 1f);
+            line(p, q, 0.09f, glow, 0.3f);
             p = q;
         }
     }
@@ -345,7 +352,7 @@ final class Render {
                 }
                 if (f.owner() >= 0 && t < 0.5f) { // transformations call down lightning
                     Random r = Random.create(f.start() * 7 + (long) (time / 2));
-                    for (int k = 0; k < 3; k++) skyBolt(f.pos(), r, f.color(), 1 - t * 2);
+                    for (int k = 0; k < 2 + (int) (f.size() / 8); k++) skyBolt(f.pos(), r, f.color(), 1 - t * 2); // stronger forms, more lightning
                 }
             }
             case FX_TELEPORT -> {
