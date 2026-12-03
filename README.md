@@ -288,20 +288,31 @@ God moves break real blocks (not in spawn protection or where you can't build). 
 
 # Ki Power
 
-Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients. Every player has **Ki** (bar top-left). Keys are in Controls → Ki Power.
+Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients. Every player has **Ki** (bar top-left). Only four keys (Controls → Ki Power):
 
-| Key | Power | Ki |
-|---|---|---|
-| **Left Alt** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki fast and slowly raises max Ki. | gives |
-| **R** (hold, release) | **Kamehameha**: an energy ball grows at your hip (up to 4 s), release to fire a huge glowing beam that follows your aim, hits everything in its path and blasts where it lands. | 0.6/tick charging |
-| **B** (hold) | **Ki Blast**: rapid glowing energy shots from alternating hands. They pop on hit without breaking blocks. | 3 each |
-| **Z** | **Flight**: toggle flying (lifts you off the ground). Faint aura, arms swept back, cloud trail. | 1.6/s while flying |
-| **G** | **Super Saiyan** (150 max Ki): golden aura with lightning, glowing spiky gold hair, shockwave on transform. Strength II, Speed II, Jump, Resistance; attacks x1.5. Press **G** again for **Super Saiyan Blue** (250 max Ki): blue aura and hair, attacks x2. Press again to power down. | 4/s, Blue 6/s |
-| **I** | **Instant Transmission** (200 max Ki): teleport to what you look at (100 blocks). On a mob or player you appear right behind it; at open sky you dash 30 blocks. | 25 |
-| **V** | **Ultra Instinct** (300 max Ki): silver aura. Attacks and projectiles miss: you sidestep and leave an afterimage. Strength III, Speed III, Resistance II; attacks x3. | 8/s, 4 per dodge |
-| **K** (hold, release) | **Spirit Bomb** (350 max Ki): raise both arms, light streams in from all around and a giant ball grows overhead (up to 6 blocks wide in about 9 s). Release to throw it where you look: a huge explosion. | 0.5/tick charging |
+| Key | Does |
+|---|---|
+| **Left Alt** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki and slowly raises max Ki. |
+| **R** (hold) | Use the selected technique (shown under the Ki bar). |
+| **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click). The game keeps running. |
+| **G** | Transform: each press goes to the next unlocked form, then powers down. |
+| **Double-tap jump** | **Flight** (120 max Ki). Landing ends it. |
 
-- Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost.
+| Technique | Needs | Ki | Notes |
+|---|---|---|---|
+| **Ki Blast** (hold) | | 4 a shot | Rapid shots from alternating hands, 3 damage each, no block damage. |
+| **Kamehameha** (hold, release) | | 0.6/tick charging | Ball grows at your hip (up to 4 s); release to fire a beam that follows your aim. Full charge: about 44 damage in total. 3 s cooldown. |
+| **Instant Transmission** (tap) | 200 max Ki | 30 | Teleport to what you look at (100 blocks). On a mob or player you appear right behind it; at open sky you dash 30 blocks. 3 s cooldown. |
+| **Spirit Bomb** (hold, release) | 350 max Ki | 0.6/tick charging | Arms up, light streams in, a ball up to 6 blocks wide grows overhead (about 9 s). Release to throw it: huge explosion. 30 s cooldown. |
+
+| Form (G) | Needs | Ki drain | Buffs |
+|---|---|---|---|
+| **Super Saiyan** | 150 max Ki | 5/s | Strength I, Speed I; techniques x1.3. Golden aura, lightning, glowing gold hair. |
+| **Super Saiyan Blue** | 250 max Ki | 8/s | Strength II, Speed I, Resistance I; techniques x1.6. Blue aura and hair. |
+| **Ultra Instinct** | 300 max Ki | 12/s | Strength II, Speed II, Resistance I; techniques x1.8. Silver aura; attacks miss you (you sidestep, 8 Ki each). |
+
+- Flight drains 4 Ki a second, flies at creative speed and stops Ki from refilling.
+- Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost or cooldowns.
 - Forms and flight end when Ki runs out.
 - Kamehameha and Spirit Bomb break blocks only when `mobGriefing` is on.
 # Casino

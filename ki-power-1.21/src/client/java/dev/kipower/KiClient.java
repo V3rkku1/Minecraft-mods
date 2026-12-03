@@ -38,9 +38,23 @@ import java.util.function.BiConsumer;
 import static dev.kipower.KiPower.*;
 
 public class KiClient implements ClientModInitializer {
-    static KeyBinding chargeKey, kameKey, ssjKey, uiKey, tpKey, flyKey, blastKey, bombKey;
-    static boolean chargeDown, kameDown, blastDown, bombDown;
+    static KeyBinding chargeKey, useKey, formKey, wheelKey;
+    static boolean chargeDown, useDown, jumpDown;
     static float ki, maxKi = 100;
+    static int kameCd, tpCd, bombCd, tech, using = -1;
+    static long lastJump = -100;
+
+    /** Techniques on the wheel. off = action sent when the use key is released, -1 for tap techniques. */
+    record Tech(String name, int need, int on, int off, int color) {}
+    static final Tech[] TECHS = {
+            new Tech("Ki Blast", 0, A_BLAST_ON, A_BLAST_OFF, 0x50B0FF),
+            new Tech("Kamehameha", 0, A_KAME_ON, A_KAME_OFF, 0x60C8FF),
+            new Tech("Instant Transmission", TP_NEED, A_TP, -1, 0xBFF4FF),
+            new Tech("Spirit Bomb", BOMB_NEED, A_BOMB_ON, A_BOMB_OFF, 0xC0F0FF)};
+
+    static boolean unlocked(Tech t) { return maxKi >= t.need || MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.isCreative(); }
+
+    static int cooldown(int i) { return i == 1 ? kameCd : i == 2 ? tpCd : i == 3 ? bombCd : 0; }
     static long ticks;
     static float shake, shakeYaw, shakePitch;
     static int flash, flashLen, flashColor;
@@ -77,15 +91,15 @@ public class KiClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         chargeKey = key("charge_ki", GLFW.GLFW_KEY_LEFT_ALT); // C and X are vanilla hotbar keys: a shared key goes to only one binding
-        kameKey = key("kame", GLFW.GLFW_KEY_R);
-        ssjKey = key("ssj", GLFW.GLFW_KEY_G);
-        uiKey = key("ui", GLFW.GLFW_KEY_V);
-        tpKey = key("teleport", GLFW.GLFW_KEY_I);
-        flyKey = key("fly", GLFW.GLFW_KEY_Z);
-        blastKey = key("blast", GLFW.GLFW_KEY_B);
-        bombKey = key("bomb", GLFW.GLFW_KEY_K);
+        useKey = key("technique", GLFW.GLFW_KEY_R);
+        formKey = key("transform", GLFW.GLFW_KEY_G);
+        wheelKey = key("wheel", GLFW.GLFW_KEY_V);
 
-        on(KI, (c, b) -> { float k = b.readFloat(), m = b.readFloat(); c.execute(() -> { ki = k; maxKi = m; }); });
+        on(KI, (c, b) -> {
+            float k = b.readFloat(), m = b.readFloat();
+            int kc = b.readShort(), tc = b.readShort(), bc = b.readShort();
+            c.execute(() -> { ki = k; maxKi = m; kameCd = kc; tpCd = tc; bombCd = bc; });
+        });
         on(STATE, (c, b) -> {
             int id = b.readInt(), f = b.readInt(), ch = b.readUnsignedByte();
             c.execute(() -> {
@@ -150,16 +164,26 @@ public class KiClient implements ClientModInitializer {
         BOMBS.values().removeIf(b -> ticks - b.seen > 5);
         if (c.player == null || c.world == null) return;
         // Held keys: tell the server when they go down and up (opening a screen releases them).
-        boolean ch = chargeKey.isPressed(), km = kameKey.isPressed(), bl = blastKey.isPressed(), bo = bombKey.isPressed();
+        boolean ch = chargeKey.isPressed(), use = useKey.isPressed();
         if (ch != chargeDown) send(ch ? A_CHARGE_ON : A_CHARGE_OFF);
-        if (km != kameDown) send(km ? A_KAME_ON : A_KAME_OFF);
-        if (bl != blastDown) send(bl ? A_BLAST_ON : A_BLAST_OFF);
-        if (bo != bombDown) send(bo ? A_BOMB_ON : A_BOMB_OFF);
-        chargeDown = ch; kameDown = km; blastDown = bl; bombDown = bo;
-        while (flyKey.wasPressed()) send(A_FLY);
-        while (ssjKey.wasPressed()) send(A_SSJ);
-        while (uiKey.wasPressed()) send(A_UI);
-        while (tpKey.wasPressed()) { send(A_TP); c.player.swingHand(Hand.MAIN_HAND); }
+        chargeDown = ch;
+        if (use && !useDown) { // remember which technique started, so changing selection mid-hold still releases it
+            Tech t = TECHS[tech];
+            if (!unlocked(t)) c.player.sendMessage(net.minecraft.text.Text.literal(t.name() + " needs " + t.need() + " max Ki."), true);
+            else { using = tech; send(t.on()); if (t.off() < 0) c.player.swingHand(Hand.MAIN_HAND); }
+        } else if (!use && useDown && using >= 0) {
+            if (TECHS[using].off() >= 0) send(TECHS[using].off());
+            using = -1;
+        }
+        useDown = use;
+        while (formKey.wasPressed()) send(A_SSJ);
+        while (wheelKey.wasPressed()) if (c.currentScreen == null) c.setScreen(new Wheel());
+        // Flight: double-tap jump, like creative. Vanilla toggles flying itself while ki flight is on, so both stay in step.
+        boolean jump = c.options.jumpKey.isPressed();
+        if (jump && !jumpDown && !c.player.isCreative() && !c.player.isSpectator()) {
+            if (ticks - lastJump < 7) { send(A_FLY); lastJump = -100; } else lastJump = ticks;
+        }
+        jumpDown = jump;
 
         float y = shake > 0.05f ? (c.player.getRandom().nextFloat() - 0.5f) * shake : 0, pt = shake > 0.05f ? (c.player.getRandom().nextFloat() - 0.5f) * shake : 0;
         c.player.setYaw(c.player.getYaw() - shakeYaw + y);
@@ -247,6 +271,12 @@ public class KiClient implements ClientModInitializer {
             ly += 10;
         }
         if ((f & FLY) != 0) { g.drawTextWithShadow(tr, "FLIGHT", x, ly, 0xAAEEFF); ly += 10; }
+        Tech sel = TECHS[tech];
+        int cd = cooldown(tech);
+        String line = "[" + useKey.getBoundKeyLocalizedText().getString() + "] " + sel.name() + (cd > 0 ? " " + (cd + 19) / 20 + "s" : "");
+        g.drawTextWithShadow(tr, line, x, ly, !unlocked(sel) ? 0x777777 : cd > 0 ? 0xAAAAAA : sel.color());
+        g.drawTextWithShadow(tr, "hold " + wheelKey.getBoundKeyLocalizedText().getString() + ": techniques", x + tr.getWidth(line) + 6, ly, 0x666666);
+        ly += 10;
         if ((f & BOMB_CHARGE) != 0 && BOMBS.get(c.player.getId()) instanceof Bomb b) {
             g.drawTextWithShadow(tr, "SPIRIT BOMB " + (int) (b.r() * 100 / BOMB_MAX) + "%", x, ly, 0xC0F0FF);
             ly += 10;
@@ -256,15 +286,11 @@ public class KiClient implements ClientModInitializer {
             g.drawTextWithShadow(tr, "KAMEHAMEHA " + me.charge * 100 / KAME_MAX + "%", x, ly, 0x80D0FF);
             ly += 10;
         }
-        if (c.player.isCreative()) return;
-        String[][] locked = {{"Super Saiyan", ssjKey.getBoundKeyLocalizedText().getString(), "" + SSJ_NEED},
-                {"Instant Transmission", tpKey.getBoundKeyLocalizedText().getString(), "" + TP_NEED},
-                {"Super Saiyan Blue (press twice)", ssjKey.getBoundKeyLocalizedText().getString(), "" + BLUE_NEED},
-                {"Ultra Instinct", uiKey.getBoundKeyLocalizedText().getString(), "" + UI_NEED},
-                {"Spirit Bomb", bombKey.getBoundKeyLocalizedText().getString(), "" + BOMB_NEED}};
-        for (String[] l : locked) if (maxKi < Integer.parseInt(l[2])) {
-            g.drawTextWithShadow(tr, "[" + l[1] + "] " + l[0] + ": " + l[2] + " max Ki", x, ly, 0x777777);
-            ly += 10;
+        int[] need = {SSJ_NEED, BLUE_NEED, UI_NEED};
+        String[] name = {"Super Saiyan", "Super Saiyan Blue", "Ultra Instinct"};
+        for (int k = 0; k < 3; k++) if (!c.player.isCreative() && maxKi < need[k]) { // only the next locked form
+            g.drawTextWithShadow(tr, "[" + formKey.getBoundKeyLocalizedText().getString() + "] " + name[k] + ": " + need[k] + " max Ki", x, ly, 0x777777);
+            break;
         }
     }
 
