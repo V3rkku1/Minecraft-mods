@@ -28,7 +28,7 @@ abstract class PlayerModelMixin<T extends LivingEntity> extends BipedEntityModel
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void kipower$pose(T e, float limbAngle, float limbDistance, float age, float headYaw, float headPitch, CallbackInfo ci) {
         int f = KiClient.flags(e.getId());
-        if ((f & (KAME_FIRE | KAME_CHARGE | TP_POSE | CHARGE | BOMB_CHARGE | FLYING)) == 0) return;
+        if ((f & (KAME_FIRE | KAME_CHARGE | TP_POSE | CHARGE | BOMB_CHARGE | FLYING | JUMP_CHARGE | LEAP)) == 0) return;
         float pitch = headPitch * MathHelper.RADIANS_PER_DEGREE;
         rightArm.roll = leftArm.roll = 0;
         if ((f & KAME_FIRE) != 0) {
@@ -42,6 +42,19 @@ abstract class PlayerModelMixin<T extends LivingEntity> extends BipedEntityModel
             rightArm.pitch = leftArm.pitch = -3.0f;
             rightArm.yaw = leftArm.yaw = 0;
             rightArm.roll = -0.25f; leftArm.roll = 0.25f;
+        } else if ((f & JUMP_CHARGE) != 0) { // coiled: arms swept down and back, knees bent
+            rightArm.pitch = leftArm.pitch = 0.7f;
+            rightArm.yaw = leftArm.yaw = 0;
+            rightArm.roll = 0.35f; leftArm.roll = -0.35f;
+            rightLeg.pitch = -0.45f; leftLeg.pitch = 0.35f;
+            leftPants.copyTransform(leftLeg);
+            rightPants.copyTransform(rightLeg);
+        } else if ((f & LEAP) != 0) { // fist to the sky
+            rightArm.pitch = -2.9f; rightArm.yaw = 0;
+            leftArm.pitch = 0.5f; leftArm.roll = -0.3f;
+            rightLeg.pitch = 0.1f; leftLeg.pitch = 0.6f;
+            leftPants.copyTransform(leftLeg);
+            rightPants.copyTransform(rightLeg);
         } else if ((f & TP_POSE) != 0) {
             rightArm.pitch = -2.5f + pitch * 0.5f; rightArm.yaw = -0.55f;
         } else if ((f & CHARGE) != 0) {

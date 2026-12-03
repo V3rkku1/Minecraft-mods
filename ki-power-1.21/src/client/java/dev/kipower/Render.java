@@ -124,7 +124,7 @@ final class Render {
     static void aura(int id, Vec3d pos, KiClient.St s, float time) {
         int f = s.flags();
         boolean ssj = (f & SSJ) != 0, ui = (f & UI) != 0, blue = (f & BLUE) != 0, form = ssj || ui || blue;
-        if (!form && (f & (CHARGE | FLYING)) == 0) return;
+        if (!form && (f & (CHARGE | FLYING | JUMP_CHARGE | LEAP)) == 0) return;
         int col = ui ? 0xB8C8FF : blue ? 0x2890FF : ssj ? 0xFFC020 : 0x60A8FF, tip = ui ? 0xF0F4FF : blue ? 0xB0F4FF : ssj ? 0xFFF4A0 : 0xC0E8FF;
         float age = KiClient.ticks - s.since() + (time % 1);
         float scale = form ? 1 + 0.9f * Math.max(0, 1 - age / 10f) : 1; // bursts big when the form starts
@@ -146,6 +146,29 @@ final class Render {
             }
         }
         ellipsoid(pos.add(0, 0.95, 0), 0.6f * scale, 1.15f * scale, col, 0.07f * bright);
+        Vec3d up = new Vec3d(0, 1, 0), feet = pos.add(0, 0.04, 0);
+        if ((f & CHARGE) != 0) for (int k = 0; k < 2; k++) { // power pulses rolling out over the ground
+            float t = ((time + k * 10) % 20) / 20f;
+            annulus(feet, up, 0.5f + 3.5f * t, 0.35f, col, 0.55f * (1 - t));
+        }
+        if ((f & JUMP_CHARGE) != 0) { // energy coiling into the ground: a spinning disc and glowing cracks that grow
+            float c = Math.min(1, s.charge() / 80f), pulse = 0.8f + 0.2f * MathHelper.sin(time * (0.6f + c));
+            annulus(feet, up, 0.3f, 0.5f + 1.4f * c, col, 0.35f * pulse);
+            annulus(feet, up, 0.6f + 1.4f * c, 0.15f, tip, 0.7f * pulse);
+            fissures(feet, 9, 0.6f + 3.2f * c, id * 17L, col, 0.5f + 0.5f * c);
+            for (int k = 0; k < 6; k++) { // light pulled down into the feet
+                double a = k * 1.047 + time * 0.12;
+                float t = ((time * 0.06f + k * 0.37f) % 1);
+                Vec3d from = pos.add(Math.cos(a) * 2.5, 2.8, Math.sin(a) * 2.5);
+                line(from.lerp(feet, Math.max(0, t - 0.25f)), from.lerp(feet, t), 0.04f, tip, 0.7f * c * (1 - t));
+            }
+        }
+        if ((f & LEAP) != 0) for (int k = 0; k < 10; k++) { // speed lines streaming below
+            double a = k * 0.628 + id;
+            float off = ((time * 0.25f + k * 0.31f) % 1) * 3;
+            Vec3d b = pos.add(Math.cos(a) * 0.7, -off, Math.sin(a) * 0.7);
+            line(b, b.add(0, 1.6, 0), 0.03f, tip, 0.55f);
+        }
         if (ssj) { // crackling bolts around the body, re-rolled every 2 ticks
             Random r = Random.create(id * 31L + (long) time / 2);
             for (int b = 0; b < 2; b++) if (r.nextFloat() < 0.55f) bolt(pos, r);
@@ -153,9 +176,49 @@ final class Render {
         if (ui) { // silver wisps spiralling upward
             for (int k = 0; k < 6; k++) {
                 double ang = time * 0.09 + k * 1.05;
-                float up = ((time * 0.02f + k * 0.17f) % 1);
-                ellipsoid(pos.add(Math.cos(ang) * 0.75, up * 2.4, Math.sin(ang) * 0.75), 0.06f, 0.06f, 0xFFFFFF, 0.6f * (1 - up));
+                float rise = ((time * 0.02f + k * 0.17f) % 1);
+                ellipsoid(pos.add(Math.cos(ang) * 0.75, rise * 2.4, Math.sin(ang) * 0.75), 0.06f, 0.06f, 0xFFFFFF, 0.6f * (1 - rise));
             }
+        }
+    }
+
+    /** Jagged glowing cracks spreading out over the ground from c. */
+    static void fissures(Vec3d c, int n, float len, long seed, int rgb, float a) {
+        Random r = Random.create(seed);
+        int seg = 6;
+        for (int i = 0; i < n; i++) {
+            double ang = (i + r.nextDouble() * 0.6) / n * Math.PI * 2;
+            Vec3d p = c;
+            for (int j = 0; j < seg; j++) {
+                double aa = ang + (r.nextDouble() - 0.5) * 0.9;
+                Vec3d q = p.add(Math.cos(aa) * len / seg, 0, Math.sin(aa) * len / seg);
+                float k = 1 - j / (float) seg;
+                line(p, q, 0.02f + 0.07f * k, 0xFFFFFF, a * k);
+                line(p, q, 0.08f + 0.18f * k, rgb, a * 0.4f * k);
+                p = q;
+            }
+        }
+    }
+
+    /** Lightning from high above striking down onto target. */
+    static void skyBolt(Vec3d target, Random r, int rgb, float a) {
+        Vec3d p = target.add((r.nextDouble() - 0.5) * 8, 28, (r.nextDouble() - 0.5) * 8);
+        for (int i = 0; i < 12; i++) {
+            Vec3d q = p.lerp(target, 1.0 / (12 - i));
+            if (i < 11) q = q.add((r.nextDouble() - 0.5) * 1.4, 0, (r.nextDouble() - 0.5) * 1.4);
+            line(p, q, 0.07f, 0xFFFFFF, a);
+            line(p, q, 0.35f, rgb, a * 0.3f);
+            p = q;
+        }
+    }
+
+    /** Short jagged arc leaving point p in roughly direction out. */
+    static void arc(Vec3d p, Vec3d out, float len, Random r, int rgb, float a) {
+        for (int i = 0; i < 4; i++) {
+            Vec3d q = p.add(out.multiply(len / 4)).add((r.nextDouble() - 0.5) * len * 0.35, (r.nextDouble() - 0.5) * len * 0.35, (r.nextDouble() - 0.5) * len * 0.35);
+            line(p, q, 0.025f, 0xFFFFFF, a);
+            line(p, q, 0.09f, rgb, a * 0.35f);
+            p = q;
         }
     }
 
@@ -170,6 +233,7 @@ final class Render {
             line(p.subtract(dir.multiply(tail)), p, 0.05f, 0xFFFFFF, 0.6f);
             line(p.subtract(dir.multiply(tail)), p, 0.18f, sh.color(), 0.25f);
         }
+        annulus(p, dir, 0.32f * pulse, 0.08f, 0xFFFFFF, 0.5f); // spinning halo
     }
 
     static void bomb(KiClient.Bomb b, float td, float time) {
@@ -182,6 +246,11 @@ final class Render {
         for (int k = 0; k < 3; k++) { // swirling bands
             double a = time * (0.05 + k * 0.02) + k * 2.1;
             annulus(c, new Vec3d(Math.cos(a), 0.6 + k * 0.4, Math.sin(a)).normalize(), r * 1.05f, r * 0.12f, 0xC0F0FF, 0.35f);
+        }
+        Random arcs = Random.create((long) (time / 2) * 31 + (long) (r * 100)); // lightning crawling over the surface
+        for (int i = 0; i < 5; i++) {
+            Vec3d d = new Vec3d(arcs.nextDouble() - 0.5, arcs.nextDouble() - 0.5, arcs.nextDouble() - 0.5).normalize();
+            arc(c.add(d.multiply(r * 0.95)), d, r * 0.6f, arcs, 0x9AD8FF, 0.8f);
         }
         if (!b.thrown()) { // streams of light rising into the ball from all around
             Random rnd = Random.create(7);
@@ -235,6 +304,24 @@ final class Render {
             annulus(start.add(dir.multiply(d)), dir, w * 1.1f, w * 0.5f, 0xA0E0FF, 0.5f * fade);
         }
         ellipsoid(start, w * 0.8f, w * 0.8f, 0x80C8FF, 0.35f * fade);
+        Vec3d[] bs = basis(dir);
+        for (int strand = 0; strand < 2; strand++) { // twin helix twisting around the beam
+            Vec3d prev = null;
+            for (float d = 0; d <= len; d += 0.4f) {
+                double a = d * 1.4 - time * 0.6 + strand * Math.PI;
+                float rr = w * 1.15f * Math.min(1, 0.3f + d * 0.5f);
+                Vec3d q = ring(start, dir, bs, d, a, rr);
+                if (prev != null) line(prev, q, 0.03f + w * 0.05f, 0xC8F0FF, 0.6f * fade);
+                prev = q;
+            }
+        }
+        Random arcs = Random.create((long) (time / 2) * 13 + owner.getId());
+        for (int i = 0; i < 4; i++) { // electric arcs snapping off the surface
+            float d = arcs.nextFloat() * len;
+            double a = arcs.nextDouble() * Math.PI * 2;
+            Vec3d out = bs[0].multiply(Math.cos(a)).add(bs[1].multiply(Math.sin(a)));
+            arc(start.add(dir.multiply(d)).add(out.multiply(w)), out, 0.6f + w, arcs, 0x80C8FF, 0.8f * fade);
+        }
         Vec3d end = start.add(dir.multiply(len));
         float flick = 1 + 0.2f * MathHelper.sin(time * 2.1f);
         ellipsoid(end, w * 1.6f * flick, w * 1.6f * flick, 0xFFFFFF, 0.6f * fade);
@@ -256,6 +343,10 @@ final class Render {
                     Vec3d b = f.pos().add(Math.cos(a) * f.size() * 0.25 * e, 0, Math.sin(a) * f.size() * 0.25 * e);
                     line(b, b.add(0, 6 * e, 0), 0.08f, f.color(), 0.5f * (1 - t));
                 }
+                if (f.owner() >= 0 && t < 0.5f) { // transformations call down lightning
+                    Random r = Random.create(f.start() * 7 + (long) (time / 2));
+                    for (int k = 0; k < 3; k++) skyBolt(f.pos(), r, f.color(), 1 - t * 2);
+                }
             }
             case FX_TELEPORT -> {
                 float t = age / 10f;
@@ -270,6 +361,34 @@ final class Render {
                 if (t > 1) return;
                 ellipsoid(f.pos(), f.size() * (0.4f + t), f.size() * (0.4f + t), f.color(), 0.45f * (1 - t));
                 ellipsoid(f.pos(), f.size() * 0.4f * (1 - t), f.size() * 0.4f * (1 - t), 0xFFFFFF, 0.8f * (1 - t));
+                annulus(f.pos(), up, f.size() * (0.5f + 2 * t), 0.3f + f.size() * 0.1f, f.color(), 0.6f * (1 - t));
+            }
+            case FX_CRATER -> {
+                float t = age / 18f;
+                if (t > 1) return;
+                float e = 1 - (1 - t) * (1 - t) * (1 - t);
+                Vec3d g = f.pos().add(0, 0.06, 0);
+                annulus(g, up, f.size() * e, 0.9f, f.color(), 0.9f * (1 - t));
+                annulus(g, up, f.size() * e * 0.6f, 0.4f, 0xFFFFFF, 0.7f * (1 - t));
+                fissures(g, 11, f.size() * (0.3f + 0.7f * e), f.start(), f.color(), 0.9f * (1 - t));
+                ellipsoid(g, f.size() * e * 0.8f, f.size() * e * 0.3f, f.color(), 0.12f * (1 - t));
+            }
+            case FX_DOME -> {
+                float t = age / 34f;
+                if (t > 1) return;
+                float e = 1 - (1 - t) * (1 - t);
+                ellipsoid(f.pos(), f.size() * e, f.size() * e, 0xFFFFFF, 0.55f * (1 - t) * (1 - t));
+                ellipsoid(f.pos(), f.size() * e * 1.15f, f.size() * e * 1.15f, f.color(), 0.25f * (1 - t));
+                annulus(f.pos(), up, f.size() * e * 1.5f, 1.5f, f.color(), 0.7f * (1 - t));
+                line(f.pos(), f.pos().add(0, 40, 0), f.size() * 0.3f * (1 - t), 0xE0F8FF, 0.6f * (1 - t));
+            }
+            case FX_STREAK -> {
+                float t = age / 10f;
+                if (t > 1) return;
+                line(f.pos(), f.to(), 0.5f * (1 - t), f.color(), 0.5f * (1 - t));
+                line(f.pos(), f.to(), 0.1f * (1 - t), 0xFFFFFF, 0.9f * (1 - t));
+                for (int k = 1; k < 5; k++) // afterimages along the path
+                    ellipsoid(f.pos().lerp(f.to(), k / 5.0).add(0, -0.05, 0), 0.35f, 0.9f, f.color(), 0.25f * (1 - t) * (1 - k / 6f));
             }
             case FX_AFTERIMAGE -> {
                 float t = age / 14f;

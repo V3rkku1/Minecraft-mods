@@ -43,6 +43,7 @@ public class KiClient implements ClientModInitializer {
     static float ki, maxKi = 100;
     static int kameCd, tpCd, bombCd, tech, using = -1;
     static long lastJump = -100;
+    public static int jumpHold = -1, forceJump; // super jump: ticks jump held on the ground (-1 = not charging)
 
     /** Techniques on the wheel. off = action sent when the use key is released, -1 for tap techniques. */
     record Tech(String name, int need, int on, int off, int color) {}
@@ -62,7 +63,7 @@ public class KiClient implements ClientModInitializer {
     /** Another player's (or our own) state; {@code since} = tick its current form began, for the power-up burst. */
     record St(int flags, int charge, long seen, long since) {}
     record Beam(float len, float width, int age, int total, long seen) {}
-    record Fx(int kind, Vec3d pos, float size, int color, long start) {}
+    record Fx(int kind, Vec3d pos, Vec3d to, float size, int color, int owner, long start) {}
     record Shot(Vec3d pos, Vec3d vel, int color, long start) {}
     /** Spirit Bomb: prev/pos for smooth motion between server updates. */
     record Bomb(Vec3d prev, Vec3d pos, float r, boolean thrown, long seen) {}
@@ -117,14 +118,15 @@ public class KiClient implements ClientModInitializer {
         });
         on(FX, (c, b) -> {
             int kind = b.readByte();
-            Vec3d at = new Vec3d(b.readDouble(), b.readDouble(), b.readDouble());
+            Vec3d at = new Vec3d(b.readDouble(), b.readDouble(), b.readDouble()), to = new Vec3d(b.readDouble(), b.readDouble(), b.readDouble());
             float size = b.readFloat();
             int color = b.readInt(), owner = b.readInt();
             c.execute(() -> {
-                FXS.add(new Fx(kind, at, size, color, ticks));
+                FXS.add(new Fx(kind, at, to, size, color, owner, ticks));
                 if (c.player == null) return;
+                if (kind == FX_CRATER || kind == FX_IMPACT) debris(c, at, size);
                 double d = c.player.getPos().distanceTo(at);
-                if (kind == FX_BURST || kind == FX_IMPACT) shake = Math.max(shake, (float) (size * 1.2 * Math.max(0, 1 - d / (size * 6))));
+                if (kind == FX_BURST || kind == FX_IMPACT || kind == FX_CRATER || kind == FX_DOME) shake = Math.max(shake, (float) (size * 1.2 * Math.max(0, 1 - d / (size * 6))));
                 if (kind == FX_BURST && owner == c.player.getId()) { flash = flashLen = 10; flashColor = color; }
             });
         });
@@ -159,7 +161,7 @@ public class KiClient implements ClientModInitializer {
         ticks++;
         STATES.values().removeIf(s -> ticks - s.seen > 10);
         BEAMS.values().removeIf(b -> ticks - b.seen > 2);
-        FXS.removeIf(f -> ticks - f.start > 30);
+        FXS.removeIf(f -> ticks - f.start > 40);
         SHOTS.values().removeIf(s -> ticks - s.start > 45);
         BOMBS.values().removeIf(b -> ticks - b.seen > 5);
         if (c.player == null || c.world == null) return;
@@ -178,6 +180,12 @@ public class KiClient implements ClientModInitializer {
         useDown = use;
         while (formKey.wasPressed()) send(A_SSJ);
         while (wheelKey.wasPressed()) if (c.currentScreen == null) c.setScreen(new Wheel());
+        // Super jump: hold jump on the ground (not sprinting) to charge, let go to leap. A short tap still jumps, on release.
+        var pl = c.player;
+        if (jumpHold >= 0) {
+            if (c.options.jumpKey.isPressed() && pl.isOnGround()) { if (++jumpHold == 4) send(A_JUMP_ON); }
+            else { if (jumpHold < 4) forceJump = 1; else send(A_JUMP_OFF); jumpHold = -1; }
+        }
         // Flight: double-tap jump, like creative. Vanilla toggles flying itself while ki flight is on, so both stay in step.
         boolean jump = c.options.jumpKey.isPressed();
         if (jump && !jumpDown && !c.player.isCreative() && !c.player.isSpectator()) {
@@ -193,6 +201,35 @@ public class KiClient implements ClientModInitializer {
         if ((flags(c.player.getId()) & KAME_FIRE) != 0) shake = Math.max(shake, 0.6f);
 
         for (var en : STATES.entrySet()) if (c.world.getEntityById(en.getKey()) instanceof PlayerEntity p) particles(c, p, en.getValue());
+    }
+
+    static boolean jumpWas;
+
+    /** Called from the movement input each tick, before the player moves, so a fresh press can be held back before vanilla jumps. */
+    public static void jumpInput(net.minecraft.client.input.Input in) {
+        var pl = MinecraftClient.getInstance().player;
+        if (pl == null) return;
+        if (jumpHold < 0 && in.jumping && !jumpWas && pl.isOnGround() && !pl.isSprinting() && !pl.isTouchingWater() && !pl.isInLava()
+                && !pl.isClimbing() && !pl.hasVehicle() && !pl.getAbilities().flying) jumpHold = 0;
+        jumpWas = in.jumping;
+        if (jumpHold >= 0) in.jumping = false;
+        if (forceJump > 0) { in.jumping = true; forceJump--; }
+    }
+
+    /** Chunks of the ground flung out by an impact. */
+    static void debris(MinecraftClient c, Vec3d at, float size) {
+        BlockState ground = c.world.getBlockState(net.minecraft.util.math.BlockPos.ofFloored(at).down());
+        if (ground.isAir()) ground = c.world.getBlockState(net.minecraft.util.math.BlockPos.ofFloored(at));
+        if (ground.isAir()) return;
+        Random r = c.world.random;
+        for (int i = 0; i < 12 + size * 8; i++) {
+            double a = r.nextDouble() * Math.PI * 2, sp = 0.2 + r.nextDouble() * 0.4 * Math.min(size, 4);
+            c.world.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, ground), at.x, at.y + 0.3, at.z, Math.cos(a) * sp, 0.3 + r.nextDouble() * 0.6, Math.sin(a) * sp);
+        }
+        for (int i = 0; i < size * 3; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            c.world.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x + Math.cos(a) * size * 0.5, at.y + 0.2, at.z + Math.sin(a) * size * 0.5, Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05);
+        }
     }
 
     static void particles(MinecraftClient c, PlayerEntity p, St s) {
@@ -218,6 +255,11 @@ public class KiClient implements ClientModInitializer {
             if (r.nextBoolean()) w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.8, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.06, 0);
             w.addParticle(new DustParticleEffect(new Vector3f(0.3f, 0.7f, 1f), 1.3f), at.x + (r.nextDouble() - 0.5) * 1.1, at.y + r.nextDouble() * 1.5, at.z + (r.nextDouble() - 0.5) * 1.1, 0, 0.2, 0);
         }
+        if ((f & JUMP_CHARGE) != 0) { // dust sucked in toward the feet
+            double a = r.nextDouble() * Math.PI * 2, d = 1.5 + r.nextDouble() * 2;
+            w.addParticle(ParticleTypes.POOF, at.x + Math.cos(a) * d, at.y + 0.1, at.z + Math.sin(a) * d, -Math.cos(a) * 0.15, 0.02, -Math.sin(a) * 0.15);
+        }
+        if ((f & LEAP) != 0) w.addParticle(ParticleTypes.CLOUD, at.x + (r.nextDouble() - 0.5) * 0.6, at.y, at.z + (r.nextDouble() - 0.5) * 0.6, 0, -0.1, 0);
         if ((f & FLYING) != 0 && r.nextInt(3) == 0)
             w.addParticle(ParticleTypes.CLOUD, at.x + (r.nextDouble() - 0.5) * 0.4, at.y - 0.1, at.z + (r.nextDouble() - 0.5) * 0.4, 0, -0.05, 0);
         if ((f & BOMB_CHARGE) != 0 && BOMBS.get(p.getId()) instanceof Bomb bomb) { // energy gathered from everywhere rises into the ball

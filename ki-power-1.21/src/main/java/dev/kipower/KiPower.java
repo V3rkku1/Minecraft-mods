@@ -33,6 +33,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
@@ -51,14 +52,15 @@ public class KiPower implements ModInitializer {
     public static final String ID = "kipower";
     // State flags, shared with the client for auras and arm poses.
     public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, SSJ = 8, UI = 16, TP_POSE = 32, BLUE = 64, FLY = 128, FLYING = 256,
-            BOMB_CHARGE = 512, BLAST = 1024, FORMS = SSJ | BLUE | UI;
+            BOMB_CHARGE = 512, BLAST = 1024, JUMP_CHARGE = 2048, LEAP = 4096, FORMS = SSJ | BLUE | UI;
     public static final int SSJ_NEED = 150, TP_NEED = 200, BLUE_NEED = 250, UI_NEED = 300, BOMB_NEED = 350, FLY_NEED = 120, MAX_CAP = 1000, KAME_MAX = 80;
     public static final float BOMB_MAX = 6;
     // Key actions sent by the client.
     public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_TP = 6, A_FLY = 7,
-            A_BLAST_ON = 8, A_BLAST_OFF = 9, A_BOMB_ON = 10, A_BOMB_OFF = 11;
+            A_BLAST_ON = 8, A_BLAST_OFF = 9, A_BOMB_ON = 10, A_BOMB_OFF = 11, A_JUMP_ON = 12, A_JUMP_OFF = 13;
     // Effect kinds the client draws.
-    public static final int FX_BURST = 0, FX_TELEPORT = 1, FX_IMPACT = 2, FX_AFTERIMAGE = 3;
+    public static final int FX_BURST = 0, FX_TELEPORT = 1, FX_IMPACT = 2, FX_AFTERIMAGE = 3, FX_CRATER = 4, FX_DOME = 5, FX_STREAK = 6;
+    public static final int JUMP_MAX = 40;
 
     static final AttachmentType<Float> MAX = AttachmentRegistry.<Float>builder()
             .persistent(Codec.FLOAT).copyOnDeath().initializer(() -> 100f).buildAndRegister(Identifier.of(ID, "max_ki"));
@@ -83,7 +85,8 @@ public class KiPower implements ModInitializer {
 
     static final class St {
         float ki = -1, bombR;
-        int flags, sentFlags, charge, fire, fireLen, tpPose, tpCd, age, blastCd, blastSide, bombLife, kameCd, bombCd;
+        int flags, sentFlags, charge, fire, fireLen, tpPose, tpCd, age, blastCd, blastSide, bombLife, kameCd, bombCd, jumpCharge, leapAt;
+        float leapPower;
         Vec3d bombPos, bombVel;
         ServerWorld bombWorld;
     }
@@ -165,6 +168,8 @@ public class KiPower implements ModInitializer {
                 if (p.isOnGround()) { p.addVelocity(0, 0.7, 0); p.velocityModified = true; } // the client drops flight while standing, so lift off
                 sound(p, p.getPos(), SoundEvents.ENTITY_BREEZE_JUMP, 1, 1.2f);
             }
+            case A_JUMP_ON -> { if (p.isOnGround() && (s.flags & LEAP) == 0) { s.flags |= JUMP_CHARGE; s.jumpCharge = 0; } }
+            case A_JUMP_OFF -> { if ((s.flags & JUMP_CHARGE) != 0) { s.flags &= ~JUMP_CHARGE; leap(p, s); } }
             case A_BLAST_ON -> s.flags |= BLAST;
             case A_BLAST_OFF -> s.flags &= ~BLAST;
             case A_BOMB_ON -> {
@@ -262,6 +267,19 @@ public class KiPower implements ModInitializer {
             } else if (p.isOnGround()) stopFly(p, s); // landing ends flight
             else s.flags &= ~FLYING;
         }
+        if ((s.flags & JUMP_CHARGE) != 0) {
+            if (!p.isOnGround()) s.flags &= ~JUMP_CHARGE;
+            else {
+                if (s.jumpCharge < JUMP_MAX && (p.isCreative() || s.ki >= 0.3f)) { s.jumpCharge++; spend(p, s, 0.3f); }
+                effect(p, StatusEffects.SLOWNESS, 4);
+                if (s.age % 6 == 0) sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 1, 0.6f + s.jumpCharge / 40f);
+            }
+        }
+        if ((s.flags & LEAP) != 0) {
+            p.fallDistance = 0; // the landing makes the crater instead of hurting you
+            if (p.isTouchingWater() || p.getAbilities().flying) s.flags &= ~LEAP;
+            else if (p.isOnGround() && s.age - s.leapAt > 4) land(p, s);
+        }
         if (s.blastCd > 0) s.blastCd--;
         if (s.kameCd > 0) s.kameCd--;
         if (s.bombCd > 0) s.bombCd--;
@@ -284,7 +302,7 @@ public class KiPower implements ModInitializer {
         }
         if (s.flags != 0 || s.sentFlags != 0) {
             PacketByteBuf b = PacketByteBufs.create();
-            b.writeInt(p.getId()); b.writeInt(s.flags); b.writeByte(s.charge);
+            b.writeInt(p.getId()); b.writeInt(s.flags); b.writeByte((s.flags & JUMP_CHARGE) != 0 ? s.jumpCharge * 2 : s.charge);
             near(p.getServerWorld(), p.getPos(), b, STATE);
             s.sentFlags = s.flags;
         }
@@ -331,6 +349,63 @@ public class KiPower implements ModInitializer {
         PacketByteBuf b = PacketByteBufs.create();
         b.writeInt(p.getId()); b.writeFloat((float) start.distanceTo(end)); b.writeFloat(width); b.writeByte(age); b.writeByte(s.fireLen);
         near(w, p.getPos(), b, BEAM);
+    }
+
+    static int auraColor(int flags) { return (flags & UI) != 0 ? 0xC8DCFF : (flags & BLUE) != 0 ? 0x40B0FF : (flags & SSJ) != 0 ? 0xFFD030 : 0x60A8FF; }
+
+    /** Super jump: power from how long jump was held, launches along your facing. */
+    static void leap(ServerPlayerEntity p, St s) {
+        float c = s.jumpCharge / (float) JUMP_MAX;
+        Vec3d look = p.getRotationVector(), h = new Vec3d(look.x, 0, look.z);
+        h = h.lengthSquared() < 1e-4 ? Vec3d.ZERO : h.normalize().multiply(0.3 + 0.9 * c);
+        p.setVelocity(h.x, 0.6 + 1.7 * c, h.z);
+        p.velocityModified = true;
+        s.flags |= LEAP; s.leapPower = c; s.leapAt = s.age;
+        ServerWorld w = p.getServerWorld();
+        fx(w, FX_CRATER, p.getPos(), 2 + 3 * c, auraColor(s.flags), p.getId());
+        sound(p, p.getPos(), SoundEvents.ENTITY_BREEZE_JUMP, 1.5f, 0.7f);
+        w.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 0.5f + c, 1.4f);
+    }
+
+    static void land(ServerPlayerEntity p, St s) {
+        s.flags &= ~LEAP;
+        float c = s.leapPower, r = 1.5f + 3 * c;
+        ServerWorld w = p.getServerWorld();
+        Vec3d at = p.getPos();
+        BlockPos ground = p.getBlockPos().down();
+        net.minecraft.block.BlockState under = w.getBlockState(ground);
+        if (!under.isAir()) w.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, under),
+                at.x, at.y + 0.2, at.z, (int) (20 + 60 * c), r * 0.4, 0.3, r * 0.4, 0.4);
+        fx(w, FX_CRATER, at, r + 1.5f, auraColor(s.flags), p.getId());
+        w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 0.6f + c, 0.6f);
+        if (c < 0.25f) return; // small hops only puff dust
+        carve(w, ground, r, 0.5f + 1.6f * c, p);
+        float mult = mult(s.flags);
+        for (Entity e : w.getOtherEntities(p, Box.of(at, r * 2 + 4, 4, r * 2 + 4), e -> e instanceof LivingEntity && e.isAlive()))
+            if (e.getPos().distanceTo(at) < r + 2) {
+                e.damage(w.getDamageSources().playerAttack(p), (2 + 6 * c) * mult);
+                Vec3d d = e.getPos().subtract(at).multiply(1, 0, 1).normalize().multiply(0.8);
+                e.addVelocity(d.x, 0.6, d.z);
+                e.velocityModified = true;
+            }
+    }
+
+    /** Bowl-shaped crater, deepest in the middle. No drops; skips fluids, containers and very hard blocks. Obeys mobGriefing. */
+    static void carve(ServerWorld w, BlockPos center, float r, float depth, Entity by) {
+        if (!w.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_MOB_GRIEFING)) return;
+        int R = (int) Math.ceil(r);
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+            double d2 = (x * x + z * z) / (double) (r * r);
+            int dig = (int) Math.round(depth * (1 - d2));
+            if (d2 >= 1 || dig < 1) continue;
+            for (int y = 1; y > -dig; y--) { // y = 1: grass and flowers on top
+                BlockPos bp = center.add(x, y, z);
+                var st = w.getBlockState(bp);
+                float hard = st.getHardness(w, bp);
+                if (st.isAir() || st.hasBlockEntity() || hard < 0 || hard > 5 || !st.getFluidState().isEmpty()) continue;
+                w.breakBlock(bp, false, by);
+            }
+        }
     }
 
     static void shoot(ServerPlayerEntity p, St s) {
@@ -395,6 +470,7 @@ public class KiPower implements ModInitializer {
                 e.damage(owner != null ? w.getDamageSources().playerAttack(owner) : w.getDamageSources().magic(), (8 + s.bombR * 4) * mult);
             }
         fx(w, FX_BURST, at, s.bombR * 3 + 4, 0x80D0FF, -1);
+        fx(w, FX_DOME, at, s.bombR * 2.5f + 4, 0x80D0FF, -1);
         fx(w, FX_IMPACT, at, s.bombR * 2, 0xE0F8FF, -1);
         w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 4, 0.5f);
         sendBomb(s, owner == null ? -1 : owner.getId(), 2);
@@ -434,6 +510,7 @@ public class KiPower implements ModInitializer {
         Vec3d from = p.getPos();
         fx(w, FX_TELEPORT, from, 1, 0xBFF4FF, -1);
         sound(p, from, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.8f);
+        fx(w, FX_STREAK, from.add(0, 1, 0), dest.add(0, 1, 0), 1, 0xBFF4FF, p.getId());
         p.teleport(w, dest.x, dest.y, dest.z, yaw, pitch);
         p.fallDistance = 0;
         fx(w, FX_TELEPORT, dest, 1, 0xBFF4FF, -1);
@@ -466,9 +543,12 @@ public class KiPower implements ModInitializer {
         p.getServerWorld().playSound(null, at.x, at.y, at.z, ev, SoundCategory.PLAYERS, vol, pitch);
     }
 
-    static void fx(ServerWorld w, int kind, Vec3d at, float size, int color, int owner) {
+    static void fx(ServerWorld w, int kind, Vec3d at, float size, int color, int owner) { fx(w, kind, at, at, size, color, owner); }
+
+    static void fx(ServerWorld w, int kind, Vec3d at, Vec3d to, float size, int color, int owner) {
         PacketByteBuf b = PacketByteBufs.create();
-        b.writeByte(kind); b.writeDouble(at.x); b.writeDouble(at.y); b.writeDouble(at.z); b.writeFloat(size); b.writeInt(color); b.writeInt(owner);
+        b.writeByte(kind); b.writeDouble(at.x); b.writeDouble(at.y); b.writeDouble(at.z); b.writeDouble(to.x); b.writeDouble(to.y); b.writeDouble(to.z);
+        b.writeFloat(size); b.writeInt(color); b.writeInt(owner);
         near(w, at, b, FX);
     }
 

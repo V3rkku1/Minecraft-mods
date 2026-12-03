@@ -297,6 +297,7 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 | **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click). The game keeps running. |
 | **G** | Transform: each press goes to the next unlocked form, then powers down. |
 | **Double-tap jump** | **Flight** (120 max Ki). Landing ends it. |
+| **Hold jump** (on the ground, not sprinting) | **Super jump**: glowing cracks spread under you while you charge (up to 2 s, 0.3 Ki/tick). Let go to leap up to about 25 blocks high, toward where you face. Landing from a strong jump blasts a crater (with `mobGriefing` on), hurts and throws back mobs around you, and takes no fall damage. A short tap still jumps normally. |
 
 | Technique | Needs | Ki | Notes |
 |---|---|---|---|
