@@ -41,7 +41,7 @@ public class KiClient implements ClientModInitializer {
     static KeyBinding chargeKey, useKey, formKey, wheelKey;
     static boolean chargeDown, useDown, jumpDown;
     static float ki, maxKi = 100;
-    static int kameCd, tpCd, bombCd, tech, using = -1;
+    static int kameCd, tpCd, bombCd, discCd, tech, using = -1;
     static long lastJump = -100;
     static int formHold = -1; // ticks the form key is held: a tap steps up, a hold opens the form wheel
     public static int jumpHold = -1, forceJump; // super jump: ticks jump held on the ground (-1 = not charging)
@@ -52,13 +52,15 @@ public class KiClient implements ClientModInitializer {
             new Tech("Ki Blast", 0, A_BLAST_ON, A_BLAST_OFF, 0x50B0FF),
             new Tech("Kamehameha", 0, A_KAME_ON, A_KAME_OFF, 0x60C8FF),
             new Tech("Instant Transmission", TP_NEED, A_TP, -1, 0xBFF4FF),
-            new Tech("Spirit Bomb", BOMB_NEED, A_BOMB_ON, A_BOMB_OFF, 0xC0F0FF)};
+            new Tech("Spirit Bomb", BOMB_NEED, A_BOMB_ON, A_BOMB_OFF, 0xC0F0FF),
+            new Tech("Final Flash", FLASH_NEED, A_FLASH_ON, A_KAME_OFF, 0xFFE040),
+            new Tech("Destructo Disc", DISC_NEED, A_DISC_ON, A_DISC_OFF, 0xFFF4A0)};
 
     static boolean unlocked(Tech t) { return unlocked(t.need); }
 
     static boolean unlocked(int need) { return maxKi >= need || MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.isCreative(); }
 
-    static int cooldown(int i) { return i == 1 ? kameCd : i == 2 ? tpCd : i == 3 ? bombCd : 0; }
+    static int cooldown(int i) { return i == 1 || i == 4 ? kameCd : i == 2 ? tpCd : i == 3 ? bombCd : i == 5 ? discCd : 0; }
     static long ticks;
     static float shake, shakeYaw, shakePitch;
     static int flash, flashLen, flashColor;
@@ -67,7 +69,7 @@ public class KiClient implements ClientModInitializer {
     record St(int flags, int charge, long seen, long since) {}
     record Beam(float len, float width, int age, int total, long seen) {}
     record Fx(int kind, Vec3d pos, Vec3d to, float size, int color, int owner, long start) {}
-    record Shot(Vec3d pos, Vec3d vel, int color, long start) {}
+    record Shot(Vec3d pos, Vec3d vel, int color, long start, float disc) {} // disc > 0: Destructo Disc radius
     /** Spirit Bomb: prev/pos for smooth motion between server updates. */
     record Bomb(Vec3d prev, Vec3d pos, float r, boolean thrown, long seen) {}
     static final Map<Integer, Shot> SHOTS = new HashMap<>();
@@ -104,8 +106,8 @@ public class KiClient implements ClientModInitializer {
 
         on(KI, (c, b) -> {
             float k = b.readFloat(), m = b.readFloat();
-            int kc = b.readShort(), tc = b.readShort(), bc = b.readShort();
-            c.execute(() -> { ki = k; maxKi = m; kameCd = kc; tpCd = tc; bombCd = bc; });
+            int kc = b.readShort(), tc = b.readShort(), bc = b.readShort(), dc = b.readShort();
+            c.execute(() -> { ki = k; maxKi = m; kameCd = kc; tpCd = tc; bombCd = bc; discCd = dc; });
         });
         on(STATE, (c, b) -> {
             int id = b.readInt(), f = b.readInt(), ch = b.readUnsignedByte();
@@ -141,7 +143,8 @@ public class KiClient implements ClientModInitializer {
             if (kind == 1) { c.execute(() -> SHOTS.remove(id)); return; }
             Vec3d pos = new Vec3d(b.readDouble(), b.readDouble(), b.readDouble()), vel = new Vec3d(b.readFloat(), b.readFloat(), b.readFloat());
             int color = b.readInt();
-            c.execute(() -> SHOTS.put(id, new Shot(pos, vel, color, ticks)));
+            float disc = kind == 2 ? b.readFloat() : 0;
+            c.execute(() -> SHOTS.put(id, new Shot(pos, vel, color, ticks, disc)));
         });
         on(BOMB, (c, b) -> {
             int owner = b.readInt(), state = b.readByte();
@@ -170,7 +173,7 @@ public class KiClient implements ClientModInitializer {
         STATES.values().removeIf(s -> ticks - s.seen > 10);
         BEAMS.values().removeIf(b -> ticks - b.seen > 2);
         FXS.removeIf(f -> ticks - f.start > 40);
-        SHOTS.values().removeIf(s -> ticks - s.start > 45);
+        SHOTS.values().removeIf(s -> ticks - s.start > 60);
         BOMBS.values().removeIf(b -> ticks - b.seen > 5);
         if (c.player == null || c.world == null) return;
         // Held keys: tell the server when they go down and up (opening a screen releases them).
@@ -189,7 +192,7 @@ public class KiClient implements ClientModInitializer {
         while (formKey.wasPressed()) if (formHold < 0) formHold = 0;
         if (formHold >= 0) {
             if (!formKey.isPressed()) { send(A_SSJ); formHold = -1; }
-            else if (++formHold >= 6) { formHold = -1; if (c.currentScreen == null) c.setScreen(Wheel.forms()); }
+            else if (++formHold >= 4) { formHold = -1; if (c.currentScreen == null) c.setScreen(Wheel.forms()); }
         }
         while (wheelKey.wasPressed()) if (c.currentScreen == null) c.setScreen(Wheel.techniques());
         // Super jump: sneak + hold jump on the ground to charge, let go to leap. Plain jumps stay instant.
@@ -342,7 +345,12 @@ public class KiClient implements ClientModInitializer {
         }
         St me = STATES.get(c.player.getId());
         if (me != null && (f & KAME_CHARGE) != 0) {
-            g.drawTextWithShadow(tr, "KAMEHAMEHA " + me.charge * 100 / KAME_MAX + "%", x, ly, 0x80D0FF);
+            boolean fl = (f & FLASH) != 0;
+            g.drawTextWithShadow(tr, (fl ? "FINAL FLASH " : "KAMEHAMEHA ") + me.charge * 100 / KAME_MAX + "%", x, ly, fl ? 0xFFE040 : 0x80D0FF);
+            ly += 10;
+        }
+        if (me != null && (f & DISC) != 0) {
+            g.drawTextWithShadow(tr, "DESTRUCTO DISC " + me.charge * 100 / (4 * DISC_MAX) + "%", x, ly, 0xFFF4A0);
             ly += 10;
         }
         for (Forms.Form k : Forms.ALL) if (!c.player.isCreative() && maxKi < k.need()) { // only the next locked form

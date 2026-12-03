@@ -51,13 +51,15 @@ import java.util.UUID;
 public class KiPower implements ModInitializer {
     public static final String ID = "kipower";
     // State flags, shared with the client for auras and arm poses.
-    public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, TP_POSE = 32, FLY = 128, FLYING = 256,
+    // FLASH marks the current beam as a Final Flash; DISC = charging a Destructo Disc.
+    public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, FLASH = 8, DISC = 16, TP_POSE = 32, FLY = 128, FLYING = 256,
             BOMB_CHARGE = 512, BLAST = 1024, JUMP_CHARGE = 2048, LEAP = 4096, FORMS = Forms.MASK;
-    public static final int TP_NEED = 200, BOMB_NEED = 350, FLY_NEED = 300, MAX_CAP = 1000, KAME_MAX = 80;
+    public static final int TP_NEED = 200, BOMB_NEED = 350, FLY_NEED = 300, FLASH_NEED = 250, DISC_NEED = 150, DISC_MAX = 20, MAX_CAP = 1000, KAME_MAX = 80;
     public static final float BOMB_MAX = 6;
     // Key actions sent by the client.
     public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_FORM = 5, A_TP = 6, A_FLY = 7,
-            A_BLAST_ON = 8, A_BLAST_OFF = 9, A_BOMB_ON = 10, A_BOMB_OFF = 11, A_JUMP_ON = 12, A_JUMP_OFF = 13;
+            A_BLAST_ON = 8, A_BLAST_OFF = 9, A_BOMB_ON = 10, A_BOMB_OFF = 11, A_JUMP_ON = 12, A_JUMP_OFF = 13,
+            A_FLASH_ON = 14, A_DISC_ON = 15, A_DISC_OFF = 16; // Final Flash ends with A_KAME_OFF
     // Effect kinds the client draws.
     public static final int FX_BURST = 0, FX_TELEPORT = 1, FX_IMPACT = 2, FX_AFTERIMAGE = 3, FX_CRATER = 4, FX_DOME = 5, FX_STREAK = 6;
     public static final int JUMP_MAX = 40;
@@ -85,14 +87,14 @@ public class KiPower implements ModInitializer {
 
     static final class St {
         float ki = -1, bombR;
-        int flags, sentFlags, charge, fire, fireLen, tpPose, tpCd, age, blastCd, blastSide, bombLife, kameCd, bombCd, jumpCharge, leapAt;
+        int flags, sentFlags, charge, fire, fireLen, tpPose, tpCd, age, blastCd, blastSide, bombLife, kameCd, bombCd, jumpCharge, leapAt, discCharge, discCd;
         float leapPower;
         Vec3d bombPos, bombVel;
         ServerWorld bombWorld;
     }
     static final Map<UUID, St> states = new HashMap<>();
     /** Ki blasts in flight: moved by the server; clients fly their own copy from the spawn packet. */
-    static final class Shot { int id, life; ServerPlayerEntity owner; ServerWorld w; Vec3d pos, vel; float mult; }
+    static final class Shot { int id, life; ServerPlayerEntity owner; ServerWorld w; Vec3d pos, vel; float mult, disc; java.util.Set<Entity> cut; } // disc > 0: Destructo Disc radius
     static final java.util.List<Shot> shots = new java.util.ArrayList<>();
     static int nextShot;
     /** Transformation blast rolling outward one block a tick, tearing leaves and grass off. */
@@ -138,9 +140,10 @@ public class KiPower implements ModInitializer {
         switch (a) {
             case A_CHARGE_ON -> { s.flags |= CHARGE; sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, 0.6f, 1.4f); }
             case A_CHARGE_OFF -> s.flags &= ~CHARGE;
-            case A_KAME_ON -> {
+            case A_KAME_ON, A_FLASH_ON -> {
+                if (a == A_FLASH_ON && !unlocked(p, FLASH_NEED)) { p.sendMessage(Text.literal("Final Flash needs " + FLASH_NEED + " max Ki.").formatted(Formatting.RED), true); return; }
                 if ((s.flags & (KAME_FIRE | KAME_CHARGE)) != 0 || cooling(p, s.kameCd)) return;
-                s.flags |= KAME_CHARGE; s.charge = 0;
+                s.flags = s.flags & ~FLASH | KAME_CHARGE | (a == A_FLASH_ON ? FLASH : 0); s.charge = 0;
                 sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, 1, 1.5f);
             }
             case A_KAME_OFF -> {
@@ -173,6 +176,17 @@ public class KiPower implements ModInitializer {
             case A_JUMP_ON -> { if (p.isOnGround() && (s.flags & LEAP) == 0) { s.flags |= JUMP_CHARGE; s.jumpCharge = 0; } }
             case A_JUMP_OFF -> { if ((s.flags & JUMP_CHARGE) != 0) { s.flags &= ~JUMP_CHARGE; leap(p, s); } }
             case A_BLAST_ON -> s.flags |= BLAST;
+            case A_DISC_ON -> {
+                if (!unlocked(p, DISC_NEED)) { p.sendMessage(Text.literal("Destructo Disc needs " + DISC_NEED + " max Ki.").formatted(Formatting.RED), true); return; }
+                if ((s.flags & DISC) != 0 || cooling(p, s.discCd)) return;
+                s.flags |= DISC; s.discCharge = 0;
+                sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, 1, 1.9f);
+            }
+            case A_DISC_OFF -> {
+                if ((s.flags & DISC) == 0) return;
+                s.flags &= ~DISC;
+                if (s.discCharge >= 6) throwDisc(p, s);
+            }
             case A_BLAST_OFF -> s.flags &= ~BLAST;
             case A_BOMB_ON -> {
                 if (!unlocked(p, BOMB_NEED)) { p.sendMessage(Text.literal("Spirit Bomb needs " + BOMB_NEED + " max Ki.").formatted(Formatting.RED), true); return; }
@@ -266,13 +280,14 @@ public class KiPower implements ModInitializer {
             if (ff.resistance() >= 0) effect(p, StatusEffects.RESISTANCE, ff.resistance());
         }
         if ((s.flags & KAME_CHARGE) != 0) {
-            if (s.charge < KAME_MAX && (p.isCreative() || s.ki >= 0.6f)) { s.charge++; spend(p, s, 0.6f); }
+            float cost = (s.flags & FLASH) != 0 ? 0.9f : 0.6f;
+            if (s.charge < KAME_MAX && (p.isCreative() || s.ki >= cost)) { s.charge++; spend(p, s, cost); }
             effect(p, StatusEffects.SLOWNESS, 3);
             if (s.age % 8 == 0) sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 1.2f, 0.8f + s.charge / 80f);
         }
         if ((s.flags & KAME_FIRE) != 0) {
             beam(p, s);
-            if (--s.fire <= 0) { s.flags &= ~KAME_FIRE; s.kameCd = 60; }
+            if (--s.fire <= 0) { s.kameCd = (s.flags & FLASH) != 0 ? 100 : 60; s.flags &= ~(KAME_FIRE | FLASH); }
         }
         if ((s.flags & FLY) != 0) {
             if (!p.getAbilities().allowFlying) s.flags &= ~(FLY | FLYING); // game mode change reset abilities
@@ -299,6 +314,11 @@ public class KiPower implements ModInitializer {
         if (s.blastCd > 0) s.blastCd--;
         if (s.kameCd > 0) s.kameCd--;
         if (s.bombCd > 0) s.bombCd--;
+        if (s.discCd > 0) s.discCd--;
+        if ((s.flags & DISC) != 0) {
+            if (s.discCharge < DISC_MAX && (p.isCreative() || s.ki >= 0.5f)) { s.discCharge++; spend(p, s, 0.5f); }
+            if (s.age % 4 == 0) sound(p, p.getPos(), SoundEvents.ENTITY_BREEZE_IDLE_GROUND, 0.8f, 1 + s.discCharge / 20f);
+        }
         if ((s.flags & BLAST) != 0 && s.blastCd == 0 && (p.isCreative() || s.ki >= 4)) shoot(p, s);
         if ((s.flags & BOMB_CHARGE) != 0) {
             if (s.bombR < BOMB_MAX && (p.isCreative() || s.ki >= 0.5f)) { s.bombR += 0.03f; spend(p, s, 0.6f); }
@@ -313,12 +333,12 @@ public class KiPower implements ModInitializer {
 
         if (s.age % 2 == 0) {
             PacketByteBuf b = PacketByteBufs.create();
-            b.writeFloat(s.ki); b.writeFloat(max(p)); b.writeShort(s.kameCd); b.writeShort(s.tpCd); b.writeShort(s.bombCd);
+            b.writeFloat(s.ki); b.writeFloat(max(p)); b.writeShort(s.kameCd); b.writeShort(s.tpCd); b.writeShort(s.bombCd); b.writeShort(s.discCd);
             ServerPlayNetworking.send(p, Raw.of(KI, b));
         }
         if (s.flags != 0 || s.sentFlags != 0) {
             PacketByteBuf b = PacketByteBufs.create();
-            b.writeInt(p.getId()); b.writeInt(s.flags); b.writeByte((s.flags & JUMP_CHARGE) != 0 ? s.jumpCharge * 2 : s.charge);
+            b.writeInt(p.getId()); b.writeInt(s.flags); b.writeByte((s.flags & JUMP_CHARGE) != 0 ? s.jumpCharge * 2 : (s.flags & DISC) != 0 ? s.discCharge * 4 : s.charge);
             near(p.getServerWorld(), p.getPos(), b, STATE);
             s.sentFlags = s.flags;
         }
@@ -340,7 +360,9 @@ public class KiPower implements ModInitializer {
         ServerWorld w = p.getServerWorld();
         float power = s.charge / (float) KAME_MAX;
         float mult = mult(s.flags);
-        float width = (0.35f + power * 0.9f) * (mult > 1 ? 1.25f : 1);
+        boolean flash = (s.flags & FLASH) != 0;
+        if (flash) mult *= 1.4f; // Final Flash: bigger, harder, costlier
+        float width = (0.35f + power * 0.9f) * (mult > 1 ? 1.25f : 1) * (flash ? 1.4f : 1);
         int age = s.fireLen - s.fire;
         Vec3d look = p.getRotationVec(1), start = p.getEyePos().add(0, -0.35, 0).add(look.multiply(0.9));
         BlockHitResult hit = w.raycast(new RaycastContext(start, start.add(look.multiply(64)), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, p));
@@ -357,7 +379,7 @@ public class KiPower implements ModInitializer {
         }
         if (hit.getType() != HitResult.Type.MISS && age % 8 == 0) {
             w.createExplosion(p, end.x, end.y, end.z, (1 + power * 2f) * Math.min(mult, 1.5f), false, World.ExplosionSourceType.MOB); // obeys mobGriefing
-            fx(w, FX_IMPACT, end, width * 3, 0x60B0FF, -1);
+            fx(w, FX_IMPACT, end, width * 3, flash ? 0xFFE040 : 0x60B0FF, -1);
         }
         if (age % 8 == 0) sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 2, 1.8f);
         p.addVelocity(-look.x * 0.02, 0, -look.z * 0.02); // recoil
@@ -514,6 +536,7 @@ public class KiPower implements ModInitializer {
 
     /** Moves one ki blast; returns true when it is gone. */
     static boolean moveShot(Shot sh) {
+        if (sh.disc > 0) return moveDisc(sh);
         Vec3d next = sh.pos.add(sh.vel);
         BlockHitResult bh = sh.w.raycast(new RaycastContext(sh.pos, next, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, sh.owner));
         EntityHitResult eh = ProjectileUtil.getEntityCollision(sh.w, sh.owner, sh.pos, bh.getPos(), new Box(sh.pos, next).expand(0.6),
@@ -529,6 +552,61 @@ public class KiPower implements ModInitializer {
         }
         sh.pos = next;
         if (hit == null && ++sh.life < 40 && !sh.owner.isRemoved()) return false;
+        PacketByteBuf b = PacketByteBufs.create();
+        b.writeByte(1); b.writeInt(sh.id);
+        near(sh.w, sh.pos, b, BLASTS);
+        return true;
+    }
+
+    static void throwDisc(ServerPlayerEntity p, St s) {
+        float c = s.discCharge / (float) DISC_MAX;
+        s.discCd = 80;
+        Vec3d look = p.getRotationVec(1);
+        Shot sh = new Shot();
+        sh.id = nextShot++; sh.owner = p; sh.w = p.getServerWorld(); sh.mult = mult(s.flags) * (0.5f + 0.5f * c);
+        sh.disc = 0.5f + 0.9f * c; sh.cut = new java.util.HashSet<>();
+        sh.pos = p.getEyePos().add(0, 0.6, 0).add(look.multiply(1));
+        sh.vel = look.multiply(1.3);
+        shots.add(sh);
+        p.swingHand(net.minecraft.util.Hand.MAIN_HAND, true);
+        sound(p, sh.pos, SoundEvents.ITEM_TRIDENT_RIPTIDE_1.value(), 1.2f, 1.6f);
+        PacketByteBuf b = PacketByteBufs.create();
+        b.writeByte(2); b.writeInt(sh.id); b.writeDouble(sh.pos.x); b.writeDouble(sh.pos.y); b.writeDouble(sh.pos.z);
+        b.writeFloat((float) sh.vel.x); b.writeFloat((float) sh.vel.y); b.writeFloat((float) sh.vel.z);
+        b.writeInt(0xFFF070); b.writeFloat(sh.disc);
+        near(sh.w, sh.pos, b, BLASTS);
+    }
+
+    /** Destructo Disc: slices through every mob in its path and through soft blocks (wood, leaves, dirt); stops at stone and harder. */
+    static boolean moveDisc(Shot sh) {
+        Vec3d next = sh.pos.add(sh.vel);
+        float r = sh.disc;
+        for (Entity e : sh.w.getOtherEntities(sh.owner, new Box(sh.pos, next).expand(r, 0.4, r), e -> e instanceof LivingEntity && e.isAlive() && !sh.cut.contains(e))) {
+            sh.cut.add(e); // each mob is cut once
+            e.timeUntilRegen = 0;
+            e.damage(sh.w.getDamageSources().playerAttack(sh.owner), 14 * sh.mult);
+            sh.w.spawnParticles(net.minecraft.particle.ParticleTypes.SWEEP_ATTACK, e.getX(), e.getBodyY(0.5), e.getZ(), 1, 0, 0, 0, 0);
+            sh.w.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1, 0.7f);
+        }
+        boolean stop = false, grief = sh.w.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_MOB_GRIEFING);
+        int R = (int) Math.ceil(r);
+        BlockPos c = BlockPos.ofFloored(next);
+        for (int x = -R; x <= R && !stop; x++) for (int z = -R; z <= R && !stop; z++) { // the flat blade, one block thick
+            if (x * x + z * z > r * r + 0.5) continue;
+            BlockPos bp = c.add(x, 0, z);
+            var st = sh.w.getBlockState(bp);
+            if (st.isAir() || st.getCollisionShape(sh.w, bp).isEmpty() && st.getFluidState().isEmpty() && !st.isIn(net.minecraft.registry.tag.BlockTags.LEAVES)) continue;
+            float hard = st.getHardness(sh.w, bp);
+            if (!grief || hard < 0 || hard > 2.5f || st.hasBlockEntity() || !st.getFluidState().isEmpty()) { if (x == 0 && z == 0) stop = true; continue; }
+            sh.w.breakBlock(bp, false, sh.owner);
+        }
+        sh.pos = next;
+        if (sh.life % 5 == 0) sh.w.playSound(null, next.x, next.y, next.z, SoundEvents.ENTITY_BREEZE_WIND_BURST.value(), SoundCategory.PLAYERS, 0.5f, 1.8f);
+        if (stop) {
+            fx(sh.w, FX_IMPACT, next, 1.5f, 0xFFF070, -1);
+            sh.w.playSound(null, next.x, next.y, next.z, SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.6f, 1.8f);
+        }
+        if (!stop && ++sh.life < 50 && !sh.owner.isRemoved()) return false;
         PacketByteBuf b = PacketByteBufs.create();
         b.writeByte(1); b.writeInt(sh.id);
         near(sh.w, sh.pos, b, BLASTS);

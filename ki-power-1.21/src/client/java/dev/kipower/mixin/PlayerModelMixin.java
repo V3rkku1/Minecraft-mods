@@ -28,12 +28,16 @@ abstract class PlayerModelMixin<T extends LivingEntity> extends BipedEntityModel
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void kipower$pose(T e, float limbAngle, float limbDistance, float age, float headYaw, float headPitch, CallbackInfo ci) {
         int f = KiClient.flags(e.getId());
-        if ((f & (KAME_FIRE | KAME_CHARGE | TP_POSE | CHARGE | BOMB_CHARGE | FLYING | JUMP_CHARGE | LEAP)) == 0) return;
+        if ((f & (KAME_FIRE | KAME_CHARGE | TP_POSE | CHARGE | BOMB_CHARGE | DISC | FLYING | JUMP_CHARGE | LEAP)) == 0) return;
         float pitch = headPitch * MathHelper.RADIANS_PER_DEGREE;
         rightArm.roll = leftArm.roll = 0;
         if ((f & KAME_FIRE) != 0) {
             rightArm.pitch = leftArm.pitch = -MathHelper.HALF_PI + pitch;
             rightArm.yaw = -0.15f; leftArm.yaw = 0.15f;
+        } else if ((f & (KAME_CHARGE | FLASH)) == (KAME_CHARGE | FLASH)) { // Final Flash: arms flung wide to the sides
+            float shake = MathHelper.sin(age * 2.5f) * 0.04f;
+            rightArm.pitch = leftArm.pitch = -1.45f + shake;
+            rightArm.yaw = 1.2f; leftArm.yaw = -1.2f;
         } else if ((f & KAME_CHARGE) != 0) {
             float shake = MathHelper.sin(age * 2.5f) * 0.03f;
             rightArm.pitch = -0.6f + shake; rightArm.yaw = -0.45f;
@@ -42,6 +46,9 @@ abstract class PlayerModelMixin<T extends LivingEntity> extends BipedEntityModel
             rightArm.pitch = leftArm.pitch = -3.0f;
             rightArm.yaw = leftArm.yaw = 0;
             rightArm.roll = -0.25f; leftArm.roll = 0.25f;
+        } else if ((f & DISC) != 0) { // one hand raised, holding the disc overhead
+            rightArm.pitch = -3.1f; rightArm.yaw = 0; rightArm.roll = -0.1f;
+            leftArm.pitch = 0.2f; leftArm.yaw = 0;
         } else if ((f & JUMP_CHARGE) != 0) { // coiled: arms swept down and back, knees bent
             rightArm.pitch = leftArm.pitch = 0.7f;
             rightArm.yaw = leftArm.yaw = 0;

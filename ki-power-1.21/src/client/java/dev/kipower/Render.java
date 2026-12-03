@@ -45,7 +45,11 @@ final class Render {
             KiClient.St s = en.getValue();
             Vec3d pos = p.getLerpedPos(td);
             if (!KiClient.firstPerson(p)) aura(p.getId(), pos, s, time);
-            if ((s.flags() & KAME_CHARGE) != 0) ball(KiClient.ballPos(p, td), 0.12f + 0.4f * s.charge() / KAME_MAX, time);
+            if ((s.flags() & KAME_CHARGE) != 0) {
+                boolean fl = (s.flags() & FLASH) != 0; // Final Flash gathers in front of the chest, golden
+                ball(fl ? pos.add(0, 1.3, 0).add(p.getRotationVec(td).multiply(0.7)) : KiClient.ballPos(p, td), (0.12f + 0.4f * s.charge() / KAME_MAX) * (fl ? 1.3f : 1), time, fl);
+            }
+            if ((s.flags() & DISC) != 0) disc(pos.add(0, 2.55, 0), 0.5f + 0.9f * s.charge() / (4f * DISC_MAX), time, 0.6f + 0.4f * s.charge() / (4f * DISC_MAX)); // held up over the head
         }
         for (var en : KiClient.BEAMS.entrySet()) {
             Entity e = c.world.getEntityById(en.getKey());
@@ -231,6 +235,7 @@ final class Render {
 
     static void shot(KiClient.Shot sh, float age, float time) {
         Vec3d p = sh.pos().add(sh.vel().multiply(age)), dir = sh.vel().normalize();
+        if (sh.disc() > 0) { disc(p, sh.disc(), time, 1); return; }
         float pulse = 1 + 0.15f * MathHelper.sin(time * 2 + sh.start());
         ellipsoid(p, 0.14f, 0.14f, 0xFFFFFF, 0.9f);
         ellipsoid(p, 0.3f * pulse, 0.3f * pulse, sh.color(), 0.45f);
@@ -288,14 +293,32 @@ final class Render {
         for (Vec3d o : bs) { Vec3d d = o.multiply(w); quad(a.subtract(d), a.add(d), b.add(d), b.subtract(d), rgb, alpha, alpha); }
     }
 
-    static void ball(Vec3d c, float r, float time) {
+    // Beam palettes: core glow, outer glow, rings/helix, arcs. Kamehameha blue, Final Flash gold.
+    static final int[] KAME = {0x50A8FF, 0x2060FF, 0xA0E0FF, 0x80C8FF}, GOLD = {0xFFE040, 0xFF9C00, 0xFFF4B0, 0xFFE880};
+
+    /** Destructo Disc: a flat spinning saw of light. */
+    static void disc(Vec3d c, float r, float time, float a) {
+        Vec3d up = new Vec3d(0, 1, 0);
+        annulus(c, up, r * 0.15f, r * 0.85f, 0xFFF4A0, 0.18f * a); // faint see-through middle
+        annulus(c, up, r, r * 0.12f, 0xFFFFFF, 0.95f * a);
+        annulus(c, up, r - r * 0.05f, r * 0.35f, 0xFFD040, 0.4f * a);
+        for (int k = 0; k < 12; k++) { // saw teeth spinning fast
+            double ang = k * Math.PI / 6 + time * 1.3;
+            Vec3d o = new Vec3d(Math.cos(ang), 0, Math.sin(ang)), t = new Vec3d(-Math.sin(ang), 0, Math.cos(ang));
+            line(c.add(o.multiply(r)), c.add(o.multiply(r * 1.12)).add(t.multiply(r * 0.28)), 0.03f, 0xFFFFFF, 0.8f * a);
+        }
+        ellipsoid(c, r * 1.3f, r * 0.25f, 0xFFE060, 0.12f * a);
+    }
+
+    static void ball(Vec3d c, float r, float time, boolean gold) {
+        int[] pal = gold ? GOLD : KAME;
         float pulse = 1 + 0.12f * MathHelper.sin(time * 1.5f);
         ellipsoid(c, r * 0.5f, r * 0.5f, 0xFFFFFF, 0.9f);
-        ellipsoid(c, r * pulse, r * pulse, 0x40A0FF, 0.5f);
-        ellipsoid(c, r * 1.9f * pulse, r * 1.9f * pulse, 0x2060FF, 0.15f);
+        ellipsoid(c, r * pulse, r * pulse, pal[0], 0.5f);
+        ellipsoid(c, r * 1.9f * pulse, r * 1.9f * pulse, pal[1], 0.15f);
         for (int k = 0; k < 2; k++) { // spinning energy rings
             double a = time * 0.3 + k * 1.6;
-            annulus(c, new Vec3d(Math.cos(a), Math.sin(a * 0.7 + k), Math.sin(a)).normalize(), r * 1.3f, r * 0.25f, 0x9AD8FF, 0.7f);
+            annulus(c, new Vec3d(Math.cos(a), Math.sin(a * 0.7 + k), Math.sin(a)).normalize(), r * 1.3f, r * 0.25f, pal[2], 0.7f);
         }
     }
 
@@ -303,14 +326,15 @@ final class Render {
         Vec3d dir = owner.getRotationVec(td), start = owner.getCameraPosVec(td).add(0, -0.35, 0).add(dir.multiply(0.9));
         float grow = Math.min(1, (b.age() + td) / 3f), fade = Math.min(1, (b.total() - b.age()) / 5f);
         float w = b.width() * grow * (0.6f + 0.4f * fade), len = b.len();
+        int[] pal = (KiClient.flags(owner.getId()) & FLASH) != 0 ? GOLD : KAME;
         tube(start, dir, len, w * 0.4f, 0xFFFFFF, 0.95f * fade, time, 0.05f);
-        tube(start, dir, len, w * 0.8f, 0x50A8FF, 0.5f * fade, time, 0.12f);
-        tube(start, dir, len, w * 1.5f, 0x2060FF, 0.16f * fade, time, 0.2f);
+        tube(start, dir, len, w * 0.8f, pal[0], 0.5f * fade, time, 0.12f);
+        tube(start, dir, len, w * 1.5f, pal[1], 0.16f * fade, time, 0.2f);
         for (int k = 0; k < 6; k++) { // rings racing down the beam
             float d = ((time * 0.12f + k / 6f) % 1) * len;
-            annulus(start.add(dir.multiply(d)), dir, w * 1.1f, w * 0.5f, 0xA0E0FF, 0.5f * fade);
+            annulus(start.add(dir.multiply(d)), dir, w * 1.1f, w * 0.5f, pal[2], 0.5f * fade);
         }
-        ellipsoid(start, w * 0.8f, w * 0.8f, 0x80C8FF, 0.35f * fade);
+        ellipsoid(start, w * 0.8f, w * 0.8f, pal[3], 0.35f * fade);
         Vec3d[] bs = basis(dir);
         for (int strand = 0; strand < 2; strand++) { // twin helix twisting around the beam
             Vec3d prev = null;
@@ -318,7 +342,7 @@ final class Render {
                 double a = d * 1.4 - time * 0.6 + strand * Math.PI;
                 float rr = w * 1.15f * Math.min(1, 0.3f + d * 0.5f);
                 Vec3d q = ring(start, dir, bs, d, a, rr);
-                if (prev != null) line(prev, q, 0.03f + w * 0.05f, 0xC8F0FF, 0.6f * fade);
+                if (prev != null) line(prev, q, 0.03f + w * 0.05f, pal[2], 0.6f * fade);
                 prev = q;
             }
         }
@@ -327,12 +351,12 @@ final class Render {
             float d = arcs.nextFloat() * len;
             double a = arcs.nextDouble() * Math.PI * 2;
             Vec3d out = bs[0].multiply(Math.cos(a)).add(bs[1].multiply(Math.sin(a)));
-            arc(start.add(dir.multiply(d)).add(out.multiply(w)), out, 0.6f + w, arcs, 0x80C8FF, 0.8f * fade);
+            arc(start.add(dir.multiply(d)).add(out.multiply(w)), out, 0.6f + w, arcs, pal[3], 0.8f * fade);
         }
         Vec3d end = start.add(dir.multiply(len));
         float flick = 1 + 0.2f * MathHelper.sin(time * 2.1f);
         ellipsoid(end, w * 1.6f * flick, w * 1.6f * flick, 0xFFFFFF, 0.6f * fade);
-        ellipsoid(end, w * 3.2f * flick, w * 3.2f * flick, 0x3080FF, 0.2f * fade);
+        ellipsoid(end, w * 3.2f * flick, w * 3.2f * flick, pal[1], 0.2f * fade);
     }
 
     static void fx(KiClient.Fx f, float age, float time) {

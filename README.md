@@ -294,7 +294,7 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 |---|---|
 | **Left Alt** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki and slowly raises max Ki. |
 | **R** (hold) | Use the selected technique (shown under the Ki bar). |
-| **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click). The game keeps running. |
+| **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click, scroll, or press 1-6). The game keeps running. |
 | **G** | Transform: tap goes to the next unlocked form, then powers down. Hold for the form wheel. |
 | **Double-tap jump** | **Flight** (300 max Ki). Landing ends it. |
 | **Sneak + hold jump** (on the ground) | **Super jump**: glowing cracks spread under you while you charge (up to 2 s, 0.3 Ki/tick). Let go to leap up to about 25 blocks high, toward where you face. Landing from a strong jump blasts a crater (with `mobGriefing` on), hurts and throws back mobs around you, and takes no fall damage. Plain jumps stay instant. |
@@ -305,6 +305,8 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 | **Kamehameha** (hold, release) | | 0.6/tick charging | Ball grows at your hip (up to 4 s); release to fire a beam that follows your aim. Full charge: about 44 damage in total. 3 s cooldown. |
 | **Instant Transmission** (tap) | 200 max Ki | 30 | Teleport to what you look at (100 blocks). On a mob or player you appear right behind it; at open sky you dash 30 blocks. 3 s cooldown. |
 | **Spirit Bomb** (hold, release) | 350 max Ki | 0.6/tick charging | Arms up, light streams in, a ball up to 6 blocks wide grows overhead (about 9 s). Release to throw it: huge explosion. 30 s cooldown. |
+| **Final Flash** (hold, release) | 250 max Ki | 0.9/tick charging | Arms flung wide, a golden ball gathers at your chest; release for a wide gold beam, 1.4x Kamehameha damage. 5 s cooldown (shared with Kamehameha). |
+| **Destructo Disc** (hold, release) | 150 max Ki | 0.5/tick charging | Hand raised, a spinning saw disc grows overhead (1 s). Release to throw: it slices through every mob in its path (up to 14 damage each) and cuts through wood, leaves and dirt (with `mobGriefing` on); stops at stone. 4 s cooldown. |
 
 | Form (G) | Needs | Ki drain | Buffs |
 |---|---|---|---|
