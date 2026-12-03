@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "kipower",
+  "version": "${version}",
+  "name": "Ki Power",
+  "description": "Ki energy for every player: charge your ki, fire a giant energy beam, go Super Saiyan, enter Ultra Instinct and teleport instantly. Glowing 3D auras, beams and animations.",
+  "authors": ["V3rkku1"],
+  "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
+  "license": "MIT",
+  "environment": "*",
+  "mixins": ["kipower.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "entrypoints": {
+    "main": ["dev.kipower.KiPower"],
+    "client": ["dev.kipower.KiClient"]
+  }
+}

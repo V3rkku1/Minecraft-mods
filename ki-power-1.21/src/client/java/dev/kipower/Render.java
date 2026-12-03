@@ -1,0 +1,252 @@
+package dev.kipower;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.Random;
+import org.joml.Matrix4f;
+
+import static dev.kipower.KiPower.*;
+
+/**
+ * All 3D effects: flame auras, SSJ lightning, the charging ball, the beam and bursts. Everything is additive glow
+ * geometry built per frame (no textures or models), so overlapping layers add up to bright cores.
+ */
+final class Render {
+    static Matrix4f m;
+    static VertexConsumer vc;
+    static Vec3d cam;
+
+    static void register() {
+        // LAST: after Fabulous graphics merged its layers, so the glow shows in every graphics mode
+        WorldRenderEvents.LAST.register(Render::world);
+    }
+
+    static void world(WorldRenderContext ctx) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c.world == null || KiClient.STATES.isEmpty() && KiClient.BEAMS.isEmpty() && KiClient.FXS.isEmpty()) return;
+        float td = ctx.tickCounter().getTickDelta(false), time = KiClient.ticks + td;
+        cam = ctx.camera().getPos();
+        m = ctx.matrixStack().peek().getPositionMatrix();
+        VertexConsumerProvider.Immediate buffers = c.getBufferBuilders().getEntityVertexConsumers();
+        vc = buffers.getBuffer(Glow.GLOW);
+
+        for (var en : KiClient.STATES.entrySet()) {
+            if (!(c.world.getEntityById(en.getKey()) instanceof PlayerEntity p) || p.isInvisible()) continue;
+            KiClient.St s = en.getValue();
+            Vec3d pos = p.getLerpedPos(td);
+            if (!KiClient.firstPerson(p)) aura(p.getId(), pos, s, time);
+            if ((s.flags() & KAME_CHARGE) != 0) ball(KiClient.ballPos(p, td), 0.12f + 0.4f * s.charge() / KAME_MAX, time);
+        }
+        for (var en : KiClient.BEAMS.entrySet()) {
+            Entity e = c.world.getEntityById(en.getKey());
+            if (e != null) beam(e, en.getValue(), td, time);
+        }
+        for (KiClient.Fx f : KiClient.FXS) fx(f, (KiClient.ticks - f.start() + td), time);
+        buffers.draw(Glow.GLOW);
+    }
+
+    // ---- shapes ----
+
+    static void v(Vec3d p, float r, float g, float b, float a) {
+        vc.vertex(m, (float) (p.x - cam.x), (float) (p.y - cam.y), (float) (p.z - cam.z)).color(r, g, b, a);
+    }
+
+    static void v(Vec3d p, int rgb, float a) { v(p, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a); }
+
+    /** Quad a-b-c-d; a,b get alpha a1, c,d get alpha a2. */
+    static void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int rgb, float a1, float a2) { v(a, rgb, a1); v(b, rgb, a1); v(c, rgb, a2); v(d, rgb, a2); }
+
+    static void ellipsoid(Vec3d c, float rx, float ry, int rgb, float a) {
+        int lat = 8, lon = 14;
+        for (int i = 0; i < lat; i++) for (int j = 0; j < lon; j++) {
+            Vec3d p00 = sph(c, rx, ry, i, j, lat, lon), p10 = sph(c, rx, ry, i + 1, j, lat, lon), p11 = sph(c, rx, ry, i + 1, j + 1, lat, lon), p01 = sph(c, rx, ry, i, j + 1, lat, lon);
+            quad(p00, p01, p11, p10, rgb, a, a);
+        }
+    }
+
+    static Vec3d sph(Vec3d c, float rx, float ry, int i, int j, int lat, int lon) {
+        double th = Math.PI * i / lat, ph = Math.PI * 2 * j / lon;
+        return c.add(Math.sin(th) * Math.cos(ph) * rx, Math.cos(th) * ry, Math.sin(th) * Math.sin(ph) * rx);
+    }
+
+    /** Unit vectors perpendicular to dir. */
+    static Vec3d[] basis(Vec3d dir) {
+        Vec3d u = dir.crossProduct(Math.abs(dir.y) < 0.9 ? new Vec3d(0, 1, 0) : new Vec3d(1, 0, 0)).normalize();
+        return new Vec3d[]{u, dir.crossProduct(u).normalize()};
+    }
+
+    /** Tube from a along dir for len, radius r, rippling along its length. */
+    static void tube(Vec3d a, Vec3d dir, float len, float r, int rgb, float alpha, float time, float wobble) {
+        Vec3d[] b = basis(dir);
+        int seg = 14, slices = Math.max(2, (int) (len / 0.8f));
+        for (int i = 0; i < slices; i++) {
+            float t0 = i / (float) slices, t1 = (i + 1f) / slices;
+            float r0 = r * radiusAt(t0 * len, time, wobble), r1 = r * radiusAt(t1 * len, time, wobble);
+            for (int j = 0; j < seg; j++) {
+                double a0 = Math.PI * 2 * j / seg, a1 = Math.PI * 2 * (j + 1) / seg;
+                quad(ring(a, dir, b, t0 * len, a0, r0), ring(a, dir, b, t0 * len, a1, r0), ring(a, dir, b, t1 * len, a1, r1), ring(a, dir, b, t1 * len, a0, r1), rgb, alpha, alpha);
+            }
+        }
+    }
+
+    static float radiusAt(float d, float time, float wobble) {
+        return Math.min(1, 0.35f + d * 0.5f) * (1 + wobble * MathHelper.sin(d * 1.7f - time * 1.3f)); // flares out of the hands, ripples forward
+    }
+
+    static Vec3d ring(Vec3d a, Vec3d dir, Vec3d[] b, float d, double ang, float r) {
+        return a.add(dir.multiply(d)).add(b[0].multiply(Math.cos(ang) * r)).add(b[1].multiply(Math.sin(ang) * r));
+    }
+
+    /** Flat glowing band (annulus) around c, facing along normal. */
+    static void annulus(Vec3d c, Vec3d normal, float r, float width, int rgb, float a) {
+        Vec3d[] b = basis(normal);
+        int seg = 32;
+        for (int j = 0; j < seg; j++) {
+            double a0 = Math.PI * 2 * j / seg, a1 = Math.PI * 2 * (j + 1) / seg;
+            quad(ring(c, normal, b, 0, a0, r + width), ring(c, normal, b, 0, a1, r + width), ring(c, normal, b, 0, a1, r), ring(c, normal, b, 0, a0, r), rgb, 0, a);
+        }
+    }
+
+    // ---- effects ----
+
+    static void aura(int id, Vec3d pos, KiClient.St s, float time) {
+        int f = s.flags();
+        boolean ssj = (f & SSJ) != 0, ui = (f & UI) != 0;
+        if (!ssj && !ui && (f & CHARGE) == 0) return;
+        int col = ui ? 0xB8C8FF : ssj ? 0xFFC020 : 0x60A8FF, tip = ui ? 0xF0F4FF : ssj ? 0xFFF4A0 : 0xC0E8FF;
+        float age = KiClient.ticks - s.since() + (time % 1);
+        float scale = ssj || ui ? 1 + 0.9f * Math.max(0, 1 - age / 10f) : 1; // bursts big when the form starts
+        float bright = (f & CHARGE) != 0 && (ssj || ui) ? 1.4f : 1;
+        // Two counter-rotating rings of flame tongues that flicker in height.
+        for (int layer = 0; layer < 2; layer++) {
+            int k = 13;
+            for (int i = 0; i < k; i++) {
+                double ang = Math.PI * 2 * i / k + layer * 0.24 + time * (layer == 0 ? 0.05 : -0.07);
+                float flick = 0.5f + 0.5f * MathHelper.sin(time * 0.8f + i * 2.3f + layer * 5);
+                float h = ((ui ? 1.7f : 2.0f) + 0.8f * flick + layer * 0.35f) * scale, rad = (0.5f + layer * 0.2f) * scale, w = 0.22f * scale;
+                Vec3d n = new Vec3d(Math.cos(ang), 0, Math.sin(ang)), t = new Vec3d(-Math.sin(ang), 0, Math.cos(ang));
+                Vec3d bl = pos.add(n.multiply(rad * 0.8)).subtract(t.multiply(w)), br = pos.add(n.multiply(rad * 0.8)).add(t.multiply(w));
+                Vec3d ml = pos.add(n.multiply(rad * 1.1)).subtract(t.multiply(w * 1.2)).add(0, h * 0.45, 0), mr = pos.add(n.multiply(rad * 1.1)).add(t.multiply(w * 1.2)).add(0, h * 0.45, 0);
+                Vec3d top = pos.add(n.multiply(rad * 0.3)).add(0, h, 0);
+                float a = (layer == 0 ? 0.42f : 0.22f) * bright * (ui ? 0.8f : 1);
+                quad(bl, br, mr, ml, col, a, a * 0.8f);
+                quad(ml, mr, top, top, tip, a * 0.8f, 0);
+            }
+        }
+        ellipsoid(pos.add(0, 0.95, 0), 0.6f * scale, 1.15f * scale, col, 0.07f * bright);
+        if (ssj) { // crackling bolts around the body, re-rolled every 2 ticks
+            Random r = Random.create(id * 31L + (long) time / 2);
+            for (int b = 0; b < 2; b++) if (r.nextFloat() < 0.55f) bolt(pos, r);
+        }
+        if (ui) { // silver wisps spiralling upward
+            for (int k = 0; k < 6; k++) {
+                double ang = time * 0.09 + k * 1.05;
+                float up = ((time * 0.02f + k * 0.17f) % 1);
+                ellipsoid(pos.add(Math.cos(ang) * 0.75, up * 2.4, Math.sin(ang) * 0.75), 0.06f, 0.06f, 0xFFFFFF, 0.6f * (1 - up));
+            }
+        }
+    }
+
+    static void bolt(Vec3d pos, Random r) {
+        double ang = r.nextDouble() * Math.PI * 2;
+        Vec3d p = pos.add(Math.cos(ang) * 0.45, 0.2 + r.nextDouble() * 0.6, Math.sin(ang) * 0.45);
+        for (int i = 0; i < 6; i++) {
+            Vec3d q = p.add((r.nextDouble() - 0.5) * 0.45, 0.2 + r.nextDouble() * 0.2, (r.nextDouble() - 0.5) * 0.45);
+            line(p, q, 0.025f, 0xFFFFE0, 1f);
+            line(p, q, 0.09f, 0xFFE070, 0.3f);
+            p = q;
+        }
+    }
+
+    /** Thin segment drawn as two crossed quads, so it shows from any angle. */
+    static void line(Vec3d a, Vec3d b, float w, int rgb, float alpha) {
+        Vec3d[] bs = basis(b.subtract(a).normalize());
+        for (Vec3d o : bs) { Vec3d d = o.multiply(w); quad(a.subtract(d), a.add(d), b.add(d), b.subtract(d), rgb, alpha, alpha); }
+    }
+
+    static void ball(Vec3d c, float r, float time) {
+        float pulse = 1 + 0.12f * MathHelper.sin(time * 1.5f);
+        ellipsoid(c, r * 0.5f, r * 0.5f, 0xFFFFFF, 0.9f);
+        ellipsoid(c, r * pulse, r * pulse, 0x40A0FF, 0.5f);
+        ellipsoid(c, r * 1.9f * pulse, r * 1.9f * pulse, 0x2060FF, 0.15f);
+        for (int k = 0; k < 2; k++) { // spinning energy rings
+            double a = time * 0.3 + k * 1.6;
+            annulus(c, new Vec3d(Math.cos(a), Math.sin(a * 0.7 + k), Math.sin(a)).normalize(), r * 1.3f, r * 0.25f, 0x9AD8FF, 0.7f);
+        }
+    }
+
+    static void beam(Entity owner, KiClient.Beam b, float td, float time) {
+        Vec3d dir = owner.getRotationVec(td), start = owner.getCameraPosVec(td).add(0, -0.35, 0).add(dir.multiply(0.9));
+        float grow = Math.min(1, (b.age() + td) / 3f), fade = Math.min(1, (b.total() - b.age()) / 5f);
+        float w = b.width() * grow * (0.6f + 0.4f * fade), len = b.len();
+        tube(start, dir, len, w * 0.4f, 0xFFFFFF, 0.95f * fade, time, 0.05f);
+        tube(start, dir, len, w * 0.8f, 0x50A8FF, 0.5f * fade, time, 0.12f);
+        tube(start, dir, len, w * 1.5f, 0x2060FF, 0.16f * fade, time, 0.2f);
+        for (int k = 0; k < 6; k++) { // rings racing down the beam
+            float d = ((time * 0.12f + k / 6f) % 1) * len;
+            annulus(start.add(dir.multiply(d)), dir, w * 1.1f, w * 0.5f, 0xA0E0FF, 0.5f * fade);
+        }
+        ellipsoid(start, w * 1.3f, w * 1.3f, 0x80C8FF, 0.5f * fade);
+        Vec3d end = start.add(dir.multiply(len));
+        float flick = 1 + 0.2f * MathHelper.sin(time * 2.1f);
+        ellipsoid(end, w * 1.6f * flick, w * 1.6f * flick, 0xFFFFFF, 0.6f * fade);
+        ellipsoid(end, w * 3.2f * flick, w * 3.2f * flick, 0x3080FF, 0.2f * fade);
+    }
+
+    static void fx(KiClient.Fx f, float age, float time) {
+        Vec3d up = new Vec3d(0, 1, 0);
+        switch (f.kind()) {
+            case FX_BURST -> {
+                float t = age / 16f;
+                if (t > 1) return;
+                float e = 1 - (1 - t) * (1 - t) * (1 - t); // fast out, slow stop
+                annulus(f.pos().add(0, 0.1, 0), up, f.size() * e, 1.2f, f.color(), 0.9f * (1 - t));
+                annulus(f.pos().add(0, 0.9, 0), up, f.size() * e * 0.7f, 0.6f, 0xFFFFFF, 0.6f * (1 - t));
+                ellipsoid(f.pos().add(0, 1, 0), f.size() * 0.45f * e, f.size() * 0.35f * e, f.color(), 0.35f * (1 - t));
+                for (int k = 0; k < 10; k++) { // light pillars shooting up
+                    double a = k * 0.628 + f.start();
+                    Vec3d b = f.pos().add(Math.cos(a) * f.size() * 0.25 * e, 0, Math.sin(a) * f.size() * 0.25 * e);
+                    line(b, b.add(0, 6 * e, 0), 0.08f, f.color(), 0.5f * (1 - t));
+                }
+            }
+            case FX_TELEPORT -> {
+                float t = age / 10f;
+                if (t > 1) return;
+                Vec3d c = f.pos().add(0, 1, 0);
+                ellipsoid(c, 0.7f * (1 - t) + 0.1f, 1.3f * (1 - t) + 0.1f, f.color(), 0.6f * (1 - t));
+                line(f.pos().add(0, -0.5, 0), f.pos().add(0, 3.5 * (1 - t) + 0.5, 0), 0.06f + 0.3f * (1 - t), 0xFFFFFF, 0.8f * (1 - t));
+                annulus(f.pos().add(0, 0.05, 0), up, 2.5f * t, 0.4f, f.color(), 0.8f * (1 - t));
+            }
+            case FX_IMPACT -> {
+                float t = age / 8f;
+                if (t > 1) return;
+                ellipsoid(f.pos(), f.size() * (0.4f + t), f.size() * (0.4f + t), f.color(), 0.45f * (1 - t));
+                ellipsoid(f.pos(), f.size() * 0.4f * (1 - t), f.size() * 0.4f * (1 - t), 0xFFFFFF, 0.8f * (1 - t));
+            }
+            case FX_AFTERIMAGE -> {
+                float t = age / 14f;
+                if (t > 1) return;
+                ellipsoid(f.pos().add(0, 0.95, 0), 0.38f, 0.98f, f.color(), 0.35f * (1 - t));
+                annulus(f.pos().add(0, 1, 0), up, 0.5f + t, 0.15f, 0xFFFFFF, 0.6f * (1 - t));
+            }
+        }
+    }
+
+    /** Like vanilla lightning (additive, no depth write, both sides) but drawn to the main image instead of Fabulous's weather layer. */
+    static final class Glow extends RenderLayer {
+        static final RenderLayer GLOW = RenderLayer.of("kipower_glow", VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.QUADS, 1536, false, true,
+                MultiPhaseParameters.builder().program(LIGHTNING_PROGRAM).transparency(LIGHTNING_TRANSPARENCY).writeMaskState(COLOR_MASK).cull(DISABLE_CULLING).build(false));
+
+        private Glow() { super("", VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.QUADS, 0, false, false, () -> {}, () -> {}); }
+    }
+}

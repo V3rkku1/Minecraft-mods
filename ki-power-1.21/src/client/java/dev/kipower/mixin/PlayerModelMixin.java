@@ -1,0 +1,49 @@
+package dev.kipower.mixin;
+
+import dev.kipower.KiClient;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import static dev.kipower.KiPower.*;
+
+/** Arm poses: beam charge at the hip, both palms forward while firing, arms flared while charging ki, two fingers to the forehead after teleporting. */
+@Mixin(PlayerEntityModel.class)
+abstract class PlayerModelMixin<T extends LivingEntity> extends BipedEntityModel<T> {
+    @Shadow @Final public ModelPart leftSleeve;
+    @Shadow @Final public ModelPart rightSleeve;
+
+    PlayerModelMixin(ModelPart root) { super(root); }
+
+    @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
+    private void kipower$pose(T e, float limbAngle, float limbDistance, float age, float headYaw, float headPitch, CallbackInfo ci) {
+        int f = KiClient.flags(e.getId());
+        if ((f & (KAME_FIRE | KAME_CHARGE | TP_POSE | CHARGE)) == 0) return;
+        float pitch = headPitch * MathHelper.RADIANS_PER_DEGREE;
+        rightArm.roll = leftArm.roll = 0;
+        if ((f & KAME_FIRE) != 0) {
+            rightArm.pitch = leftArm.pitch = -MathHelper.HALF_PI + pitch;
+            rightArm.yaw = -0.15f; leftArm.yaw = 0.15f;
+        } else if ((f & KAME_CHARGE) != 0) {
+            float shake = MathHelper.sin(age * 2.5f) * 0.03f;
+            rightArm.pitch = -0.6f + shake; rightArm.yaw = -0.45f;
+            leftArm.pitch = -0.95f - shake; leftArm.yaw = 1.0f;
+        } else if ((f & TP_POSE) != 0) {
+            rightArm.pitch = -2.5f + pitch * 0.5f; rightArm.yaw = -0.55f;
+        } else {
+            rightArm.pitch = leftArm.pitch = 0.15f;
+            rightArm.yaw = leftArm.yaw = 0;
+            rightArm.roll = 0.55f; leftArm.roll = -0.55f;
+        }
+        leftSleeve.copyTransform(leftArm);
+        rightSleeve.copyTransform(rightArm);
+    }
+}

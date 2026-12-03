@@ -22,6 +22,7 @@ Thirteen separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; ins
 | [Weed Farm](#weed-farm) | `weed-farm-*.jar` | server + clients | |
 | [Elemental Bending](#elemental-bending) | `bending-*.jar` (1.20.1), `bending-1.21-*.jar` (1.21.1) | server + clients | |
 | [God Bending](#god-bending) | `god-bending-1.21-*.jar` (1.21.1) | server + clients | [Elemental Bending](#elemental-bending) 1.21.1 |
+| [Ki Power](#ki-power) | `ki-power-1.21-*.jar` (1.21.1) | server + clients | |
 | [Casino](#casino) | `casino-*.jar` | server + clients | [Money](#money) |
 
 Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money, Circle Alchemy and Weed Farm are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
@@ -284,6 +285,22 @@ Folder `god-bending-1.21/` (Minecraft 1.21.1). An add-on for [Elemental Bending]
 
 God moves break real blocks (not in spawn protection or where you can't build). Chests and other containers, bedrock and obsidian are never broken.
 
+
+# Ki Power
+
+Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients. Every player has **Ki** (bar top-left). Keys are in Controls → Ki Power.
+
+| Key | Power | Ki |
+|---|---|---|
+| **C** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki fast and slowly raises max Ki. | gives |
+| **R** (hold, release) | **Kamehameha**: an energy ball grows at your hip (up to 4 s), release to fire a huge glowing beam that follows your aim, hits everything in its path and blasts where it lands. | 0.6/tick charging |
+| **G** | **Super Saiyan** (150 max Ki): golden aura with lightning, glowing spiky gold hair, shockwave on transform. Strength II, Speed II, Jump, Resistance; beam x1.5. | 4/s |
+| **X** | **Instant Transmission** (200 max Ki): teleport to what you look at (100 blocks). On a mob or player you appear right behind it. | 25 |
+| **V** | **Ultra Instinct** (300 max Ki): silver aura. Attacks and projectiles miss: you sidestep and leave an afterimage. Strength III, Speed III, Resistance II; beam x2. | 8/s, 4 per dodge |
+
+- Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost.
+- Forms end when Ki runs out. Press the key again to power down.
+- Beam explosions break blocks only when `mobGriefing` is on.
 # Casino
 
 Folder `casino/` (Minecraft 1.20.1) and `casino-1.21/` (Minecraft 1.21.1, needs `money-1.21`). Install on the server and on clients, together with the [Money](#money) mod: every bet is taken from your bank balance and every win is paid into it (shown in the ATM's activity list). Deposit cash at an ATM to play.
