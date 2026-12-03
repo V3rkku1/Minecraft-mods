@@ -46,8 +46,20 @@ final class Render {
             Vec3d pos = p.getLerpedPos(td);
             if (!KiClient.firstPerson(p)) aura(p.getId(), pos, s, time);
             if ((s.flags() & KAME_CHARGE) != 0) {
-                boolean fl = (s.flags() & FLASH) != 0; // Final Flash gathers in front of the chest, golden
-                ball(fl ? pos.add(0, 1.3, 0).add(p.getRotationVec(td).multiply(0.7)) : KiClient.ballPos(p, td), (0.12f + 0.4f * s.charge() / KAME_MAX) * (fl ? 1.3f : 1), time, fl);
+                int k = beamKind(s.flags()); // where each beam gathers: hip, chest, outstretched palms, fingertips on the forehead
+                Vec3d look = p.getRotationVec(td);
+                Vec3d at = switch (k) {
+                    case 1 -> pos.add(0, 1.3, 0).add(look.multiply(0.7));
+                    case 2 -> pos.add(0, 1.35, 0).add(look.multiply(1.0));
+                    case 3 -> p.getLerpedPos(td).add(0, p.getStandingEyeHeight() + 0.25, 0).add(look.multiply(0.35));
+                    default -> KiClient.ballPos(p, td);
+                };
+                float r = (0.12f + 0.4f * s.charge() / KAME_MAX) * (k == 1 ? 1.3f : k == 3 ? 0.4f : 1);
+                ball(at, r, time, PAL[k]);
+                if (k == 3) { // crackling sparks round the fingertips
+                    Random sp = Random.create((long) time * 7 + p.getId());
+                    for (int i = 0; i < 2; i++) arc(at, new Vec3d(sp.nextDouble() - 0.5, sp.nextDouble() - 0.5, sp.nextDouble() - 0.5).normalize(), 0.5f, sp, 0xFFFFFF, 0.9f);
+                }
             }
             if ((s.flags() & DISC) != 0) disc(pos.add(0, 2.55, 0), 0.5f + 0.9f * s.charge() / (4f * DISC_MAX), time, 0.6f + 0.4f * s.charge() / (4f * DISC_MAX)); // held up over the head
         }
@@ -294,7 +306,9 @@ final class Render {
     }
 
     // Beam palettes: core glow, outer glow, rings/helix, arcs. Kamehameha blue, Final Flash gold.
-    static final int[] KAME = {0x50A8FF, 0x2060FF, 0xA0E0FF, 0x80C8FF}, GOLD = {0xFFE040, 0xFF9C00, 0xFFF4B0, 0xFFE880};
+    static final int[] KAME = {0x50A8FF, 0x2060FF, 0xA0E0FF, 0x80C8FF}, GOLD = {0xFFE040, 0xFF9C00, 0xFFF4B0, 0xFFE880},
+            GALICK = {0xB040FF, 0x6010C0, 0xE0A0FF, 0xC070FF}, CANNON = {0xFFF080, 0xFFC020, 0xB050FF, 0xFFF8C0};
+    static final int[][] PAL = {KAME, GOLD, GALICK, CANNON}; // by beam kind
 
     /** Destructo Disc: a flat spinning saw of light. */
     static void disc(Vec3d c, float r, float time, float a) {
@@ -310,8 +324,7 @@ final class Render {
         ellipsoid(c, r * 1.3f, r * 0.25f, 0xFFE060, 0.12f * a);
     }
 
-    static void ball(Vec3d c, float r, float time, boolean gold) {
-        int[] pal = gold ? GOLD : KAME;
+    static void ball(Vec3d c, float r, float time, int[] pal) {
         float pulse = 1 + 0.12f * MathHelper.sin(time * 1.5f);
         ellipsoid(c, r * 0.5f, r * 0.5f, 0xFFFFFF, 0.9f);
         ellipsoid(c, r * pulse, r * pulse, pal[0], 0.5f);
@@ -322,11 +335,28 @@ final class Render {
         }
     }
 
+    /** Special Beam Cannon: a thin golden drill with a purple spiral coiled tight around it. */
+    static void cannon(Vec3d start, Vec3d dir, float len, float w, float fade, float time) {
+        tube(start, dir, len, w * 0.5f, 0xFFFFFF, fade, time, 0.03f);
+        tube(start, dir, len, w * 1.2f, CANNON[0], 0.6f * fade, time, 0.05f);
+        Vec3d[] bs = basis(dir);
+        Vec3d prev = null;
+        for (float d = 0; d <= len; d += 0.15f) {
+            double a = d * 3.2 - time * 1.4;
+            Vec3d q = ring(start, dir, bs, d, a, w * 2.2f);
+            if (prev != null) { line(prev, q, 0.05f, CANNON[2], 0.8f * fade); line(prev, q, 0.14f, 0x7020C0, 0.25f * fade); }
+            prev = q;
+        }
+        ellipsoid(start, w * 2, w * 2, 0xFFFFFF, 0.6f * fade);
+    }
+
     static void beam(Entity owner, KiClient.Beam b, float td, float time) {
         Vec3d dir = owner.getRotationVec(td), start = owner.getCameraPosVec(td).add(0, -0.35, 0).add(dir.multiply(0.9));
         float grow = Math.min(1, (b.age() + td) / 3f), fade = Math.min(1, (b.total() - b.age()) / 5f);
         float w = b.width() * grow * (0.6f + 0.4f * fade), len = b.len();
-        int[] pal = (KiClient.flags(owner.getId()) & FLASH) != 0 ? GOLD : KAME;
+        int kind = beamKind(KiClient.flags(owner.getId()));
+        int[] pal = PAL[kind];
+        if (kind == 3) { cannon(start, dir, len, w, fade, time); return; }
         tube(start, dir, len, w * 0.4f, 0xFFFFFF, 0.95f * fade, time, 0.05f);
         tube(start, dir, len, w * 0.8f, pal[0], 0.5f * fade, time, 0.12f);
         tube(start, dir, len, w * 1.5f, pal[1], 0.16f * fade, time, 0.2f);

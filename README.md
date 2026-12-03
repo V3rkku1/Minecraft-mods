@@ -294,7 +294,7 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 |---|---|
 | **Left Alt** (hold) | **Charge Ki**: blue flame aura, ground chunks float up. Refills Ki and slowly raises max Ki. |
 | **R** (hold) | Use the selected technique (shown under the Ki bar). |
-| **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click, scroll, or press 1-6). The game keeps running. |
+| **V** (hold) | Technique wheel: point the mouse at a technique and let go (or click, scroll, or press 1-8). The game keeps running. |
 | **G** | Transform: tap goes to the next unlocked form, then powers down. Hold for the form wheel. |
 | **Double-tap jump** | **Flight** (300 max Ki). Landing ends it. |
 | **Sneak + hold jump** (on the ground) | **Super jump**: glowing cracks spread under you while you charge (up to 2 s, 0.3 Ki/tick). Let go to leap up to about 25 blocks high, toward where you face. Landing from a strong jump blasts a crater (with `mobGriefing` on), hurts and throws back mobs around you, and takes no fall damage. Plain jumps stay instant. |
@@ -307,6 +307,8 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 | **Spirit Bomb** (hold, release) | 350 max Ki | 0.6/tick charging | Arms up, light streams in, a ball up to 6 blocks wide grows overhead (about 9 s). Release to throw it: huge explosion. 30 s cooldown. |
 | **Final Flash** (hold, release) | 250 max Ki | 0.9/tick charging | Arms flung wide, a golden ball gathers at your chest; release for a wide gold beam, 1.4x Kamehameha damage. 5 s cooldown (shared with Kamehameha). |
 | **Destructo Disc** (hold, release) | 150 max Ki | 0.5/tick charging | Hand raised, a spinning saw disc grows overhead (1 s). Release to throw: it slices through every mob in its path (up to 14 damage each) and cuts through wood, leaves and dirt (with `mobGriefing` on); stops at stone. 4 s cooldown. |
+| **Galick Gun** (hold, release) | 180 max Ki | 0.7/tick charging | Both palms thrust forward, a purple ball builds; release for a purple beam, 1.2x Kamehameha damage. 4 s cooldown (shared with the other beams). |
+| **Special Beam Cannon** (hold, release) | 220 max Ki | 0.8/tick charging | Two fingers to the forehead, sparks crackle. Release: a thin golden drill wrapped in a purple spiral that pierces walls and every mob in the line for one huge hit (up to about 40 damage). 6 s cooldown. |
 
 | Form (G) | Needs | Ki drain | Buffs |
 |---|---|---|---|
@@ -323,6 +325,7 @@ Folder `ki-power-1.21/` (Minecraft 1.21.1). Install on the server and on clients
 - Max Ki starts at 100 and grows (to 1000) by charging and by spending Ki. It is saved and kept on death. Creative mode: everything unlocked, no Ki cost or cooldowns.
 - Transforming sends out a blast wave that blows leaves off the trees (they tumble away) and knocks over trees close to you, which topple and smash (8 blocks for Kaioken, up to 22 for Ultra Ego; off when `mobGriefing` is false). Nothing drops.
 - In first person the screen edges glow in your aura colour while transformed or charging.
+- Transformed punches hit like bombs: a fully charged punch blasts the mob away (harder in stronger forms) with a shockwave in your aura colour.
 - Forms and flight end when Ki runs out.
 - Kamehameha and Spirit Bomb break blocks only when `mobGriefing` is on.
 # Casino

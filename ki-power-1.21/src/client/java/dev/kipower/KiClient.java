@@ -53,14 +53,16 @@ public class KiClient implements ClientModInitializer {
             new Tech("Kamehameha", 0, A_KAME_ON, A_KAME_OFF, 0x60C8FF),
             new Tech("Instant Transmission", TP_NEED, A_TP, -1, 0xBFF4FF),
             new Tech("Spirit Bomb", BOMB_NEED, A_BOMB_ON, A_BOMB_OFF, 0xC0F0FF),
-            new Tech("Final Flash", FLASH_NEED, A_FLASH_ON, A_KAME_OFF, 0xFFE040),
-            new Tech("Destructo Disc", DISC_NEED, A_DISC_ON, A_DISC_OFF, 0xFFF4A0)};
+            new Tech("Final Flash", BEAM_NEED[1], A_FLASH_ON, A_KAME_OFF, 0xFFE040),
+            new Tech("Destructo Disc", DISC_NEED, A_DISC_ON, A_DISC_OFF, 0xFFF4A0),
+            new Tech("Galick Gun", BEAM_NEED[2], A_GALICK_ON, A_KAME_OFF, 0xC070FF),
+            new Tech("Special Beam Cannon", BEAM_NEED[3], A_CANNON_ON, A_KAME_OFF, 0xFFF080)};
 
     static boolean unlocked(Tech t) { return unlocked(t.need); }
 
     static boolean unlocked(int need) { return maxKi >= need || MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.isCreative(); }
 
-    static int cooldown(int i) { return i == 1 || i == 4 ? kameCd : i == 2 ? tpCd : i == 3 ? bombCd : i == 5 ? discCd : 0; }
+    static int cooldown(int i) { return i == 1 || i == 4 || i == 6 || i == 7 ? kameCd : i == 2 ? tpCd : i == 3 ? bombCd : i == 5 ? discCd : 0; }
     static long ticks;
     static float shake, shakeYaw, shakePitch;
     static int flash, flashLen, flashColor;
@@ -345,8 +347,8 @@ public class KiClient implements ClientModInitializer {
         }
         St me = STATES.get(c.player.getId());
         if (me != null && (f & KAME_CHARGE) != 0) {
-            boolean fl = (f & FLASH) != 0;
-            g.drawTextWithShadow(tr, (fl ? "FINAL FLASH " : "KAMEHAMEHA ") + me.charge * 100 / KAME_MAX + "%", x, ly, fl ? 0xFFE040 : 0x80D0FF);
+            int k = beamKind(f);
+            g.drawTextWithShadow(tr, BEAM_NAME[k].toUpperCase() + " " + me.charge * 100 / KAME_MAX + "%", x, ly, BEAM_COLOR[k]);
             ly += 10;
         }
         if (me != null && (f & DISC) != 0) {

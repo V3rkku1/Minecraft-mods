@@ -51,15 +51,23 @@ import java.util.UUID;
 public class KiPower implements ModInitializer {
     public static final String ID = "kipower";
     // State flags, shared with the client for auras and arm poses.
-    // FLASH marks the current beam as a Final Flash; DISC = charging a Destructo Disc.
+    // FLASH / GALICK / CANNON mark which beam is charging or firing (none = Kamehameha); DISC = charging a Destructo Disc.
     public static final int CHARGE = 1, KAME_CHARGE = 2, KAME_FIRE = 4, FLASH = 8, DISC = 16, TP_POSE = 32, FLY = 128, FLYING = 256,
-            BOMB_CHARGE = 512, BLAST = 1024, JUMP_CHARGE = 2048, LEAP = 4096, FORMS = Forms.MASK;
-    public static final int TP_NEED = 200, BOMB_NEED = 350, FLY_NEED = 300, FLASH_NEED = 250, DISC_NEED = 150, DISC_MAX = 20, MAX_CAP = 1000, KAME_MAX = 80;
+            BOMB_CHARGE = 512, BLAST = 1024, JUMP_CHARGE = 2048, LEAP = 4096, FORMS = Forms.MASK, GALICK = 64, CANNON = 1 << 17;
+    /** Beam techniques, by kind: 0 Kamehameha, 1 Final Flash, 2 Galick Gun, 3 Special Beam Cannon. */
+    public static final String[] BEAM_NAME = {"Kamehameha", "Final Flash", "Galick Gun", "Special Beam Cannon"};
+    public static final int[] BEAM_BIT = {0, FLASH, GALICK, CANNON}, BEAM_NEED = {0, 250, 180, 220}, BEAM_CD = {60, 100, 80, 120},
+            BEAM_COLOR = {0x60B0FF, 0xFFE040, 0xB040FF, 0xFFF080};
+    static final float[] BEAM_COST = {0.6f, 0.9f, 0.7f, 0.8f}, BEAM_MULT = {1, 1.4f, 1.2f, 2.2f}, BEAM_WIDTH = {1, 1.4f, 1.15f, 0.3f};
+    public static final int BEAMS = FLASH | GALICK | CANNON;
+
+    public static int beamKind(int flags) { return (flags & FLASH) != 0 ? 1 : (flags & GALICK) != 0 ? 2 : (flags & CANNON) != 0 ? 3 : 0; }
+    public static final int TP_NEED = 200, BOMB_NEED = 350, FLY_NEED = 300, DISC_NEED = 150, DISC_MAX = 20, MAX_CAP = 1000, KAME_MAX = 80;
     public static final float BOMB_MAX = 6;
     // Key actions sent by the client.
     public static final int A_CHARGE_ON = 0, A_CHARGE_OFF = 1, A_KAME_ON = 2, A_KAME_OFF = 3, A_SSJ = 4, A_FORM = 5, A_TP = 6, A_FLY = 7,
             A_BLAST_ON = 8, A_BLAST_OFF = 9, A_BOMB_ON = 10, A_BOMB_OFF = 11, A_JUMP_ON = 12, A_JUMP_OFF = 13,
-            A_FLASH_ON = 14, A_DISC_ON = 15, A_DISC_OFF = 16; // Final Flash ends with A_KAME_OFF
+            A_FLASH_ON = 14, A_DISC_ON = 15, A_DISC_OFF = 16, A_GALICK_ON = 17, A_CANNON_ON = 18; // every beam ends with A_KAME_OFF
     // Effect kinds the client draws.
     public static final int FX_BURST = 0, FX_TELEPORT = 1, FX_IMPACT = 2, FX_AFTERIMAGE = 3, FX_CRATER = 4, FX_DOME = 5, FX_STREAK = 6;
     public static final int JUMP_MAX = 40;
@@ -123,6 +131,10 @@ public class KiPower implements ModInitializer {
             for (var en : states.entrySet()) if (en.getValue().bombLife > 0) moveBomb(server.getPlayerManager().getPlayer(en.getKey()), en.getValue());
         });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> states.remove(h.player.getUuid()));
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((pl, world, hand, e, hr) -> {
+            if (pl instanceof ServerPlayerEntity p && e instanceof LivingEntity) punch(p, e);
+            return net.minecraft.util.ActionResult.PASS;
+        });
         ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> { St s = states.get(e.getUuid()); if (s != null) s.flags = 0; });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(KiPower::dodge);
     }
@@ -140,16 +152,17 @@ public class KiPower implements ModInitializer {
         switch (a) {
             case A_CHARGE_ON -> { s.flags |= CHARGE; sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, 0.6f, 1.4f); }
             case A_CHARGE_OFF -> s.flags &= ~CHARGE;
-            case A_KAME_ON, A_FLASH_ON -> {
-                if (a == A_FLASH_ON && !unlocked(p, FLASH_NEED)) { p.sendMessage(Text.literal("Final Flash needs " + FLASH_NEED + " max Ki.").formatted(Formatting.RED), true); return; }
+            case A_KAME_ON, A_FLASH_ON, A_GALICK_ON, A_CANNON_ON -> {
+                int k = a == A_FLASH_ON ? 1 : a == A_GALICK_ON ? 2 : a == A_CANNON_ON ? 3 : 0;
+                if (!unlocked(p, BEAM_NEED[k])) { p.sendMessage(Text.literal(BEAM_NAME[k] + " needs " + BEAM_NEED[k] + " max Ki.").formatted(Formatting.RED), true); return; }
                 if ((s.flags & (KAME_FIRE | KAME_CHARGE)) != 0 || cooling(p, s.kameCd)) return;
-                s.flags = s.flags & ~FLASH | KAME_CHARGE | (a == A_FLASH_ON ? FLASH : 0); s.charge = 0;
+                s.flags = s.flags & ~BEAMS | KAME_CHARGE | BEAM_BIT[k]; s.charge = 0;
                 sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, 1, 1.5f);
             }
             case A_KAME_OFF -> {
                 if ((s.flags & KAME_CHARGE) == 0) return;
                 s.flags = s.flags & ~KAME_CHARGE | KAME_FIRE;
-                s.fire = s.fireLen = 20 + s.charge / 4;
+                s.fire = s.fireLen = beamKind(s.flags) == 3 ? 16 : 20 + s.charge / 4; // the cannon is one quick piercing shot
                 sound(p, p.getPos(), SoundEvents.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 1.3f - s.charge / 200f);
                 sound(p, p.getPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1, 0.6f);
             }
@@ -280,14 +293,14 @@ public class KiPower implements ModInitializer {
             if (ff.resistance() >= 0) effect(p, StatusEffects.RESISTANCE, ff.resistance());
         }
         if ((s.flags & KAME_CHARGE) != 0) {
-            float cost = (s.flags & FLASH) != 0 ? 0.9f : 0.6f;
+            float cost = BEAM_COST[beamKind(s.flags)];
             if (s.charge < KAME_MAX && (p.isCreative() || s.ki >= cost)) { s.charge++; spend(p, s, cost); }
             effect(p, StatusEffects.SLOWNESS, 3);
             if (s.age % 8 == 0) sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 1.2f, 0.8f + s.charge / 80f);
         }
         if ((s.flags & KAME_FIRE) != 0) {
             beam(p, s);
-            if (--s.fire <= 0) { s.kameCd = (s.flags & FLASH) != 0 ? 100 : 60; s.flags &= ~(KAME_FIRE | FLASH); }
+            if (--s.fire <= 0) { s.kameCd = BEAM_CD[beamKind(s.flags)]; s.flags &= ~(KAME_FIRE | BEAMS); }
         }
         if ((s.flags & FLY) != 0) {
             if (!p.getAbilities().allowFlying) s.flags &= ~(FLY | FLYING); // game mode change reset abilities
@@ -360,14 +373,24 @@ public class KiPower implements ModInitializer {
         ServerWorld w = p.getServerWorld();
         float power = s.charge / (float) KAME_MAX;
         float mult = mult(s.flags);
-        boolean flash = (s.flags & FLASH) != 0;
-        if (flash) mult *= 1.4f; // Final Flash: bigger, harder, costlier
-        float width = (0.35f + power * 0.9f) * (mult > 1 ? 1.25f : 1) * (flash ? 1.4f : 1);
+        int kind = beamKind(s.flags);
+        boolean cannon = kind == 3;
+        mult *= BEAM_MULT[kind];
+        float width = cannon ? 0.3f : (0.35f + power * 0.9f) * (mult > 1 ? 1.25f : 1) * BEAM_WIDTH[kind];
         int age = s.fireLen - s.fire;
         Vec3d look = p.getRotationVec(1), start = p.getEyePos().add(0, -0.35, 0).add(look.multiply(0.9));
         BlockHitResult hit = w.raycast(new RaycastContext(start, start.add(look.multiply(64)), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, p));
-        Vec3d end = hit.getPos();
-        if (age % 5 == 0) {
+        Vec3d end = cannon ? start.add(look.multiply(64)) : hit.getPos(); // the cannon drills through walls
+        if (cannon && age == 0) { // one piercing hit on everything in the line: huge damage, no explosion
+            for (Entity e : w.getOtherEntities(p, new Box(start, end).expand(1.5), e -> e instanceof LivingEntity && e.isAlive())) {
+                if (segDist(e.getBoundingBox().getCenter(), start, end) > e.getWidth() / 2 + 0.6) continue;
+                e.timeUntilRegen = 0;
+                e.damage(w.getDamageSources().playerAttack(p), (4 + power * 14) * mult);
+                fx(w, FX_IMPACT, e.getBoundingBox().getCenter(), 1.2f, BEAM_COLOR[3], -1);
+            }
+            if (hit.getType() != HitResult.Type.MISS) fx(w, FX_IMPACT, hit.getPos(), 1.5f, BEAM_COLOR[3], -1);
+        }
+        if (!cannon && age % 5 == 0) {
             float dmg = (1.5f + power * 4) * mult; // full charge: ~44 total over 8 hits before forms
             for (Entity e : w.getOtherEntities(p, new Box(start, end).expand(width + 1), e -> e instanceof LivingEntity && e.isAlive())) {
                 if (segDist(e.getBoundingBox().getCenter(), start, end) > width + e.getWidth() / 2 + 0.3) continue;
@@ -377,9 +400,9 @@ public class KiPower implements ModInitializer {
                 e.velocityModified = true;
             }
         }
-        if (hit.getType() != HitResult.Type.MISS && age % 8 == 0) {
+        if (!cannon && hit.getType() != HitResult.Type.MISS && age % 8 == 0) {
             w.createExplosion(p, end.x, end.y, end.z, (1 + power * 2f) * Math.min(mult, 1.5f), false, World.ExplosionSourceType.MOB); // obeys mobGriefing
-            fx(w, FX_IMPACT, end, width * 3, flash ? 0xFFE040 : 0x60B0FF, -1);
+            fx(w, FX_IMPACT, end, width * 3, BEAM_COLOR[kind], -1);
         }
         if (age % 8 == 0) sound(p, p.getPos(), SoundEvents.BLOCK_BEACON_AMBIENT, 2, 1.8f);
         p.addVelocity(-look.x * 0.02, 0, -look.z * 0.02); // recoil
@@ -387,6 +410,25 @@ public class KiPower implements ModInitializer {
         PacketByteBuf b = PacketByteBufs.create();
         b.writeInt(p.getId()); b.writeFloat((float) start.distanceTo(end)); b.writeFloat(width); b.writeByte(age); b.writeByte(s.fireLen);
         near(w, p.getPos(), b, BEAM);
+    }
+
+    /** Transformed melee: a full-strength punch lands like a bomb, scaled by the form. Strength from the form adds the damage. */
+    static void punch(ServerPlayerEntity p, Entity e) {
+        St s = st(p);
+        int fi = Forms.of(s.flags);
+        if (fi == 0 || p.getAttackCooldownProgress(0.5f) < 0.9f) return;
+        ServerWorld w = p.getServerWorld();
+        float tier = fi / (float) (Forms.ALL.length - 1);
+        Vec3d dir = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
+        dir = dir.lengthSquared() < 1e-4 ? p.getRotationVector().multiply(1, 0, 1).normalize() : dir.normalize();
+        // vanilla knockback halves existing velocity right after this, so push twice as hard
+        e.addVelocity(dir.x * (1.6 + 3 * tier), 0.4 + 0.5 * tier, dir.z * (1.6 + 3 * tier));
+        e.velocityModified = true;
+        Vec3d at = e.getBoundingBox().getCenter().subtract(dir.multiply(e.getWidth() / 2));
+        fx(w, FX_IMPACT, at, 1 + 2 * tier, Forms.ALL[fi].aura(), -1);
+        w.spawnParticles(net.minecraft.particle.ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.5f + 0.5f * tier, 1.6f - 0.5f * tier);
+        w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1.2f, 0.6f);
     }
 
     static int auraColor(int flags) { return Forms.get(flags).aura(); }

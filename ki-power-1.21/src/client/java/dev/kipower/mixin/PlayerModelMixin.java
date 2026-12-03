@@ -31,13 +31,22 @@ abstract class PlayerModelMixin<T extends LivingEntity> extends BipedEntityModel
         if ((f & (KAME_FIRE | KAME_CHARGE | TP_POSE | CHARGE | BOMB_CHARGE | DISC | FLYING | JUMP_CHARGE | LEAP)) == 0) return;
         float pitch = headPitch * MathHelper.RADIANS_PER_DEGREE;
         rightArm.roll = leftArm.roll = 0;
-        if ((f & KAME_FIRE) != 0) {
+        if ((f & (KAME_FIRE | CANNON)) == (KAME_FIRE | CANNON)) { // cannon fired: right arm points two fingers down the line
+            rightArm.pitch = -MathHelper.HALF_PI + pitch; rightArm.yaw = -0.1f;
+            leftArm.pitch = 0.1f; leftArm.yaw = 0;
+        } else if ((f & KAME_FIRE) != 0) {
             rightArm.pitch = leftArm.pitch = -MathHelper.HALF_PI + pitch;
             rightArm.yaw = -0.15f; leftArm.yaw = 0.15f;
         } else if ((f & (KAME_CHARGE | FLASH)) == (KAME_CHARGE | FLASH)) { // Final Flash: arms flung wide to the sides
             float shake = MathHelper.sin(age * 2.5f) * 0.04f;
             rightArm.pitch = leftArm.pitch = -1.45f + shake;
             rightArm.yaw = 1.2f; leftArm.yaw = -1.2f;
+        } else if ((f & (KAME_CHARGE | CANNON)) == (KAME_CHARGE | CANNON)) { // fingers to the forehead
+            rightArm.pitch = -2.5f + pitch * 0.5f; rightArm.yaw = -0.55f;
+        } else if ((f & (KAME_CHARGE | GALICK)) == (KAME_CHARGE | GALICK)) { // both palms thrust forward, one over the other, shaking
+            float shake = MathHelper.sin(age * 3f) * 0.04f;
+            rightArm.pitch = -1.5f + shake; leftArm.pitch = -1.4f - shake;
+            rightArm.yaw = 0.35f; leftArm.yaw = -0.35f;
         } else if ((f & KAME_CHARGE) != 0) {
             float shake = MathHelper.sin(age * 2.5f) * 0.03f;
             rightArm.pitch = -0.6f + shake; rightArm.yaw = -0.45f;
