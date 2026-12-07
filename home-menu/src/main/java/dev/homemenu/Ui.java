@@ -5,10 +5,10 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-/** Flat dark style shared by every screen of the mod. Skipped: custom font, blur shader, animations. */
+/** Style shared by every screen of the mod (glass panels live in Glass). Skipped: custom font, animations. */
 public final class Ui {
-    public static final int PANEL = 0xC0161A22, BORDER = 0x30FFFFFF, HOVER = 0xD0242A36, ACCENT = 0xFF2F5BFF, ACCENT_HOVER = 0xFF4A70FF,
-        DANGER = 0x50C03030, TEXT = 0xFFFFFFFF, MUTED = 0xFFA8B0C0;
+    public static final int PANEL = 0x1EFFFFFF, BORDER = 0x30FFFFFF, HOVER = 0x38FFFFFF, ACCENT = 0xFF2F5BFF, ACCENT_HOVER = 0xFF4A70FF,
+        DANGER = 0x50C03030, TEXT = 0xFFFFFFFF, MUTED = 0xFFC4CCD8;
 
     /** Rect with 2px-rounded corners (5 fills, no overlap, so alpha stays even) and a 1px border. */
     public static void panel(DrawContext c, int x, int y, int w, int h, int fill, int border) {
@@ -41,7 +41,7 @@ public final class Ui {
 
     /** Button in one of the mod's styles. */
     public static class Button extends ButtonWidget {
-        public static final int FLAT = 0, PRIMARY = 1, DANGER = 2, NAV = 3, ITEM = 4;
+        public static final int FLAT = 0, PRIMARY = 1, DANGER = 2, NAV = 3, ITEM = 4, GLASS = 5;
         final int style;
         public boolean selected;
         float scale = 1;
@@ -67,6 +67,7 @@ public final class Ui {
                     if (selected) c.fill(x + w / 2 - 6, y + h - 2, x + w / 2 + 6, y + h - 1, ACCENT);
                 }
                 case ITEM -> { if (hot) panel(c, x, y, w, h, selected ? 0x802F5BFF : HOVER, 0); text(c, getMessage(), x + 8, ty, scale, active ? TEXT : MUTED); }
+                case GLASS -> { Glass.glass(c, x, y, w, h); if (hot) panel(c, x, y, w, h, 0x18FFFFFF, 0); }
                 default -> { panel(c, x, y, w, h, hot ? HOVER : PANEL, BORDER); text(c, getMessage(), x + (w - tw) / 2, ty, scale, active ? TEXT : MUTED); }
             }
         }

@@ -19,7 +19,8 @@ public class MusicCard extends ClickableWidget {
     protected void renderButton(DrawContext c, int mx, int my, float delta) {
         int x = getX(), y = getY();
         boolean on = MusicPlayer.index >= 0;
-        Ui.panel(c, x, y, W, H, on ? 0xC0301820 : Ui.PANEL, on ? 0x50FF6060 : Ui.BORDER);
+        Glass.glass(c, x, y, W, H);
+        if (on) Ui.panel(c, x, y, W, H, 0x30FF3040, 0x50FF6070);
         // Cover placeholder: colour picked from the title so each track looks different.
         int hue = MusicPlayer.title().hashCode();
         c.fillGradient(x + 5, y + 5, x + 31, y + 31, 0xFF000000 | (hue & 0x7F7F7F) + 0x303030, 0xFF101018);

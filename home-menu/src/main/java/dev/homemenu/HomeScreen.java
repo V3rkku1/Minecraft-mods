@@ -67,7 +67,7 @@ public class HomeScreen extends Screen {
 
         // Bottom left.
         addDrawableChild(new MusicCard(10, height - 92));
-        addDrawableChild(new Ui.Button(10, height - 38, 120, 24, Text.empty(), Ui.Button.FLAT, b -> client.setScreen(new net.minecraft.client.gui.screen.option.SkinOptionsScreen(this, client.options))));
+        addDrawableChild(new Ui.Button(10, height - 38, 120, 24, Text.empty(), Ui.Button.GLASS, b -> client.setScreen(new net.minecraft.client.gui.screen.option.SkinOptionsScreen(this, client.options))));
     }
 
     void loadWorld() {
@@ -109,11 +109,22 @@ public class HomeScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         renderBackground(c);
+        Glass.capture(c, false);
         Ui.text(c, "◆ HOME", 12, 10, 1.6f, Ui.TEXT);
 
+        // Player on its island, with a glass name tag above the head.
+        float scale = height / 7.5f;
+        int feet = (int) (height * 0.66f);
+        Lobby.render(c, width / 2, feet, scale, mx, my);
+        String tag = client.getSession().getUsername();
+        int tw = textRenderer.getWidth(tag) + (int) (textRenderer.getWidth("You") * 0.75f) + 16, ty = feet - (int) (scale * 2.35f);
+        Glass.glass(c, width / 2 - tw / 2, ty, tw, 15);
+        Ui.text(c, tag, width / 2 - tw / 2 + 5, ty + 4, 1, Ui.TEXT);
+        Ui.text(c, "You", width / 2 + tw / 2 - 5 - (int) (textRenderer.getWidth("You") * 0.75f), ty + 5, 0.75f, Ui.MUTED);
+
         int cw = 160, cx = width - cw - 10, cy = height - 136;
-        Ui.panel(c, cx, cy, cw, 122, Ui.PANEL, Ui.BORDER);
-        Ui.panel(c, cx + 3, cy + 3, cw - 6, 18, 0x60000000, 0);
+        Glass.glass(c, cx, cy, cw, 122);
+        Ui.panel(c, cx + 3, cy + 3, cw - 6, 18, 0x40000000, 0);
         int ix = cx + 8, iy = cy + 28;
         Ui.panel(c, ix - 1, iy - 1, 38, 38, 0x40000000, Ui.BORDER);
         if (multiplayerTab) {

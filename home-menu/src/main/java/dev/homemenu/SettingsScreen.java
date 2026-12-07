@@ -150,8 +150,10 @@ public class SettingsScreen extends Screen {
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
-        if (client.world == null) HomeScreen.PANORAMA.render(delta, 1); else renderBackground(c);
-        Ui.panel(c, px(), py(), pw(), ph(), 0xD0101318, Ui.BORDER);
+        if (client.world == null) HomeScreen.PANORAMA.render(delta, 1);
+        Glass.capture(c, true);
+        c.fill(0, 0, width, height, 0x30000000);
+        Glass.glass(c, px(), py(), pw(), ph());
         Ui.text(c, "Settings", px() + 26, py() + 9, 1.6f, Ui.TEXT);
         c.fill(cx() - 6, py() + 34, cx() - 5, py() + ph() - 8, Ui.BORDER);
         String q = search.getText();

@@ -14,6 +14,8 @@ import net.minecraft.text.Text;
 
 /** Replaces the Esc menu: world info + actions on the right, music player and FPS card on the left. */
 public class PauseScreen extends Screen {
+    int panelBottom;
+
     public PauseScreen() {
         super(Text.translatable("menu.game"));
     }
@@ -31,6 +33,7 @@ public class PauseScreen extends Screen {
         y += 6;
         Text quit = Text.translatable(client.isInSingleplayer() ? "menu.returnToMenu" : "menu.disconnect");
         addDrawableChild(new Ui.Button(x, y, w, 20, Text.literal("⇦  ").append(quit), Ui.Button.DANGER, b -> { b.active = false; disconnect(); }));
+        panelBottom = y + 28;
         addDrawableChild(new MusicCard(10, height - 118));
     }
 
@@ -54,8 +57,10 @@ public class PauseScreen extends Screen {
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
-        renderBackground(c);
+        Glass.capture(c, true);
+        c.fillGradient(0, 0, width, height, 0x30000000, 0x60000000);
         int x = width - 170, y = height / 2 - 70;
+        Glass.glass(c, x - 8, y - 60, 176, panelBottom - y + 60);
         boolean single = client.isInSingleplayer();
         Ui.text(c, single ? "SINGLEPLAYER" : "MULTIPLAYER", x, y - 52, 0.75f, Ui.MUTED);
         String name = single && client.getServer() != null ? client.getServer().getSaveProperties().getLevelName()
@@ -67,7 +72,7 @@ public class PauseScreen extends Screen {
 
         // FPS card.
         int fy = height - 64;
-        Ui.panel(c, 10, fy, MusicCard.W, 24, Ui.PANEL, Ui.BORDER);
+        Glass.glass(c, 10, fy, MusicCard.W, 24);
         int fps = client.getCurrentFps();
         Ui.text(c, fps + " FPS", 16, fy + 4, 1, Ui.TEXT);
         Ui.text(c, String.format("%.1f ms per frame", 1000f / Math.max(fps, 1)), 16, fy + 14, 0.75f, Ui.MUTED);
@@ -77,7 +82,7 @@ public class PauseScreen extends Screen {
 
         // Profile chip.
         int py = height - 36;
-        Ui.panel(c, 10, py, MusicCard.W, 26, Ui.PANEL, Ui.BORDER);
+        Glass.glass(c, 10, py, MusicCard.W, 26);
         PlayerSkinDrawer.draw(c, client.player.getSkinTexture(), 15, py + 5, 16);
         Ui.text(c, client.getSession().getUsername(), 37, py + 5, 1, Ui.TEXT);
         Ui.text(c, "You", 37, py + 15, 0.75f, Ui.MUTED);
