@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.homemenu.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["ScreenSwapMixin", "PressableStyleMixin", "SliderStyleMixin", "CyclingButtonAccessor", "GameMenuAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

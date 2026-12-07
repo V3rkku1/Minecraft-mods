@@ -23,6 +23,7 @@ Thirteen separate Fabric mods for Minecraft 1.20.1. Each one is its own jar; ins
 | [Elemental Bending](#elemental-bending) | `bending-*.jar` (1.20.1), `bending-1.21-*.jar` (1.21.1) | server + clients | |
 | [God Bending](#god-bending) | `god-bending-1.21-*.jar` (1.21.1) | server + clients | [Elemental Bending](#elemental-bending) 1.21.1 |
 | [Casino](#casino) | `casino-*.jar` | server + clients | [Money](#money) |
+| [Home Menu](#home-menu) | `home-menu-*.jar` | client | |
 
 Items from Lucky Token, Energy Wave, Grapple Gear, Firearms, Money, Circle Alchemy and Weed Farm are in the **My Mods** tab of the creative inventory. Origin Extension items are in the Tools and Food & Drinks tabs.
 
@@ -323,3 +324,19 @@ Folder `projecte/`. A fork of [ProjectEF](https://github.com/wchiway/ProjectEF) 
 | ![](screenshots/alchemy/5a_spikes_warning.png) | ![](screenshots/alchemy/6_arm_blade.png) | ![](screenshots/alchemy/7a_spark_warning.png) |
 
 Tests: `./gradlew test` (equal-exchange math), `./gradlew runGametest` (17 in-game tests on a headless server; CI runs them before every release), `xvfb-run ./gradlew runShowcase` (plays every feature in a real client and saves the screenshots above to `build/showcase/screenshots`).
+
+# Home Menu
+
+Folder `home-menu/`. Client only (needs Fabric API). Replaces the title screen, the Esc menu and the options screen with a modern dark layout and adds a music player.
+
+| Main menu | Pause menu |
+|---|---|
+| ![](screenshots/home_menu.png) | ![](screenshots/home_menu_pause.png) |
+
+![Settings](screenshots/home_menu_settings.png)
+
+- **Main menu:** top bar (Worlds, Servers, Realms, Settings, Quit). A card in the bottom right shows your last played world (or first saved server on the Multiplayer tab) with a big **Play** button that joins it directly. **New** creates a world or adds a server; **All** opens the full list. Your skin and name in the bottom left open Skin Customization.
+- **Pause menu:** world name, game mode and difficulty, **Back to Game**, Options, Open to LAN, Advancements, Statistics and Save and Quit. On the left: music player, FPS and memory, your profile. F3+Esc still pauses without a menu.
+- **Settings:** categories on the left (Video, Sound, Controls, Skin, Accessibility, Language, Chat, Online, Resource packs, Main menu), a search box that finds an option in any category, sliders and on/off switches on the right. Changes apply right away and are saved when you close it. Key binds, language, skin layers and resource packs open the vanilla screens.
+- **Music player:** put `.ogg` files in `.minecraft/music/` (click the cover to open the folder). Play/pause, back, next, click the bar to jump. It moves to the next track by itself and keeps playing in game. Volume follows the Master slider; vanilla music stops while it plays. Only Ogg Vorbis files work (convert mp3 with e.g. `ffmpeg -i song.mp3 song.ogg`). It cannot control Spotify or other apps.
+- Want the vanilla menus back? Settings → Main menu → **Vanilla main & pause menu**. The vanilla title screen then has a small ◆ button in the top right to switch back.

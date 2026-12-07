@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "homemenu",
+  "version": "${version}",
+  "name": "Home Menu",
+  "description": "Modern main menu, pause screen and settings screen with a built-in music player.",
+  "authors": ["V3rkku1"],
+  "contact": { "sources": "https://github.com/V3rkku1/Minecraft-mods", "homepage": "https://github.com/V3rkku1/Minecraft-mods" },
+  "license": "MIT",
+  "icon": "assets/homemenu/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.homemenu.HomeMenu"] },
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "fabric-api": "*",
+    "minecraft": "~1.20.1",
+    "java": ">=17"
+  },
+  "mixins": ["homemenu.mixins.json"]
+}
