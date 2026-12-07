@@ -51,6 +51,7 @@ public class HomeScreen extends Screen {
             b.selected = i == 0;
             addDrawableChild(b);
         }
+        addDrawableChild(new Ui.Button(width - 124, 6, 48, 20, Text.literal("\u21BB " + Lobby.SCENES.get(Lobby.scene).name()), Ui.Button.NAV, b -> { Lobby.next(); clearAndInit(); }));
         addDrawableChild(new Ui.Button(width - 74, 6, 48, 20, Text.literal("Settings"), Ui.Button.NAV, b -> client.setScreen(new SettingsScreen(this))));
         addDrawableChild(new Ui.Button(width - 24, 6, 18, 20, Text.literal("✕"), Ui.Button.NAV, b -> client.scheduleStop()));
 
@@ -109,13 +110,15 @@ public class HomeScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         renderBackground(c);
-        Glass.capture(c, false);
-        Ui.text(c, "◆ HOME", 12, 10, 1.6f, Ui.TEXT);
+        Glass.capture(c, true); // distant panorama out of focus
+
 
         // Player on its island, with a glass name tag above the head.
-        float scale = height / 7.5f;
-        int feet = (int) (height * 0.66f);
+        float scale = height / 12f;
+        int feet = (int) (height * 0.70f);
         Lobby.render(c, width / 2, feet, scale, mx, my);
+        Glass.capture(c, false); // panels blur the scene too
+        Ui.text(c, "◆ HOME", 12, 10, 1.6f, Ui.TEXT);
         String tag = client.getSession().getUsername();
         int tw = textRenderer.getWidth(tag) + (int) (textRenderer.getWidth("You") * 0.75f) + 16, ty = feet - (int) (scale * 2.35f);
         Glass.glass(c, width / 2 - tw / 2, ty, tw, 15);

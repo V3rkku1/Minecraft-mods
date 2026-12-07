@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public class HomeMenu implements ClientModInitializer {
+    public static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("homemenu");
     static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("homemenu.properties");
     /** true = keep the vanilla title and pause screens. */
     public static boolean vanilla;
